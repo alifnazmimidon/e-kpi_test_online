@@ -81,6 +81,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/hr/emergency-leave', [FypController::class, 'emerLeave'])->name('hr.emerleave');
         Route::post('/hr/emergency-leave/override', [FypController::class, 'storeEmerLeave'])->name('hr.emerleave.store');
         Route::get('/hr/notifications', [FypController::class, 'getHrNotifications'])->name('hr.notifications');
+
+        Route::post('/hr/update-target', [FypController::class, 'updateTarget'])->name('hr.updateTarget');
+        Route::post('/hr/update-formula', [FypController::class, 'updateFormula'])->name('hr.updateFormula');
+        Route::post('/hr/kpi-component/add', [FypController::class, 'addKpiComponent'])->name('hr.kpi.component.add');
+        Route::delete('/hr/kpi-component/{id}', [FypController::class, 'deleteKpiComponent'])->name('hr.kpi.component.delete');
+        Route::post('/hr/update-thresholds', [FypController::class, 'updateThresholds'])->name('hr.updateThresholds');
         
     });
 

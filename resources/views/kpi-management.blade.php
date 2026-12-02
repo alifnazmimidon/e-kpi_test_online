@@ -12,6 +12,43 @@
     {{-- DARK MODE --}}
     <link rel="stylesheet" href="{{ asset('ekpitheme.css') }}">
     <script src="{{ asset('ekpitheme.js') }}"></script>
+    
+    <style>
+        .comp-drawer {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transform: translateY(-6px);
+            pointer-events: none;
+            transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.24s ease,
+                        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .comp-drawer.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .comp-drawer-inner {
+            overflow: hidden;
+        }
+        #toggleAddCompIcon {
+            display: inline-block;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #toggleAddCompBtn.active #toggleAddCompIcon {
+            transform: rotate(45deg);
+        }
+        @keyframes slideInRow {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .slider-row[data-comp-row] {
+            animation: slideInRow 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+    </style>
+
 </head>
 
 <body>
@@ -134,39 +171,52 @@
 <!-- ============================== MAIN CONTENT ============================== -->
 <main class="kpi-management-page" id="main">
 
-    @if (session('success'))
-        <div class="alert alert-success" role="alert">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div class="alert alert-danger" role="alert">
-            <ul style="margin: 0; padding-left: 1.25rem;">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <section class="configuration-area">
+   <section class="configuration-area">
             <!-- ========== WEIGHTAGE FORMULA CONFIGURATION ========== -->
             <div class="configuration-card reveal" style="--i:2">
-                <div class="configuration-header">
-                    <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
-                    <h2>Weightage Formula Configuration</h2>
-                    <span class="unsaved-pill" id="formulaUnsaved" hidden>Unsaved changes</span>
+                <div class="configuration-header" style="justify-content: space-between; gap: 8px; flex-wrap: nowrap;">
+                    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                        <svg class="icon" aria-hidden="true" style="flex-shrink:0;"><use href="#i-sliders"/></svg>
+                        <h2 style="white-space:nowrap; font-size:1.05rem; margin:0;">Weightage Formula Configuration</h2>
+                        <span class="unsaved-pill" id="formulaUnsaved" hidden style="white-space:nowrap; flex-shrink:0;">Unsaved</span>
+                    </div>
+
+                    <button type="button"
+                            id="toggleAddCompBtn"
+                            onclick="toggleAddComponentDrawer()"
+                            style="display:inline-flex; align-items:center; gap:4px; padding:5px 10px; border-radius:8px; border:1px solid #fecaca; background:#fef2f2; color:#dc2626; font-size:0.78rem; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0;">
+                        <span id="toggleAddCompIcon" style="font-size:0.95rem; line-height:1;">+</span>
+                        <span>Add</span>
+                    </button>
                 </div>
 
-                <form action="{{ route('hr.updateFormula') }}" method="POST">
-                    @csrf
-                    <div class="configuration-body">
+                <div class="configuration-body">
+                    <!-- COLLAPSIBLE DRAWER: TAMBAH KOMPONEN CUSTOM (TERSEMBUNYI SECARA DEFAULT) -->
+                    <div id="addComponentDrawer" class="comp-drawer" aria-hidden="true">
+                        <div class="comp-drawer-inner">
+                            <form action="{{ route('hr.kpi.component.add') }}" method="POST"
+                                style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:12px; margin-bottom:14px; border:1px solid #e2e8f0; border-radius:10px; background:var(--surface-subtle, #f8fafc);">
+                                @csrf
+                                <input type="text" id="newCompNameInput" name="component_name" required maxlength="100"
+                                    placeholder="Component name (e.g. Innovation)"
+                                    style="flex:2; min-width:160px; padding:8px 11px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; background:#fff; color:#0f172a; transition:border-color .2s, box-shadow .2s;">
+                                <input type="text" name="description" maxlength="255"
+                                    placeholder="Tooltip note (optional)"
+                                    style="flex:2; min-width:140px; padding:8px 11px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; background:#fff; color:#0f172a; transition:border-color .2s, box-shadow .2s;">
+                                <button type="submit" class="save-button" style="padding:8px 14px; font-size:0.82rem; white-space:nowrap;">
+                                    Save
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <form action="{{ route('hr.updateFormula') }}" method="POST" id="formulaMainForm">
+                        @csrf
 
                         <div class="switch-row">
                             <div class="switch-text">
                                 <strong id="autoBalanceLabel">Auto-balance to 100%</strong>
-                                <small>Moving one slider adjusts the other two proportionally.</small>
+                                <small>Moving one slider adjusts all other components proportionally.</small>
                             </div>
                             <label class="switch">
                                 <input type="checkbox" id="autoBalance" role="switch" aria-labelledby="autoBalanceLabel" checked>
@@ -174,57 +224,58 @@
                             </label>
                         </div>
 
-                        <!-- E-TRACKER -->
-                        <div class="slider-row">
-                            <div class="slider-label">
-                                <label for="etrackerWeight"><span class="swatch sw1"></span>E-tracker tasks weightage</label>
-                            </div>
-                            <div class="slider-control">
-                                <input type="range" 
-                                       id="etrackerWeight" 
-                                       name="tasks_weightage" 
-                                       min="0" max="100" step="1" 
-                                       value="{{ $setting->tasks_weightage ?? 40 }}" 
-                                       class="weight-slider" data-out="etrackerValue">
-                                <output id="etrackerValue" for="etrackerWeight" class="slider-value">{{ $setting->tasks_weightage ?? 40 }}%</output>
-                            </div>
-                        </div>
+                        @php
+                            $segColors = ['#dc2626', '#2563eb', '#16a34a', '#d97706', '#7c3aed', '#0891b2'];
+                        @endphp
 
-                        <!-- ATTENDANCE -->
-                        <div class="slider-row">
-                            <div class="slider-label">
-                                <label for="attendanceWeight"><span class="swatch sw2"></span>Attendance System Weightage</label>
+                        @foreach($components as $idx => $comp)
+                            @php
+                                $wVal   = (int) round((float) $comp->weightage);
+                                $barCol = $segColors[$idx % count($segColors)];
+                            @endphp
+                            <div class="slider-row" data-comp-row>
+                                <div class="slider-label" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                    <label for="compWeight_{{ $comp->component_id }}" style="display:inline-flex; align-items:center; gap:6px;">
+                                        <span class="swatch" style="background:{{ $barCol }};"></span>
+                                        <span>{{ $comp->component_name }}</span>
+                                        @if(!empty($comp->description))
+                                            <span title="{{ $comp->description }}"
+                                                  style="display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; border-radius:50%; background:#e2e8f0; color:#475569; font-size:0.68rem; font-weight:700; cursor:help;">i</span>
+                                        @endif
+                                        @if(!$comp->is_system)
+                                            <span style="font-size:0.68rem; font-weight:600; padding:1px 7px; border-radius:999px; background:#fef2f2; color:#dc2626; border:1px solid #fecaca;">Custom</span>
+                                        @endif
+                                    </label>
+                                    @if(!$comp->is_system)
+                                        <button type="button"
+                                                onclick="deleteCustomComponent({{ $comp->component_id }}, '{{ addslashes($comp->component_name) }}')"
+                                                title="Remove {{ $comp->component_name }}"
+                                                style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:0.78rem; font-weight:600; padding:2px 6px; border-radius:6px; transition:color .15s;"
+                                                onmouseover="this.style.color='#dc2626'"
+                                                onmouseout="this.style.color='#94a3b8'">
+                                            Remove
+                                        </button>
+                                    @endif
+                                </div>
+                                <div class="slider-control">
+                                    <input type="range"
+                                           id="compWeight_{{ $comp->component_id }}"
+                                           name="weights[{{ $comp->component_id }}]"
+                                           min="0" max="100" step="1"
+                                           value="{{ $wVal }}"
+                                           data-comp-name="{{ $comp->component_name }}"
+                                           class="weight-slider dynamic-weight-slider"
+                                           data-out="compOut_{{ $comp->component_id }}">
+                                    <output id="compOut_{{ $comp->component_id }}" for="compWeight_{{ $comp->component_id }}" class="slider-value">{{ $wVal }}%</output>
+                                </div>
                             </div>
-                            <div class="slider-control">
-                                <input type="range" 
-                                       id="attendanceWeight" 
-                                       name="attendance_weightage" 
-                                       min="0" max="100" step="1" 
-                                       value="{{ $setting->attendance_weightage ?? 20 }}" 
-                                       class="weight-slider" data-out="attendanceValue">
-                                <output id="attendanceValue" for="attendanceWeight" class="slider-value">{{ $setting->attendance_weightage ?? 20 }}%</output>
-                            </div>
-                        </div>
-
-                        <!-- LEADER RATING -->
-                        <div class="slider-row">
-                            <div class="slider-label">
-                                <label for="leaderWeight"><span class="swatch sw3"></span>Leader rating Weightage</label>
-                            </div>
-                            <div class="slider-control">
-                                <input type="range" 
-                                       id="leaderWeight" 
-                                       name="leader_weightage" 
-                                       min="0" max="100" step="1" 
-                                       value="{{ $setting->leader_weightage ?? 40 }}" 
-                                       class="weight-slider" data-out="leaderValue">
-                                <output id="leaderValue" for="leaderWeight" class="slider-value">{{ $setting->leader_weightage ?? 40 }}%</output>
-                            </div>
-                        </div>
+                        @endforeach
 
                         <!-- VISUAL DISTRIBUTION BAR -->
                         <div class="dist-bar" id="distBar" role="img" aria-label="Weight distribution">
-                            <span class="seg1"></span><span class="seg2"></span><span class="seg3"></span>
+                            @foreach($components as $idx => $comp)
+                                <span style="background:{{ $segColors[$idx % count($segColors)] }};"></span>
+                            @endforeach
                         </div>
 
                         <div class="total-weight-box" aria-live="polite">
@@ -244,8 +295,14 @@
                             </button>
                         </div>
                         <p id="formulaSaved" class="saved-message" role="status"></p>
-                    </div>
-                </form>
+                    </form>
+
+                    <!-- BORANG TERSEMBUNYI UNTUK PADAM KOMPONEN CUSTOM -->
+                    <form id="deleteComponentForm" method="POST" style="display:none;">
+                        @csrf
+                        @method('DELETE')
+                    </form>
+                </div>
             </div>
 
             <!-- ========== EOM BADGE THRESHOLD LOGIC ========== -->
@@ -441,15 +498,73 @@
     const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
     const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
+    function toggleAddComponentDrawer() {
+        const drawer = document.getElementById('addComponentDrawer');
+        const btn = document.getElementById('toggleAddCompBtn');
+        if (!drawer) return;
+
+        const isOpen = drawer.classList.toggle('open');
+        drawer.setAttribute('aria-hidden', String(!isOpen));
+        if (btn) btn.classList.toggle('active', isOpen);
+
+        if (isOpen) {
+            setTimeout(() => document.getElementById('newCompNameInput')?.focus(), 180);
+        }
+    }
    
+    /* =====================================================
+       1. BOTTOM-RIGHT TOAST NOTIFICATION & DRAWER TOGGLE
+    ===================================================== */
+    function showToast(message, type = 'success') {
+        const region = document.getElementById('toastRegion');
+        if (!region || !message) return;
+
+        const isError = type === 'error';
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            position: fixed; right: 22px; bottom: 22px; z-index: 9999;
+            display: flex; align-items: center; gap: 10px; max-width: 380px;
+            padding: 12px 16px; border-radius: 12px;
+            background: ${isError ? '#991b1b' : '#0f172a'}; color: #fff;
+            font-size: 0.85rem; font-weight: 500; line-height: 1.4;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+            border-left: 4px solid ${isError ? '#f87171' : '#22c55e'};
+            opacity: 0; transform: translateY(12px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        `;
+        toast.innerHTML = `
+            <span style="flex:1;">${message}</span>
+            <button type="button" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1.1rem;line-height:1;">&times;</button>
+        `;
+        const dismiss = () => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(12px)';
+            setTimeout(() => toast.remove(), 250);
+        };
+        toast.querySelector('button').addEventListener('click', dismiss);
+        region.appendChild(toast);
+        requestAnimationFrame(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateY(0)';
+        });
+        setTimeout(dismiss, 4500);
+    }
+
+    @if(session('success'))
+        window.addEventListener('load', () => showToast(@json(session('success')), 'success'));
+    @endif
+
+    @if($errors->any())
+        window.addEventListener('load', () => showToast(@json($errors->first()), 'error'));
+    @endif
+
 
     /* =====================================================
-       2. WEIGHTAGE FORMULA & AUTO-BALANCE LOGIC
+       2. DYNAMIC WEIGHTAGE FORMULA & AUTO-BALANCE LOGIC
     ===================================================== */
-    const wEls = ['etrackerWeight', 'attendanceWeight', 'leaderWeight'].map($);
+    const wEls = [...document.querySelectorAll('.dynamic-weight-slider')];
     const tEls = ['goldThreshold', 'silverThreshold', 'bronzeThreshold'].map($);
 
-    // Nilai awal dari Blade backend
     let savedW = wEls.map(el => parseInt(el.value, 10) || 0);
     let savedT = tEls.map(el => parseInt(el.value, 10) || 0);
 
@@ -467,22 +582,35 @@
     const setT = arr => tEls.forEach((e, i) => { e.value = arr[i]; paintSlider(e); });
 
     function onWeightInput(i) {
-        if ($('autoBalance').checked) {
-            const rest = 100 - (parseInt(wEls[i].value, 10) || 0);
-            const [a, b] = [0, 1, 2].filter(j => j !== i);
-            const va = parseInt(wEls[a].value, 10) || 0, vb = parseInt(wEls[b].value, 10) || 0;
-            const s = va + vb;
-            const na = s === 0 ? Math.ceil(rest / 2) : Math.round(va / s * rest);
-            wEls[a].value = na; 
-            wEls[b].value = rest - na;
+        if ($('autoBalance').checked && wEls.length > 1) {
+            const changedVal = parseInt(wEls[i].value, 10) || 0;
+            const rest = 100 - changedVal;
+            const otherIdx = wEls.map((_, idx) => idx).filter(idx => idx !== i);
+            const sumOthers = otherIdx.reduce((acc, idx) => acc + (parseInt(wEls[idx].value, 10) || 0), 0);
+
+            let allocated = 0;
+            otherIdx.forEach((idx, pos) => {
+                if (pos === otherIdx.length - 1) {
+                    wEls[idx].value = Math.max(0, rest - allocated);
+                } else {
+                    const cur = parseInt(wEls[idx].value, 10) || 0;
+                    const share = sumOthers === 0
+                        ? Math.floor(rest / otherIdx.length)
+                        : Math.round((cur / sumOthers) * rest);
+                    wEls[idx].value = share;
+                    allocated += share;
+                }
+            });
         }
         wEls.forEach(paintSlider);
         renderWeights();
     }
 
     function renderWeights() {
-        const w = getW(), total = w[0] + w[1] + w[2];
-        const valid = total === 100, dirty = w.join() !== savedW.join();
+        const w = getW();
+        const total = w.reduce((a, b) => a + b, 0);
+        const valid = total === 100;
+        const dirty = w.join() !== savedW.join();
 
         const tv = $('totalWeightVal');
         tv.textContent = total + '%';
@@ -495,14 +623,21 @@
 
         const bar = $('distBar');
         if (bar) {
-            bar.style.gridTemplateColumns = w.map(v => v + 'fr').join(' ');
-            [...bar.children].forEach((s, i) => { s.textContent = w[i] >= 12 ? w[i] + '%' : ''; });
-            bar.setAttribute('aria-label', `Weight distribution: E-tracker ${w[0]}%, Attendance ${w[1]}%, Leader rating ${w[2]}%`);
+            bar.style.gridTemplateColumns = w.map(v => Math.max(v, 0) + 'fr').join(' ');
+            [...bar.children].forEach((s, i) => { s.textContent = (w[i] ?? 0) >= 10 ? w[i] + '%' : ''; });
         }
 
         $('saveFormula').disabled = !valid;
         $('resetFormula').disabled = !dirty;
         if ($('formulaUnsaved')) $('formulaUnsaved').hidden = !dirty;
+    }
+
+    function deleteCustomComponent(id, name) {
+        if (!confirm(`Remove custom component "${name}"?`)) return;
+        isSubmitting = true;
+        const form = $('deleteComponentForm');
+        form.action = `/hr/kpi-component/${id}`;
+        form.submit();
     }
 
     /* =====================================================

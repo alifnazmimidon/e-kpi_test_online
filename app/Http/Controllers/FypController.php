@@ -877,9 +877,16 @@ class FypController extends Controller
 
     public function kpiManagement(Request $request)
     {
-        $selectedQuarter = $request->get('quarter', 'Q3');
+        $selectedQuarter = $request->get('quarter', 'Q' . (int) ceil(date('n') / 3));
 
-        $masterDepartments = ['WebTech', 'R&D', 'Video Production', 'Graphic Design'];
+        $masterDepartments = [
+            'WebTech',
+            'Production Team',
+            'Creative Media',
+            'Marketing',
+            'Business Development',
+            'Management',
+        ];
 
         $existingRecords = Department::where('quarter', $selectedQuarter)
                             ->get()
@@ -902,18 +909,99 @@ class FypController extends Controller
 
         $setting = KpiSetting::first();
 
-        return view('kpi-management', compact('departments', 'setting', 'selectedQuarter'));
+        // Ambil semua komponen weightage aktif (3 komponen teras + komponen custom HR)
+        $components = Schema::hasTable('kpi_components')
+            ? DB::table('kpi_components')
+                ->where('is_active', true)
+                ->orderByDesc('is_system')
+                ->orderBy('component_id')
+                ->get()
+            : collect();
+
+        return view('kpi-management', compact('departments', 'setting', 'selectedQuarter', 'components'));
     }
 
     public function updateFormula(Request $request)
     {
-        KpiSetting::where('setting_id', 1)->update([
-            'tasks_weightage'      => $request->input('tasks_weightage'),
-            'attendance_weightage' => $request->input('attendance_weightage'),
-            'leader_weightage'     => $request->input('leader_weightage'),
+        $weights = $request->input('weights', []);
+
+        if (!empty($weights) && Schema::hasTable('kpi_components')) {
+            $total = round(collect($weights)->sum(fn ($v) => (float) $v), 2);
+            if ($total !== 100.00) {
+                return back()->withErrors(['weights' => "Total weightage must be exactly 100% (currently {$total}%)."]);
+            }
+
+            foreach ($weights as $compId => $val) {
+                DB::table('kpi_components')
+                    ->where('component_id', (int) $compId)
+                    ->update([
+                        'weightage'  => round((float) $val, 2),
+                        'updated_at' => now(),
+                    ]);
+            }
+
+            // Segerakkan semula 3 komponen teras ke kpi_settings supaya pengiraan lama kekal serasi
+            $coreMap = DB::table('kpi_components')
+                ->whereIn('component_code', ['TASKS', 'ATTENDANCE', 'LEADER'])
+                ->pluck('weightage', 'component_code');
+
+            KpiSetting::where('setting_id', 1)->update([
+                'tasks_weightage'      => $coreMap['TASKS'] ?? 40,
+                'attendance_weightage' => $coreMap['ATTENDANCE'] ?? 20,
+                'leader_weightage'     => $coreMap['LEADER'] ?? 40,
+                'updated_by'           => Auth::user()->worker_id ?? 'ILM1001',
+            ]);
+        } else {
+            KpiSetting::where('setting_id', 1)->update([
+                'tasks_weightage'      => $request->input('tasks_weightage'),
+                'attendance_weightage' => $request->input('attendance_weightage'),
+                'leader_weightage'     => $request->input('leader_weightage'),
+            ]);
+        }
+
+        return back()->with('success', 'Weightage Formula & Evaluation Components updated successfully!');
+    }
+
+    public function addKpiComponent(Request $request)
+    {
+        $validated = $request->validate([
+            'component_name' => 'required|string|max:100',
+            'description'    => 'nullable|string|max:255',
+            'weightage'      => 'nullable|numeric|min:0|max:100',
         ]);
 
-        return back()->with('success', 'Weightage Formula updated successfully!');
+        $slug = 'CUSTOM_' . strtoupper(preg_replace('/[^a-zA-Z0-9]+/', '_', trim($validated['component_name']))) . '_' . time();
+
+        DB::table('kpi_components')->insert([
+            'component_code' => substr($slug, 0, 50),
+            'component_name' => trim($validated['component_name']),
+            'weightage'      => round((float) ($validated['weightage'] ?? 0), 2),
+            'description'    => $validated['description'] ?? 'Custom HR evaluation component',
+            'is_system'      => false,
+            'is_active'      => true,
+            'created_by'     => Auth::user()->worker_id ?? 'ILM1001',
+            'created_at'     => now(),
+            'updated_at'     => now(),
+        ]);
+
+        return back()->with('success', "Evaluation component \"{$validated['component_name']}\" added! Adjust sliders to balance total to 100% and click Save Formula Rules.");
+    }
+
+    public function deleteKpiComponent($id)
+    {
+        $comp = DB::table('kpi_components')->where('component_id', (int) $id)->first();
+
+        if (!$comp) {
+            return back()->withErrors(['component' => 'Component not found.']);
+        }
+
+        if ($comp->is_system) {
+            return back()->withErrors(['component' => 'Core system weightage components cannot be deleted.']);
+        }
+
+        DB::table('kpi_components')->where('component_id', (int) $id)->delete();
+
+        return back()->with('success', "Custom component \"{$comp->component_name}\" removed. Remember to rebalance your total weightage to 100%.");
     }
 
     public function updateThresholds(Request $request)

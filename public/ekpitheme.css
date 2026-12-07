@@ -608,3 +608,30 @@ html[data-theme="dark"] #trendDots .plot-dot {
     background-color: #1e293b !important;
     border-color: #e11d48 !important;
 }
+
+/* =====================================================
+   WORKER KPI TREND CHART - DARK MODE SYNC WITH HR
+===================================================== */
+html[data-theme="dark"] .worker-plot-dot,
+html[data-theme="dark"] #workerTrendDots .worker-plot-dot {
+    background-color: #1e293b !important;
+    border-color: #e11d48 !important;
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.22);
+}
+
+html[data-theme="dark"] .kpi-trend-legend i {
+    background-color: #1e293b !important;
+    border-color: #e11d48 !important;
+}
+
+html[data-theme="dark"] .worker-grid-line {
+    background: #334155 !important;
+}
+
+html[data-theme="dark"] .worker-grid-line.g-0 {
+    background: #475569 !important;
+}
+
+html[data-theme="dark"] .worker-trend-svg #workerTrendPolyline {
+    stroke: #e11d48 !important;
+}

@@ -48,7 +48,7 @@
 
                     <!-- WORKER ID -->
                     <div class="input-group">
-                        <label for="workerID">Worker ID :</label>
+                        <label for="workerID">STAFF ID :</label>
                         <div class="input-wrapper">
                             <input
                                 type="text"

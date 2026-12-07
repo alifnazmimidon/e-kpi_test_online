@@ -79,6 +79,29 @@
         }
     }
 
+    function syncWorkerTrendTheme(isDark) {
+        const polyline = document.getElementById('workerTrendPolyline');
+        const stops = document.querySelectorAll('#workerTrendFill stop');
+
+        if (polyline) {
+            polyline.setAttribute('stroke', isDark ? '#e11d48' : '#e11d48');
+        }
+
+        if (stops.length >= 2) {
+            if (isDark) {
+                stops[0].setAttribute('stop-color', '#e11d48');
+                stops[0].setAttribute('stop-opacity', '0.32');
+                stops[1].setAttribute('stop-color', '#e11d48');
+                stops[1].setAttribute('stop-opacity', '0.02');
+            } else {
+                stops[0].setAttribute('stop-color', '#e11d48');
+                stops[0].setAttribute('stop-opacity', '0.18');
+                stops[1].setAttribute('stop-color', '#e11d48');
+                stops[1].setAttribute('stop-opacity', '0');
+            }
+        }
+    }
+
     function scheduleNormalize() {
         clearTimeout(normalizeTimer);
         normalizeTimer = setTimeout(normalizeDarkSurfaces, 40);
@@ -182,3 +205,4 @@
         });
     });
 })();
+

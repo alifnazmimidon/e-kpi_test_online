@@ -1,13 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('layouts.app')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Emergency Leave - E-KPI System</title>
-    <link rel="stylesheet" href="{{ asset('styleel.css') }}">
+@section('title', 'Emergency Leave - E-KPI System')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/hr/emergency-leave.css') }}">
     <style>
         .pending-requests-card {
             background: #ffffff;
@@ -110,180 +106,30 @@
         }
         .pri-btn-reject:hover { background: #fee2e2; }
         .pri-btn-approve:disabled, .pri-btn-reject:disabled { opacity: 0.6; cursor: not-allowed; }
-
-        /* NOTIFIKASI LOCENG HR */
-        .hr-notif-item {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            padding: 12px 14px;
-            border-bottom: 1px solid #f1f5f9;
-            text-decoration: none;
-            color: #0f172a;
-            transition: background 0.15s ease;
-            cursor: pointer;
-        }
-        .hr-notif-item:hover { background: #fff5f5; }
-        .hr-notif-item.unread { background: #fef2f2; }
-        .hr-notif-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #dc2626;
-            margin-top: 6px;
-            flex-shrink: 0;
-        }
-        .hr-notif-item:not(.unread) .hr-notif-dot { background: #cbd5e1; }
-        .hr-notif-body { flex: 1; min-width: 0; }
-        .hr-notif-title {
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: #111827;
-            margin-bottom: 2px;
-        }
-        .hr-notif-meta {
-            font-size: 0.78rem;
-            color: #475569;
-            line-height: 1.35;
-        }
-        .hr-notif-time {
-            font-size: 0.72rem;
-            color: #94a3b8;
-            margin-top: 4px;
-            display: block;
-        }
     </style>
+@endpush
 
-    {{-- DARK MODE --}}
-    <link rel="stylesheet" href="{{ asset('ekpitheme.css') }}">
-    <script src="{{ asset('ekpitheme.js') }}"></script>
-</head>
+@push('svg_symbols')
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-trend-down" viewBox="0 0 24 24"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
+@endpush
 
-<body>
-
-    <a class="skip-link" href="#main">Skip to main content</a>
-
-    <!-- SVG ICON SPRITE -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-        <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
-        <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
-        <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
-        <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
-        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
-        <symbol id="i-trend-down" viewBox="0 0 24 24"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></symbol>
-        <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
-        <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
-        <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
-        <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
-        <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
-        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
-        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-        <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>        
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
-    </svg>
-
-    <!-- ================================ HEADER ================================ -->
-    <header class="header">
-        <div class="header-left">
-            <div class="ilm-logo"><img src="{{ asset('assets/ILMgroups-logo-4.png') }}" alt="ILM Groups logo"></div>
-            <div class="header-line" aria-hidden="true"></div>
-            <span class="system-title">E-KPI SYSTEM</span>
-        </div>
-
-        <div class="header-right">
-
-            <div class="notification-wrapper">
-                <button class="header-icon" id="notificationBtn" aria-label="Notifications"
-                        aria-haspopup="true" aria-expanded="false" aria-controls="notificationDropdown">
-                    <div class="bellIcon">
-                        <img src="{{ asset('assets/bellwhite.png') }}" alt="" class="img-base">
-                        <img src="{{ asset('assets/bellblack.png') }}" alt="" class="img-hover">
-                    </div>
-                    <span class="notification-badge" id="notifBadge" style="display: none;">0</span>
-                </button>
-
-                <div class="notification-dropdown" id="notificationDropdown">
-                    <div class="notification-header">
-                        <h3>Notifications</h3>
-                        <button type="button" class="mark-read" id="markAllRead">Mark all as read</button>
-                    </div>
-                    <div class="notification-list" id="notificationList" aria-live="polite">
-                        <div class="no-notifications" id="emptyState">
-                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                            </svg>
-                            <p>No new notifications</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- PROFILE -->
-            @php
-                $navUser     = Auth::user();
-                $navRawPhoto = $navUser->profile_photo ?? '';
-                $navPhotoUrl = '';
-                if (!empty($navRawPhoto)) {
-                    $cleanNav = ltrim($navRawPhoto, '/');
-                    $navPhotoUrl = (str_starts_with($navRawPhoto, 'http://') || str_starts_with($navRawPhoto, 'https://') || str_starts_with($navRawPhoto, '/'))
-                        ? $navRawPhoto
-                        : (str_starts_with($cleanNav, 'uploads/') || str_starts_with($cleanNav, 'storage/')
-                            ? asset($cleanNav)
-                            : asset('storage/' . $cleanNav));
-                }
-            @endphp
-
-            <div class="profile-wrapper">
-                <button type="button" class="header-icon profile-btn" id="profileBtn" aria-label="User profile menu" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
-                    <div class="profile-avatar-wrapper" id="headerAvatarContainer">
-                        <svg id="defaultAvatarSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ $navPhotoUrl ? 'display: none;' : '' }}">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                        <img @if($navPhotoUrl) src="{{ $navPhotoUrl }}" @endif id="headerUserProfilePic" alt="" class="profile-avatar-img" style="{{ $navPhotoUrl ? 'display: block;' : 'display: none;' }}" onerror="showAvatarFallback()">
-                    </div>
-                </button>
-
-                <div class="profile-dropdown" id="profileDropdown">
-                    <div class="profile-dropdown-header">
-                        <span class="user-name" id="dropdownUserName">{{ $navUser->full_name ?? $navUser->name ?? 'Ahmad HR' }}</span>
-                        <span class="user-role" id="dropdownUserRole">{{ ($navUser->role ?? 'HR') === 'HR' ? 'HR Administrator' : $navUser->role }}</span>
-                    </div>
-                    <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
-                        <li><a href="{{ route('hr.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
-                        <li class="divider"></li>
-                        <li>
-                            <a href="{{ route('logout') }}" class="logout-link"
-                               onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                               <svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-logout"/></svg>Log Out</a>
-                            <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
-                                @csrf
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-
-        </div>
-    </header>
-
-    <!-- ============================== NAVIGATION ============================== -->
-    <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
-        <a href="{{ route('hr.dashboard') }}" class="nav-link {{ request()->routeIs('hr.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="{{ route('hr.kpi_management') }}" class="nav-link {{ request()->routeIs('hr.kpi_management') ? 'active' : '' }}">KPI Management</a>
-        <a href="{{ route('hr.report') }}" class="nav-link {{ request()->routeIs('hr.report') ? 'active' : '' }}">Report</a>
-        <a href="{{ route('hr.emergency_leave') }}" class="nav-link {{ request()->routeIs('hr.emergency_leave') ? 'active' : '' }}" aria-current="page">Emergency Leave</a>
-    </nav>
-
-    <!-- ============================== MAIN CONTENT ============================== -->
+@section('content')
     <main class="emergency-leave-page" id="main">
 
         <h1 class="emergency-page-title reveal" style="--i:2">Emergency Leave Adjustment & Attendance Override</h1>
 
-        <!-- ========== PENDING WORKER REQUESTS (DARI PROFIL PEKERJA) ========== -->
+        <!-- ========== PENDING WORKER REQUESTS ========== -->
         <section class="pending-requests-card reveal" style="--i:2" aria-labelledby="pendingReqTitle">
             <div class="pending-requests-header">
                 <h2 id="pendingReqTitle">
@@ -417,7 +263,9 @@
         </section>
 
     </main>
+@endsection
 
+@push('modals')
     <!-- CONFIRMATION DIALOG -->
     <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
         <form method="dialog">
@@ -434,9 +282,9 @@
             </div>
         </form>
     </dialog>
+@endpush
 
-    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
-
+@push('scripts')
     <!-- LARAVEL SEED DATA -->
     <script type="application/json" id="laravelEmerLeaveSeed">
         <?php echo json_encode([
@@ -447,7 +295,6 @@
 
     <script>
     const OVERRIDE_URL = @json(route('hr.emergency_leave.store'));
-    const NOTIF_API    = @json(\Illuminate\Support\Facades\Route::has('hr.notifications') ? route('hr.notifications') : url('/hr/notifications'));
     const EMER_URL     = @json(route('hr.emergency_leave'));
 
     const DEDUCTION_PERCENT = 5;
@@ -470,14 +317,6 @@
         return d && m && y ? `${d}/${m}/${y}` : (iso || '-');
     };
 
-    function fallbackAvatar() {
-        const img = $('headerUserProfilePic'), svg = $('defaultAvatarSvg');
-        if (img) img.style.display = 'none';
-        if (svg) svg.style.display = '';
-    }
-    if (typeof window.showHeaderAvatarFallback !== 'function') window.showHeaderAvatarFallback = fallbackAvatar;
-    window.showAvatarFallback = fallbackAvatar;
-
     function toast(text, type = 'success') {
         const el = document.createElement('div');
         el.className = 'toast ' + type;
@@ -489,9 +328,6 @@
         setTimeout(close, 3800);
     }
 
-    /* =====================================================
-       STATE & RENDERING (MYSQL SEED)
-    ===================================================== */
     let seed = { pendingRequests: [], auditLogs: [] };
     try {
         const raw = $('laravelEmerLeaveSeed')?.textContent?.trim();
@@ -586,9 +422,6 @@
         }).join('');
     }
 
-    /* =====================================================
-       FORM & CONFIRMATION
-    ===================================================== */
     function setError(fieldId, errId, message) {
         const field = $(fieldId), err = $(errId);
         field.setAttribute('aria-invalid', String(!!message));
@@ -678,10 +511,6 @@
             renderPendingRequests();
             renderAuditLogs({ newId: result.record.id });
 
-            if (typeof window.refreshHrBellNotifications === 'function') {
-                window.refreshHrBellNotifications();
-            }
-
             toast(`${req.staff}: ${decision === 'approved' ? 'Emergency leave approved (No deduction)' : `Rejected (-${DEDUCTION_PERCENT}% attendance deducted)`}.`);
         } catch (err) {
             console.error(err);
@@ -769,10 +598,6 @@
             renderPendingRequests();
             renderAuditLogs({ newId: savedRecord.id });
 
-            if (typeof window.refreshHrBellNotifications === 'function') {
-                window.refreshHrBellNotifications();
-            }
-
             msg.innerHTML = icon('check') + 'Attendance adjustment saved successfully.';
             msg.className = 'override-message success';
             toast(`${savedRecord.staff}: ${savedRecord.status === 'approved' ? 'override approved' : `-${DEDUCTION_PERCENT}% deducted`}.`);
@@ -788,19 +613,6 @@
 
         clearTimeout(msg._t);
         msg._t = setTimeout(() => { msg.className = 'override-message'; }, 3500);
-    }
-
-    function initDropdownA11y() {
-        [['notificationBtn', 'notificationDropdown'], ['profileBtn', 'profileDropdown']].forEach(([b, d]) => {
-            const btn = $(b), dd = $(d);
-            if (!btn || !dd) return;
-            new MutationObserver(() => btn.setAttribute('aria-expanded', dd.classList.contains('active')))
-                .observe(dd, { attributes: true, attributeFilter: ['class'] });
-        });
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape')
-                document.querySelectorAll('.notification-dropdown.active, .profile-dropdown.active').forEach(d => d.classList.remove('active'));
-        });
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -828,97 +640,6 @@
         toggleNotes();
         renderPendingRequests(reviewId);
         renderAuditLogs({ animateAll: true });
-        initDropdownA11y();
     });
     </script>
-
-    <script src="{{ asset('session.js') }}?v=8"></script>
-
-    <!-- LIVE HR NOTIFICATION BELL SYNC -->
-    <script>
-    (() => {
-        function syncBellBadge(count) {
-            const badge = document.getElementById('notifBadge');
-            if (!badge) return;
-            if (count > 0) {
-                badge.textContent = count > 9 ? '9+' : String(count);
-                badge.style.setProperty('display', 'flex', 'important');
-            } else {
-                badge.style.setProperty('display', 'none', 'important');
-            }
-        }
-
-        function renderHrNotifications(items) {
-            const list = document.getElementById('notificationList');
-            const rows = Array.isArray(items) ? items : [];
-            syncBellBadge(rows.length);
-
-            if (!list) return;
-            if (!rows.length) {
-                list.innerHTML = `
-                    <div class="no-notifications" id="emptyState">
-                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                        </svg>
-                        <p>No pending emergency leave requests</p>
-                    </div>`;
-                return;
-            }
-
-            list.innerHTML = rows.map(it => `
-                <a href="${EMER_URL}?review_id=${encodeURIComponent(it.id)}"
-                   class="hr-notif-item unread"
-                   data-el-id="${it.id}">
-                    <span class="hr-notif-dot" aria-hidden="true"></span>
-                    <div class="hr-notif-body">
-                        <div class="hr-notif-title">Emergency Leave: ${esc(it.staff)}</div>
-                        <div class="hr-notif-meta">
-                            <strong>${esc(it.department)}</strong> &bull; ${esc(it.leaveLabel || fmtDate(it.leaveDate))}<br>
-                            Reason: ${esc(it.reason)}
-                        </div>
-                        <span class="hr-notif-time">${esc(it.timeAgo || it.submittedAt || 'Pending review')} &bull; Click to review</span>
-                    </div>
-                </a>`).join('');
-        }
-
-        async function fetchHrNotifications() {
-            // Papar terus dari data halaman semasa supaya tidak kosong sementara fetch
-            if (typeof pendingRequests !== 'undefined' && Array.isArray(pendingRequests)) {
-                renderHrNotifications(pendingRequests);
-            }
-
-            try {
-                const res = await fetch(NOTIF_API, {
-                    credentials: 'same-origin',
-                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                if (!res.ok) return;
-                const data = await res.json();
-                if (data.status === 'success') {
-                    renderHrNotifications(data.items || []);
-                }
-            } catch (err) {
-                console.warn('HR Notification fetch warning:', err);
-            }
-        }
-
-        window.refreshHrBellNotifications = fetchHrNotifications;
-
-        document.addEventListener('DOMContentLoaded', () => {
-            fetchHrNotifications();
-            // Jalankan semula selepas session.js selesai pada window.load & klik loceng
-            window.addEventListener('load', () => setTimeout(fetchHrNotifications, 150));
-            document.getElementById('notificationBtn')?.addEventListener('click', () => {
-                setTimeout(fetchHrNotifications, 50);
-            });
-            setInterval(fetchHrNotifications, 30000);
-        });
-    })();
-    </script>
-
-    
-    {{-- DARK MODE --}}
-    @include('partials.themeswitcher')
-</body>
-</html>
+@endpush

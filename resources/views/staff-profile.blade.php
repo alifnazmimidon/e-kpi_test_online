@@ -1,28 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
+@extends('layouts.app')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>E-KPI System - Worker Profile</title>
-    <link rel="stylesheet" href="{{ asset('styleworker.css') }}">
+@section('title', 'E-KPI System - Worker Profile')
+@section('hide_nav', true)
+@section('show_sync', true)
 
-    <script>
-        function showHeaderAvatarFallback() {
-            const img = document.getElementById('headerUserProfilePic');
-            const svg = document.getElementById('defaultAvatarSvg');
-            if (img) img.style.display = 'none';
-            if (svg) svg.style.display = '';
-        }
-        function showCardAvatarFallback() {
-            const img = document.getElementById('cardUserProfilePic');
-            const svg = document.getElementById('cardDefaultAvatarSvg');
-            if (img) img.style.display = 'none';
-            if (svg) svg.style.display = 'block';
-        }
-    </script>
-
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/staff/dashboard.css') }}">
     <style>
         /* Emergency Leave Button & Modal */
         .emergency-leave-trigger-btn {
@@ -221,291 +204,100 @@
             color: #f1f5f9;
             box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-body {
             background: #1e293b;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-summary-text {
             color: #cbd5e1;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-filter-select {
             background: #0f172a;
             color: #f1f5f9;
             border-color: #334155;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table-wrap {
             background: #0f172a;
             border-color: #334155;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table {
             background: #0f172a;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table th {
             background: #1e293b;
             color: #e2e8f0;
             border-bottom-color: #334155;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table td {
             color: #e2e8f0;
             border-bottom-color: #1e293b;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-footer {
             background: #0f172a;
             border-top-color: #334155;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-footer .el-btn-cancel {
             background: #1e293b;
             color: #e2e8f0;
             border-color: #475569;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-footer .el-btn-cancel:hover {
             background: #334155;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-score-pill {
             background: rgba(22, 163, 74, 0.2);
             color: #4ade80;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-delta-pill.up {
             background: rgba(22, 163, 74, 0.2);
             color: #4ade80;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-delta-pill.down {
             background: rgba(225, 29, 72, 0.22);
             color: #fda4af;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-delta-pill.flat {
             background: #334155;
             color: #cbd5e1;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .kpi-past-records-btn:hover {
             background: #ffffff;
             color: rgb(107, 0, 0);
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr {
             background: #0f172a;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr:hover,
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr:hover td {
             background: #1e293b !important;
             color: #f8fafc;
         }
-
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table td.empty-cell,
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr:hover td.empty-cell {
             background: #0f172a !important;
             color: #94a3b8;
         }
-
     </style>
-    </style>
+@endpush
 
-    {{-- DARK MODE --}}
-    <link rel="stylesheet" href="{{ asset('ekpitheme.css') }}">
-    <script src="{{ asset('ekpitheme.js') }}"></script>
-</head>
+@push('svg_symbols')
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+    <symbol id="i-id" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M14 10h4M14 14h4M5 16c.5-1.5 1.5-2 3-2s2.5.5 3 2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V8M18 17v-7"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+@endpush
 
-<body>
-
-    <a class="skip-link" href="#main">Skip to main content</a>
-
-    <!-- SVG ICON SPRITE -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-        <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
-        <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
-        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
-        <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
-        <symbol id="i-tick" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5M3 12a9 9 0 0 0 15 6.7L21 16"/><path d="M16 16h5v5"/></symbol>
-        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-        <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
-        <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
-        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
-        <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
-        <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
-        <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
-        <symbol id="i-id" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M14 10h4M14 14h4M5 16c.5-1.5 1.5-2 3-2s2.5.5 3 2"/></symbol>
-        <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V8M18 17v-7"/></symbol>
-        <symbol id="i-list" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h4"/></symbol>
-        <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
-        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-        <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
-    </svg>
-
-    @php
-        $currentUser = $user ?? Auth::user();
-        $displayName = $currentUser->full_name ?? $currentUser->name ?? 'Worker Name';
-        $workerCode  = $currentUser->worker_id ?? 'ILM1234';
-        $deptName    = $currentUser->department->department_name ?? ($currentUser->department_name ?? 'General');
-
-        $positionsList = [];
-        if (!empty($currentUser->positions)) {
-            if (is_string($currentUser->positions)) {
-                $decoded = json_decode($currentUser->positions, true);
-                $positionsList = is_array($decoded) ? $decoded : [$currentUser->positions];
-            } elseif (is_array($currentUser->positions)) {
-                $positionsList = $currentUser->positions;
-            }
-        }
-        $positionsList = array_values(array_filter($positionsList, fn($p) => is_string($p) && trim($p) !== '' && trim($p) !== '[]'));
-
-        if (empty($positionsList)) {
-            $fallbackRole = $currentUser->designation ?? $currentUser->position ?? null;
-            if (!empty($fallbackRole)) {
-                $positionsList = [$fallbackRole];
-            }
-        }
-        $latestPosition = count($positionsList) ? end($positionsList) : 'Worker';
-
-        $rawPhoto = $currentUser->profile_photo ?? $currentUser->profile_pic_url ?? '';
-        $photoUrl = '';
-        if (!empty($rawPhoto)) {
-            $cleanPath = ltrim($rawPhoto, '/');
-            if (str_starts_with($rawPhoto, 'http://') || str_starts_with($rawPhoto, 'https://') || str_starts_with($rawPhoto, '/')) {
-                $photoUrl = $rawPhoto;
-            } elseif (str_starts_with($cleanPath, 'uploads/') || str_starts_with($cleanPath, 'assets/') || str_starts_with($cleanPath, 'storage/')) {
-                $photoUrl = asset($cleanPath);
-            } else {
-                $photoUrl = asset('storage/' . $cleanPath);
-            }
-        }
-
-        $editProfileUrl = Route::has('profile.edit') ? route('profile.edit') : url('/profile');
-        $unreadNotifCount = collect($workerNotifications ?? [])->where('is_read', false)->count();
-    @endphp
-
-    <!-- ================================ HEADER ================================ -->
-    <header class="header">
-        <div class="header-left">
-            <div class="ilm-logo"><img src="{{ asset('assets/ILMgroups-logo-4.png') }}" alt="ILM Groups logo"></div>
-            <div class="header-line" aria-hidden="true"></div>
-            <span class="system-title">E-KPI SYSTEM</span>
-        </div>
-
-        <div class="header-right">
-            <div class="notification-wrapper">
-                <button type="button" class="header-icon" id="notificationBtn" aria-label="Notifications"
-                        aria-haspopup="true" aria-expanded="false" aria-controls="notificationDropdown">
-                    <div class="bellIcon">
-                        <img src="{{ asset('assets/bellwhite.png') }}" alt="" class="img-base">
-                        <img src="{{ asset('assets/bellblack.png') }}" alt="" class="img-hover">
-                    </div>
-                    <span class="notification-badge" id="notifBadge" style="{{ $unreadNotifCount > 0 ? '' : 'display: none;' }}">
-                        {{ $unreadNotifCount }}
-                    </span>
-                </button>
-
-                <div class="notification-dropdown" id="notificationDropdown">
-                    <div class="notification-header">
-                        <h3>Notifications</h3>
-                        <button type="button" class="mark-read" id="markAllNotificationsRead" data-mark-all-read>
-                            Mark all as read
-                        </button>
-                    </div>
-
-                    <div id="workerNotifList" class="notification-list">
-                        @forelse(($workerNotifications ?? []) as $notif)
-                            @php
-                                $catColors = [
-                                    'leave'   => ['bg' => '#fef2f2', 'text' => '#b91c1c', 'label' => 'Leave / HR'],
-                                    'task'    => ['bg' => '#eff6ff', 'text' => '#1d4ed8', 'label' => 'Task Update'],
-                                    'kpi'     => ['bg' => '#f0fdf4', 'text' => '#15803d', 'label' => 'KPI Score'],
-                                    'profile' => ['bg' => '#faf5ff', 'text' => '#7e22ce', 'label' => 'Position'],
-                                ];
-                                $badgeStyle = $catColors[$notif['category']] ?? ['bg' => '#f1f5f9', 'text' => '#334155', 'label' => 'Update'];
-                            @endphp
-                            <div class="notification-item wn-item {{ $notif['is_read'] ? 'is-read' : 'unread is-unread' }}">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                                    <span style="font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:999px; background:{{ $badgeStyle['bg'] }}; color:{{ $badgeStyle['text'] }};">
-                                        {{ $badgeStyle['label'] }}
-                                    </span>
-                                    <span class="notif-time">{{ $notif['time_ago'] }}</span>
-                                </div>
-                                <div class="notif-title">{{ $notif['title'] }}</div>
-                                <div class="notif-desc">{{ $notif['message'] }}</div>
-                            </div>
-                        @empty
-                            <div class="no-notifications">
-                                <p>No new notifications</p>
-                            </div>
-                        @endforelse
-                    </div>
-                </div>
-            </div>
-
-            <div class="profile-wrapper">
-                <button type="button" class="header-icon profile-btn" id="profileBtn" aria-label="User profile menu"
-                        aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
-                    <div class="profile-avatar-wrapper">
-                        <svg id="defaultAvatarSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ $photoUrl ? 'display: none;' : '' }}">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                        <img @if($photoUrl) src="{{ $photoUrl }}" @endif id="headerUserProfilePic" alt="" class="profile-avatar-img" style="{{ $photoUrl ? 'display: block;' : 'display: none;' }}" onerror="showHeaderAvatarFallback()">
-                    </div>
-                </button>
-
-                <div class="profile-dropdown" id="profileDropdown">
-                    <div class="profile-dropdown-header">
-                        <span class="user-name" id="dropdownUserName">{{ $displayName }}</span>
-                        <span class="user-role" id="dropdownUserRole">{{ $latestPosition }}</span>
-                    </div>
-
-                    @php
-                        $userRole = strtoupper(trim(auth()->user()->role ?? ''));
-                        $isHr = $userRole === 'HR';
-                        $isLeader = in_array($userRole, ['TEAM LEADER', 'TEAM_LEADER', 'LEADER'], true);
-                    @endphp
-
-                    <ul class="profile-dropdown-menu">
-                        <li><a href="{{ $editProfileUrl }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>Edit Profile</a></li>
-                        @if($isHr || $isLeader)
-                            <li>
-                                <a href="{{ $isHr ? (Route::has('hr.dashboard') ? route('hr.dashboard') : url('/hr')) : (Route::has('leader.dashboard') ? route('leader.dashboard') : url('/leader')) }}">
-                                    <svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard
-                                </a>
-                            </li>
-                        @endif
-                        <li class="divider"></li>
-                        <li>
-                            <a href="{{ route('logout') }}" class="logout-link">
-                                <svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-logout"/></svg>Log Out
-                            </a>
-                            <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
-                                @csrf
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- ============================== SYNC STATUS ============================== -->
-    <div class="sync-status reveal" style="--i:1" id="syncStatus">
-        <span class="sync-dot" aria-hidden="true"></span>
-        <span id="syncText" role="status" aria-live="polite">Synced just now</span>
-        <button type="button" class="sync-btn" id="syncBtn" aria-label="Refresh data" title="Refresh data">
-            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
-        </button>
-    </div>
-
+@section('content')
     <h1 class="page-title reveal" style="--i:2">STAFF PROFILE</h1>
 
     <!-- ============================== MAIN CONTENT ============================== -->
@@ -514,15 +306,15 @@
         <!-- ========== LEFT PROFILE CARD ========== -->
         <section class="profile-card reveal" style="--i:3" aria-label="Worker profile">
             <div class="profile-image" id="profileImageWrapper" style="cursor: pointer;" title="Click to change profile picture" onclick="document.getElementById('workerPhotoInput').click()">
-                <svg id="cardDefaultAvatarSvg" width="55" height="55" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ $photoUrl ? 'display: none;' : '' }}">
+                <svg id="cardDefaultAvatarSvg" width="55" height="55" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
                 </svg>
-                <img @if($photoUrl) src="{{ $photoUrl }}" @endif id="cardUserProfilePic" alt="Worker profile picture" class="card-avatar-img" style="{{ $photoUrl ? 'display: block;' : 'display: none;' }}" onerror="showCardAvatarFallback()">
+                <img id="cardUserProfilePic" alt="Worker profile picture" class="card-avatar-img" style="display: none;" onerror="showCardAvatarFallback()">
                 <input type="file" id="workerPhotoInput" accept="image/png,image/jpeg,image/webp" style="display: none;">
             </div>
 
-            <h2 class="worker-name" id="workerName">{{ $displayName }}</h2>
+            <h2 class="worker-name" id="workerName">{{ ($user ?? Auth::user())->full_name ?? ($user ?? Auth::user())->name ?? 'Worker Name' }}</h2>
 
             <div class="worker-info">
                 <div class="worker-card">
@@ -542,7 +334,7 @@
                     </div>
                     <div class="worker-card-body">
                         <div class="id-row">
-                            <span id="workerId">{{ $workerCode }}</span>
+                            <span id="workerId">{{ ($user ?? Auth::user())->worker_id ?? 'ILM1234' }}</span>
                             <button type="button" class="copy-btn" id="copyIdBtn" aria-label="Copy Staff ID" title="Copy Staff ID">
                                 <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
                             </button>
@@ -551,15 +343,15 @@
                 </div>
             </div>
 
-            <a href="{{ $editProfileUrl }}" class="edit-profile-button">
+            <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}" class="edit-profile-button">
                 <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Edit Profile
             </a>
 
-            <button type="button" class="emergency-leave-trigger-btn" id="openEmergencyLeaveModalBtn">
+            {{-- <button type="button" class="emergency-leave-trigger-btn" id="openEmergencyLeaveModalBtn">
                 <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"/></svg>
                 <span>Request Emergency Leave</span>
                 <span class="el-pending-pill" id="elPendingBadge" style="display: none;">0 Pending</span>
-            </button>
+            </button> --}}
         </section>
 
         <!-- ========== RIGHT CONTENT (UNIFIED & STANDARDIZED) ========== -->
@@ -657,7 +449,7 @@
                 </div>
             </div>
 
-            <!-- 2. TASK OVERVIEW (PROJECT TABLE REMOVED) -->
+            <!-- 2. TASK OVERVIEW -->
             <div class="job-report reveal" style="--i:5" aria-labelledby="taskOverviewHeading">
                 <h2 class="section-heading" id="taskOverviewHeading">
                     <span class="section-heading-title">
@@ -717,7 +509,9 @@
 
         </section>
     </main>
+@endsection
 
+@push('modals')
     <!-- ==================== EMERGENCY LEAVE POPUP MODAL ==================== -->
     <div class="el-modal-backdrop" id="emergencyLeaveModal" role="dialog" aria-modal="true" aria-labelledby="elModalTitle">
         <div class="el-modal-card">
@@ -744,11 +538,11 @@
                     <div class="el-form-row">
                         <div class="el-form-group" style="margin-bottom: 0;">
                             <label for="elWorkerName">Worker Name</label>
-                            <input type="text" id="elWorkerName" class="el-input" value="{{ $displayName }} ({{ $workerCode }})" readonly>
+                            <input type="text" id="elWorkerName" class="el-input" value="{{ (($user ?? Auth::user())->full_name ?? ($user ?? Auth::user())->name ?? 'Worker Name') }} ({{ ($user ?? Auth::user())->worker_id ?? 'ILM1234' }})" readonly>
                         </div>
                         <div class="el-form-group" style="margin-bottom: 0;">
                             <label for="elDepartment">Department</label>
-                            <input type="text" id="elDepartment" class="el-input" value="{{ $deptName }}" readonly>
+                            <input type="text" id="elDepartment" class="el-input" value="{{ ($user ?? Auth::user())->department->department_name ?? (($user ?? Auth::user())->department_name ?? 'General') }}" readonly>
                         </div>
                     </div>
 
@@ -844,79 +638,23 @@
             </div>
         </div>
     </div>
+@endpush
 
-    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
-
-    <!-- LARAVEL SEED DATA -->
-    @php
-        $mappedJobs = collect($jobs ?? [])->map(function ($job) {
-            $diffRaw = $job->difficulty ?? $job->level ?? $job->task_difficulty ?? $job->complexity ?? '';
-            return [
-                'status'     => $job->status ?? 'Pending',
-                'difficulty' => (string) $diffRaw,
-            ];
-        })->values()->all();
-
-        $currentKpiNum = (float) ($kpiScores->user_score ?? 0);
-        $workerTrendArr = isset($kpiTrend) && is_array($kpiTrend) && count($kpiTrend) === 4
-            ? array_map(fn($v) => round((float) $v, 1), $kpiTrend)
-            : [
-                max(0, min(100, round($currentKpiNum * 0.75, 1))),
-                max(0, min(100, round($currentKpiNum * 0.85, 1))),
-                max(0, min(100, round($currentKpiNum * 0.93, 1))),
-                max(0, min(100, round($currentKpiNum, 1))),
-            ];
-
-        $workerSeedPayload = [
-            'name'             => $displayName,
-            'workerId'         => $workerCode,
-            'department'       => $deptName,
-            'profile_pic_url'  => $photoUrl,
-            'positions'        => array_values($positionsList),
-            'kpi'              => [
-                'current'    => $currentKpiNum,
-                'department' => (float) ($kpiScores->dept_score ?? 0),
-                'company'    => (float) ($kpiScores->company_score ?? 0),
-            ],
-            'kpi_trend'        => $workerTrendArr,
-            'thresholds'       => isset($setting) ? [
-                'gold'   => (int) ($setting->gold_threshold ?? 90),
-                'silver' => (int) ($setting->silver_threshold ?? 85),
-                'bronze' => (int) ($setting->bronze_threshold ?? 80),
-            ] : ['gold' => 90, 'silver' => 85, 'bronze' => 80],
-            'job_reports'      => $mappedJobs,
-            'emergency_leaves' => $emergencyLeaves ?? [],
-        ];
-
-        $rawPastRecords = $performanceHistory ?? ($kpiHistory ?? ($previousPerformance ?? []));
-        $mappedPastRecords = collect($rawPastRecords)->map(function ($row) {
-            $arr = is_array($row) ? $row : (array) $row;
-            return [                'period'          => $arr['period'] ?? ($arr['label'] ?? ($arr['quarter'] ?? '-')),
-                'score'           => round((float) ($arr['score'] ?? ($arr['kpi_score'] ?? ($arr['user_score'] ?? 0))), 1),
-                'tasks_completed' => $arr['tasks_completed'] ?? ($arr['completed_tasks'] ?? '-'),
-                'remarks'         => $arr['remarks'] ?? ($arr['note'] ?? ($arr['status'] ?? '-')),
-            ];
-        })->values()->all();
-
-        if (empty($mappedPastRecords) && !empty($workerTrendArr)) {
-            $qLabels = ['Q1', 'Q2', 'Q3', 'Q4'];
-            $curYear = date('Y');
-            foreach ($workerTrendArr as $idx => $val) {
-                $mappedPastRecords[] = [                    'period'          => ($qLabels[$idx] ?? ('Q' . ($idx + 1))) . ' ' . $curYear,
-                    'score'           => $val,
-                    'tasks_completed' => '-',
-                    'remarks'         => 'Quarterly Record',
-                ];
-            }
-        }
-    @endphp
-
-    <script type="application/json" id="laravelWorkerSeed">
-        {!! json_encode($workerSeedPayload, JSON_HEX_TAG) !!}
-    </script>
-
+@push('scripts')
     <script>
         (() => {
+            const SEED = {{ \Illuminate\Support\Js::from([
+                'user'             => $user ?? Auth::user(),
+                'kpiScores'        => $kpiScores ?? null,
+                'kpiTrend'         => $kpiTrend ?? null,
+                'setting'          => $setting ?? null,
+                'jobs'             => $jobs ?? [],
+                'emergencyLeaves'  => $emergencyLeaves ?? [],
+                'pastRecords'      => $performanceHistory ?? ($kpiHistory ?? ($previousPerformance ?? [])),
+                'assetBase'        => asset(''),
+                'storageBase'      => asset('storage') . '/',
+            ]) }};
+
             const $ = id => document.getElementById(id);
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
             const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -924,6 +662,56 @@
             const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
             }[c]));
+
+            function resolvePhotoUrl(raw) {
+                if (!raw) return '';
+                const s = String(raw).trim();
+                if (!s) return '';
+                if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/')) return s;
+                const clean = s.replace(/^\/+/, '');
+                if (clean.startsWith('uploads/') || clean.startsWith('assets/') || clean.startsWith('storage/')) {
+                    return SEED.assetBase + clean;
+                }
+                return SEED.storageBase + clean;
+            }
+
+            function resolvePositions(u) {
+                if (!u) return [];
+                let list = [];
+                if (Array.isArray(u.positions)) {
+                    list = u.positions;
+                } else if (typeof u.positions === 'string' && u.positions.trim() !== '') {
+                    try {
+                        const parsed = JSON.parse(u.positions);
+                        list = Array.isArray(parsed) ? parsed : [u.positions];
+                    } catch {
+                        list = [u.positions];
+                    }
+                }
+                list = list.filter(p => typeof p === 'string' && p.trim() !== '' && p.trim() !== '[]');
+                if (!list.length) {
+                    const fallback = u.designation || u.position || '';
+                    if (fallback) list = [fallback];
+                }
+                return list;
+            }
+
+            function applyProfilePhoto(url) {
+                const cardImg = $('cardUserProfilePic');
+                const cardSvg = $('cardDefaultAvatarSvg');
+                if (cardImg && url) {
+                    cardImg.src = url;
+                    cardImg.style.display = 'block';
+                    if (cardSvg) cardSvg.style.display = 'none';
+                } else {
+                    if (cardImg) cardImg.style.display = 'none';
+                    if (cardSvg) cardSvg.style.display = '';
+                }
+            }
+
+            window.showCardAvatarFallback = function () {
+                applyProfilePhoto('');
+            };
 
             function fmtDate(iso) {
                 if (!iso || !String(iso).includes('-')) return iso || '-';
@@ -961,84 +749,14 @@
                 setTimeout(close, 3500);
             }
 
-            function readSeedData() {
-                try {
-                    const raw = $('laravelWorkerSeed')?.textContent?.trim();
-                    return raw ? JSON.parse(raw) : {};
-                } catch (e) {
-                    console.error('Failed to parse worker seed data:', e);
-                    return {};
-                }
-            }
-
-            // 1. HEADER DROPDOWNS (NOTIFICATIONS & PROFILE)
-            const notifBtn = $('notificationBtn');
-            const notifDrop = $('notificationDropdown');
-            const profileBtn = $('profileBtn');
-            const profileDrop = $('profileDropdown');
-
-            function closeDropdowns() {
-                notifDrop?.classList.remove('active');
-                notifBtn?.setAttribute('aria-expanded', 'false');
-                profileDrop?.classList.remove('active');
-                profileBtn?.setAttribute('aria-expanded', 'false');
-            }
-
-            notifBtn?.addEventListener('click', e => {
-                e.stopPropagation();
-                const willOpen = !notifDrop.classList.contains('active');
-                closeDropdowns();
-                if (willOpen) {
-                    notifDrop.classList.add('active');
-                    notifBtn.setAttribute('aria-expanded', 'true');
-                }
-            });
-
-            profileBtn?.addEventListener('click', e => {
-                e.stopPropagation();
-                const willOpen = !profileDrop.classList.contains('active');
-                closeDropdowns();
-                if (willOpen) {
-                    profileDrop.classList.add('active');
-                    profileBtn.setAttribute('aria-expanded', 'true');
-                }
-            });
-
-            document.addEventListener('click', e => {
-                if (!e.target.closest('.notification-wrapper') && !e.target.closest('.profile-wrapper')) {
-                    closeDropdowns();
-                }
-            });
-
             document.addEventListener('keydown', e => {
                 if (e.key === 'Escape') {
-                    closeDropdowns();
                     closeElModal();
                     closePrModal();
                 }
             });
 
-            // Mark all notifications as read
-            $('markAllNotificationsRead')?.addEventListener('click', async () => {
-                document.querySelectorAll('#workerNotifList .wn-item').forEach(item => {
-                    item.classList.remove('unread', 'is-unread');
-                    item.classList.add('is-read');
-                });
-                const badge = $('notifBadge');
-                if (badge) {
-                    badge.textContent = '0';
-                    badge.style.display = 'none';
-                }
-                try {
-                    await fetch('/notifications/mark-all-read', {
-                        method: 'POST',
-                        headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' }
-                    });
-                } catch (_) {}
-                toast('All notifications marked as read');
-            });
-
-            // 2. COPY STAFF ID
+            // COPY STAFF ID
             $('copyIdBtn')?.addEventListener('click', async () => {
                 const btn = $('copyIdBtn');
                 const code = $('workerId')?.textContent?.trim() || '';
@@ -1052,12 +770,12 @@
                         btn.classList.remove('copied');
                         btn.innerHTML = icon('copy');
                     }, 1800);
-                } catch (_) {
+                } catch {
                     toast('Unable to copy Staff ID', 'error');
                 }
             });
 
-            // 3. PROFILE PHOTO UPLOAD
+            // PROFILE PHOTO UPLOAD
             $('workerPhotoInput')?.addEventListener('change', async e => {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -1065,20 +783,16 @@
                     toast('Image must be smaller than 3MB', 'error');
                     return;
                 }
-                // Instant local preview
                 const reader = new FileReader();
                 reader.onload = ev => {
                     const url = ev.target.result;
-                    const cardImg = $('cardUserProfilePic'), cardSvg = $('cardDefaultAvatarSvg');
+                    applyProfilePhoto(url);
                     const headImg = $('headerUserProfilePic'), headSvg = $('defaultAvatarSvg');
-                    if (cardImg) { cardImg.src = url; cardImg.style.display = 'block'; }
-                    if (cardSvg) cardSvg.style.display = 'none';
                     if (headImg) { headImg.src = url; headImg.style.display = 'block'; }
                     if (headSvg) headSvg.style.display = 'none';
                 };
                 reader.readAsDataURL(file);
 
-                // Upload to backend if endpoint exists
                 const formData = new FormData();
                 formData.append('profile_photo', file);
                 try {
@@ -1092,12 +806,12 @@
                     } else {
                         toast('Preview updated (save via Edit Profile to persist)');
                     }
-                } catch (_) {
+                } catch {
                     toast('Preview updated (save via Edit Profile to persist)');
                 }
             });
 
-            // 4. RENDER POSITIONS
+            // RENDER POSITIONS
             function renderPositions(positions = []) {
                 const container = $('positionsContainer');
                 if (!container) return;
@@ -1116,7 +830,7 @@
                 }).join('');
             }
 
-// 5. RENDER KPI SCORES & CHIPS
+            // RENDER KPI SCORES & CHIPS
             function renderKpiScores(kpi = {}, thresholds = {}) {
                 const cur = Math.max(0, Math.min(100, Number(kpi.current || 0)));
                 const dept = Math.max(0, Math.min(100, Number(kpi.department || 0)));
@@ -1135,12 +849,11 @@
                 setBar('kpiDeptBar', 'kpiDeptTrack', dept, 180);
                 setBar('kpiCompanyBar', 'kpiCompanyTrack', comp, 280);
 
-                // Tier chip for Current KPI
                 const curChip = $('kpiCurrentChip');
                 if (curChip) {
-                    const gold = thresholds?.gold ?? 90;
-                    const silver = thresholds?.silver ?? 85;
-                    const bronze = thresholds?.bronze ?? 80;
+                    const gold = Number(thresholds?.gold_threshold ?? 90);
+                    const silver = Number(thresholds?.silver_threshold ?? 85);
+                    const bronze = Number(thresholds?.bronze_threshold ?? 80);
                     curChip.hidden = false;
                     if (cur >= gold) {
                         curChip.className = 'kpi-chip gold';
@@ -1157,7 +870,6 @@
                     }
                 }
 
-                // Comparison chips ("You: X pts above/below" / "On par with dept/company")
                 const setDiffChip = (elId, base, target, label) => {
                     const el = $(elId);
                     if (!el) return;
@@ -1178,14 +890,14 @@
                 setDiffChip('kpiCompanyChip', cur, comp, 'company');
             }
 
-            // 6. RENDER QUARTERLY KPI TREND CHART
+            // RENDER QUARTERLY KPI TREND CHART
             function renderKpiTrend(trend = [0, 0, 0, 0]) {
                 const poly = $('workerTrendPolyline');
                 const area = $('workerTrendArea');
                 const dotsWrap = $('workerTrendDots');
                 if (!poly || !area || !dotsWrap) return;
 
-                const xs = [20, 140, 260, 380];       // SVG x coords (5%, 35%, 65%, 95% of 400)
+                const xs = [20, 140, 260, 380];
                 const xPcts = [5, 35, 65, 95];
                 const labels = ['Q1', 'Q2', 'Q3', 'Q4'];
                 const vals = (Array.isArray(trend) && trend.length === 4 ? trend : [0, 0, 0, 0])
@@ -1206,17 +918,18 @@
                 }).join('');
             }
 
-            // 7. RENDER TASK OVERVIEW (WITHOUT TABLE)
+            // RENDER TASK OVERVIEW
             function renderTaskOverview(jobs = []) {
-                const total = jobs.length;
+                const list = Array.isArray(jobs) ? jobs : [];
+                const total = list.length;
                 let completed = 0, incomplete = 0, easy = 0, hard = 0;
 
-                jobs.forEach(j => {
+                list.forEach(j => {
                     const st = String(j.status || '').toLowerCase();
                     if (st.includes('complete') || st === 'done') completed++;
                     else incomplete++;
 
-                    const df = String(j.difficulty || '').toLowerCase();
+                    const df = String(j.difficulty || j.level || j.task_difficulty || j.complexity || '').toLowerCase();
                     if (df.includes('hard') || df.includes('high') || df.includes('susah') || df.includes('complex')) hard++;
                     else easy++;
                 });
@@ -1234,7 +947,7 @@
                 if ($('taskOverallTrack')) $('taskOverallTrack').setAttribute('aria-valuenow', pct);
             }
 
-            // 8. EMERGENCY LEAVE MODAL & HISTORY
+            // EMERGENCY LEAVE MODAL & HISTORY
             let leaveHistory = [];
             const elModal = $('emergencyLeaveModal');
             const elForm = $('emergencyLeaveForm');
@@ -1243,12 +956,8 @@
             const elNotesWrap = $('elNotesWrapper');
             const elNotes = $('elNotes');
 
-            function openElModal() {
-                elModal?.classList.add('active');
-            }
-            function closeElModal() {
-                elModal?.classList.remove('active');
-            }
+            function openElModal() { elModal?.classList.add('active'); }
+            function closeElModal() { elModal?.classList.remove('active'); }
 
             $('openEmergencyLeaveModalBtn')?.addEventListener('click', openElModal);
             $('closeEmergencyLeaveModalBtn')?.addEventListener('click', closeElModal);
@@ -1256,7 +965,6 @@
             $('closeHistoryPaneBtn')?.addEventListener('click', closeElModal);
             elModal?.addEventListener('click', e => { if (e.target === elModal) closeElModal(); });
 
-            // Tabs
             document.querySelectorAll('.el-tab-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.querySelectorAll('.el-tab-btn').forEach(b => b.classList.remove('active'));
@@ -1267,7 +975,6 @@
                 });
             });
 
-            // Show/Hide Additional Notes when "Other" is selected
             elReason?.addEventListener('change', () => {
                 const isOther = elReason.value === 'Other';
                 elNotesWrap?.classList.toggle('open', isOther);
@@ -1353,24 +1060,19 @@
                     } else {
                         toast('Failed to submit request. Please try again.', 'error');
                     }
-                } catch (_) {
+                } catch {
                     toast('Network error. Please try again.', 'error');
                 } finally {
                     if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Submit to HR'; }
                 }
             });
 
-            // 8b. PAST PERFORMANCE RECORDS POPUP MODAL
+            // PAST PERFORMANCE RECORDS POPUP MODAL
             let pastRecordsList = [];
             const prModal = $('pastRecordsModal');
 
-            function openPrModal() {
-                prModal?.classList.add('active');
-            }
-
-            function closePrModal() {
-                prModal?.classList.remove('active');
-            }
+            function openPrModal() { prModal?.classList.add('active'); }
+            function closePrModal() { prModal?.classList.remove('active'); }
 
             $('openPastRecordsModalBtn')?.addEventListener('click', openPrModal);
             $('closePastRecordsModalBtn')?.addEventListener('click', closePrModal);
@@ -1378,6 +1080,25 @@
             prModal?.addEventListener('click', e => {
                 if (e.target === prModal) closePrModal();
             });
+
+            function normalizePastRecords(rawRecords, trendArr) {
+                const list = Array.isArray(rawRecords) ? rawRecords : [];
+                if (list.length) {
+                    return list.map(r => ({
+                        period: r.period ?? r.label ?? r.quarter ?? '-',
+                        score: Math.round((Number(r.score ?? r.kpi_score ?? r.user_score ?? 0)) * 10) / 10,
+                        tasks_completed: r.tasks_completed ?? r.completed_tasks ?? '-',
+                        remarks: r.remarks ?? r.note ?? r.status ?? '-',
+                    }));
+                }
+                const yr = new Date().getFullYear();
+                return ['Q1', 'Q2', 'Q3', 'Q4'].map((q, idx) => ({
+                    period: `${q} ${yr}`,
+                    score: Math.round((Number(trendArr[idx] || 0)) * 10) / 10,
+                    tasks_completed: '-',
+                    remarks: 'Quarterly Record',
+                }));
+            }
 
             function renderPastRecords(records = [], selectedPeriod = 'all') {
                 pastRecordsList = Array.isArray(records) ? records : [];
@@ -1441,16 +1162,31 @@
                 renderPastRecords(pastRecordsList, e.target.value);
             });
 
-
-            // 9. SYNC / REFRESH BUTTON
+            // HYDRATE ALL
             function hydrateAll() {
-                const seed = readSeedData();
-                renderPositions(seed.positions || []);
-                renderKpiScores(seed.kpi || {}, seed.thresholds || {});
-                renderKpiTrend(seed.kpi_trend || [0, 0, 0, 0]);
-                renderTaskOverview(seed.job_reports || []);
-                renderLeaveHistory(seed.emergency_leaves || []);
-                renderPastRecords(seed.past_records || [], $('prPeriodFilter')?.value || 'all');
+                const u = SEED.user || {};
+                const kpiObj = SEED.kpiScores || {};
+                const curScore = Number(kpiObj.user_score || 0);
+                const trendArr = (Array.isArray(SEED.kpiTrend) && SEED.kpiTrend.length === 4)
+                    ? SEED.kpiTrend.map(v => Math.round(Number(v || 0) * 10) / 10)
+                    : [
+                        Math.max(0, Math.min(100, Math.round(curScore * 0.75 * 10) / 10)),
+                        Math.max(0, Math.min(100, Math.round(curScore * 0.85 * 10) / 10)),
+                        Math.max(0, Math.min(100, Math.round(curScore * 0.93 * 10) / 10)),
+                        Math.max(0, Math.min(100, Math.round(curScore * 10) / 10)),
+                    ];
+
+                applyProfilePhoto(resolvePhotoUrl(u.profile_photo || u.profile_pic_url || ''));
+                renderPositions(resolvePositions(u));
+                renderKpiScores({
+                    current: curScore,
+                    department: Number(kpiObj.dept_score || 0),
+                    company: Number(kpiObj.company_score || 0),
+                }, SEED.setting || {});
+                renderKpiTrend(trendArr);
+                renderTaskOverview(SEED.jobs || []);
+                renderLeaveHistory(SEED.emergencyLeaves || []);
+                renderPastRecords(normalizePastRecords(SEED.pastRecords, trendArr), $('prPeriodFilter')?.value || 'all');
             }
 
             $('syncBtn')?.addEventListener('click', () => {
@@ -1467,282 +1203,7 @@
                 }, 600);
             });
 
-            // INITIALIZE PAGE
             hydrateAll();
         })();
-
-        (() => {
-            if (window.__workerLogoutModalBound) return;
-            window.__workerLogoutModalBound = true;
-
-            const nativeFormSubmit = HTMLFormElement.prototype.submit;
-            let pendingForm = null;
-            let pendingHref = null;
-            let isConfirmed = false;
-
-            function injectLogoutModal() {
-                if (!document.body || document.getElementById('ekpiLogoutOverlay')) return;
-
-                const style = document.createElement('style');
-                style.textContent = `
-                    #ekpiLogoutOverlay {
-                        position: fixed;
-                        inset: 0;
-                        background: rgba(15, 23, 42, 0.45);
-                        backdrop-filter: blur(4px);
-                        -webkit-backdrop-filter: blur(4px);
-                        display: none;
-                        align-items: center;
-                        justify-content: center;
-                        padding: 16px;
-                        z-index: 999999;
-                        font-family: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
-                    }
-                    #ekpiLogoutOverlay.open {
-                        display: flex;
-                        animation: ekpiFadeIn 0.18s ease-out;
-                    }
-                    .ekpi-logout-card {
-                        background: #ffffff;
-                        border-radius: 16px;
-                        width: 100%;
-                        max-width: 440px;
-                        padding: 24px;
-                        box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.16), 0 8px 10px -6px rgba(15, 23, 42, 0.1);
-                        animation: ekpiScaleIn 0.18s ease-out;
-                    }
-                    .ekpi-logout-header {
-                        display: flex;
-                        align-items: center;
-                        justify-content: space-between;
-                        margin-bottom: 18px;
-                    }
-                    .ekpi-logout-title-wrap {
-                        display: flex;
-                        align-items: center;
-                        gap: 10px;
-                    }
-                    .ekpi-logout-title-wrap svg {
-                        width: 20px;
-                        height: 20px;
-                        color: #e11d48;
-                        flex-shrink: 0;
-                    }
-                    .ekpi-logout-title {
-                        margin: 0;
-                        font-size: 16px;
-                        font-weight: 700;
-                        color: #0f172a;
-                    }
-                    .ekpi-logout-close {
-                        width: 34px;
-                        height: 34px;
-                        border-radius: 8px;
-                        border: 1.5px solid #fda4af;
-                        background: #ffffff;
-                        color: #e11d48;
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        cursor: pointer;
-                    }
-                    .ekpi-logout-close:hover {
-                        background: #fff1f2;
-                        border-color: #e11d48;
-                    }
-                    .ekpi-logout-body {
-                        background: #f8fafc;
-                        border: 1px solid #e2e8f0;
-                        border-radius: 12px;
-                        padding: 18px 20px;
-                        margin-bottom: 22px;
-                    }
-                    .ekpi-logout-question {
-                        margin: 0 0 6px 0;
-                        font-size: 15px;
-                        font-weight: 700;
-                        color: #0f172a;
-                    }
-                    .ekpi-logout-subtext {
-                        margin: 0;
-                        font-size: 13px;
-                        line-height: 1.5;
-                        color: #64748b;
-                    }
-                    .ekpi-logout-footer {
-                        display: flex;
-                        align-items: center;
-                        justify-content: flex-end;
-                        gap: 10px;
-                    }
-                    .ekpi-btn-cancel {
-                        background: #ffffff;
-                        border: 1px solid #cbd5e1;
-                        color: #334155;
-                        font-size: 13.5px;
-                        font-weight: 600;
-                        padding: 10px 18px;
-                        border-radius: 8px;
-                        cursor: pointer;
-                    }
-                    .ekpi-btn-cancel:hover {
-                        background: #f1f5f9;
-                        border-color: #94a3b8;
-                    }
-                    .ekpi-btn-confirm {
-                        background: #e11d48;
-                        border: 1px solid #e11d48;
-                        color: #ffffff;
-                        font-size: 13.5px;
-                        font-weight: 600;
-                        padding: 10px 20px;
-                        border-radius: 8px;
-                        cursor: pointer;
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 8px;
-                    }
-                    .ekpi-btn-confirm:hover {
-                        background: #be123c;
-                        border-color: #be123c;
-                    }
-                    @keyframes ekpiFadeIn {
-                        from { opacity: 0; }
-                        to { opacity: 1; }
-                    }
-                    @keyframes ekpiScaleIn {
-                        from { opacity: 0; transform: scale(0.96); }
-                        to { opacity: 1; transform: scale(1); }
-                    }
-                `;
-                document.head.appendChild(style);
-
-                const overlay = document.createElement('div');
-                overlay.id = 'ekpiLogoutOverlay';
-                overlay.setAttribute('role', 'dialog');
-                overlay.setAttribute('aria-modal', 'true');
-                overlay.setAttribute('aria-labelledby', 'ekpiLogoutHeading');
-                overlay.innerHTML = `
-                    <div class="ekpi-logout-card">
-                        <div class="ekpi-logout-header">
-                            <div class="ekpi-logout-title-wrap">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                                    <polyline points="16 17 21 12 16 7"/>
-                                    <line x1="21" y1="12" x2="9" y2="12"/>
-                                </svg>
-                                <h3 class="ekpi-logout-title" id="ekpiLogoutHeading">Confirm Log Out</h3>
-                            </div>
-                            <button type="button" class="ekpi-logout-close" id="ekpiLogoutCloseBtn" aria-label="Close">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
-                                    <line x1="18" y1="6" x2="6" y2="18"/>
-                                    <line x1="6" y1="6" x2="18" y2="18"/>
-                                </svg>
-                            </button>
-                        </div>
-                        <div class="ekpi-logout-body">
-                            <p class="ekpi-logout-question">Are you sure you want to log out?</p>
-                            <p class="ekpi-logout-subtext">Your current session will end and you will need to log in again to access the system.</p>
-                        </div>
-                        <div class="ekpi-logout-footer">
-                            <button type="button" class="ekpi-btn-cancel" id="ekpiLogoutCancelBtn">Cancel</button>
-                            <button type="button" class="ekpi-btn-confirm" id="ekpiLogoutConfirmBtn">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                                    <polyline points="16 17 21 12 16 7"/>
-                                    <line x1="21" y1="12" x2="9" y2="12"/>
-                                </svg>
-                                <span>Yes, Log Out</span>
-                            </button>
-                        </div>
-                    </div>
-                `;
-                document.body.appendChild(overlay);
-
-                const closeModal = () => {
-                    overlay.classList.remove('open');
-                    pendingForm = null;
-                    pendingHref = null;
-                    isConfirmed = false;
-                };
-
-                document.getElementById('ekpiLogoutCloseBtn').addEventListener('click', closeModal);
-                document.getElementById('ekpiLogoutCancelBtn').addEventListener('click', closeModal);
-                overlay.addEventListener('click', (e) => {
-                    if (e.target === overlay) closeModal();
-                });
-                document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
-                });
-                document.getElementById('ekpiLogoutConfirmBtn').addEventListener('click', () => {
-                    isConfirmed = true;
-                    try { localStorage.removeItem('ekpi_user_session'); } catch (_) {}
-                    if (pendingForm) {
-                        nativeFormSubmit.call(pendingForm);
-                    } else if (pendingHref && pendingHref !== '#') {
-                        window.location.href = pendingHref;
-                    }
-                });
-            }
-
-            function openLogoutModal(form, href) {
-                injectLogoutModal();
-                pendingForm = form || null;
-                pendingHref = href || null;
-                document.getElementById('profileDropdown')?.classList.remove('active');
-                const overlay = document.getElementById('ekpiLogoutOverlay');
-                if (overlay) {
-                    overlay.classList.add('open');
-                    document.getElementById('ekpiLogoutCancelBtn')?.focus();
-                }
-            }
-
-            function isLogoutForm(form) {
-                if (!form || form.tagName !== 'FORM') return false;
-                const action = (form.getAttribute('action') || '').toLowerCase();
-                const id = (form.id || '').toLowerCase();
-                return action.includes('logout') || id.includes('logout');
-            }
-
-            injectLogoutModal();
-
-            window.addEventListener('click', (e) => {
-                if (isConfirmed) return;
-                if (e.target && e.target.closest && e.target.closest('#ekpiLogoutOverlay')) return;
-                const trigger = e.target && e.target.closest
-                    ? e.target.closest('.logout-link, a[href*="logout" i], button[data-logout], [onclick*="logout" i], form[action*="logout" i] button, #logout-form button')
-                    : null;
-                if (!trigger) return;
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                const form = trigger.closest('form') || document.getElementById('logout-form') || document.querySelector('form[action*="logout"]');
-                const href = trigger.tagName === 'A' ? trigger.getAttribute('href') : null;
-                openLogoutModal(form, href);
-            }, true);
-
-            window.addEventListener('submit', (e) => {
-                if (isConfirmed) return;
-                if (isLogoutForm(e.target)) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    openLogoutModal(e.target, null);
-                }
-            }, true);
-
-            HTMLFormElement.prototype.submit = function () {
-                if (!isConfirmed && isLogoutForm(this)) {
-                    openLogoutModal(this, null);
-                    return;
-                }
-                return nativeFormSubmit.apply(this, arguments);
-            };
-        })();
     </script>
-
-
-    {{-- DARK MODE --}}
-    @include('partials.themeswitcher')
-
-    
-</body>
-</html>
+@endpush

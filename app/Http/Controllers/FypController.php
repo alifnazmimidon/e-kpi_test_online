@@ -779,7 +779,7 @@ class FypController extends Controller
             ];
         }
 
-        return view('hr-dasboard', compact(
+        return view('hr-dashboard', compact(
             'avgKpiScore',
             'unhealthyStaffCount',
             'overloadedDepartments',
@@ -2391,7 +2391,7 @@ class FypController extends Controller
     public function leaderTeamStatus()
     {
         $seedData = $this->buildLeaderTeamStatusPayload();
-        return view('teamstatus', compact('seedData'));
+        return view('leader-team_status', compact('seedData'));
     }
 
     public function leaderTeamStatusData()
@@ -2845,5 +2845,106 @@ class FypController extends Controller
         return redirect()
             ->route('login')
             ->with('success', 'Password reset successful. You can now log in.');
+    }
+
+    // =========================================================================
+    // GLOBAL NOTIFICATIONS FEED (HR, LEADER, STAFF)
+    // =========================================================================
+    public function getGlobalNotifications(Request $request)
+    {
+        $user = Auth::user();
+        if (!$user) {
+            return response()->json(['status' => 'unauthenticated', 'items' => []], 401);
+        }
+
+        $role = strtoupper(trim($user->role ?? 'STAFF'));
+        $items = [];
+
+        // 1. Notifikasi dari jadual `notifications` (jika ada dalam DB)
+        if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+            $dbNotifs = DB::table('notifications')
+                ->where('user_id', $user->worker_id ?? $user->id)
+                ->orderByDesc('created_at')
+                ->limit(15)
+                ->get();
+
+            foreach ($dbNotifs as $n) {
+                $items[] = [
+                    'id'      => 'db_' . ($n->notification_id ?? $n->id),
+                    'db_id'   => $n->notification_id ?? $n->id,
+                    'title'   => $n->title ?? 'System Notification',
+                    'meta'    => $n->message ?? '',
+                    'timeAgo' => !empty($n->created_at) ? \Carbon\Carbon::parse($n->created_at)->diffForHumans() : 'Just now',
+                    'url'     => $n->action_url ?? '#',
+                    'unread'  => empty($n->is_read),
+                ];
+            }
+        }
+
+        // 2. Notifikasi khusus ikut Role
+        if ($role === 'HR') {
+            // Jika modul Emergency Leave diaktifkan, tarik permohonan pending
+            if (config('app.features.emergency_leave') && \Illuminate\Support\Facades\Schema::hasTable('emergency_leaves')) {
+                $elRequests = DB::table('emergency_leaves as el')
+                    ->leftJoin('workers as w', 'el.worker_id', '=', 'w.worker_id')
+                    ->where('el.status', 'Pending')
+                    ->orderByDesc('el.created_at')
+                    ->limit(10)
+                    ->select('el.*', 'w.full_name', 'w.department')
+                    ->get();
+
+                foreach ($elRequests as $el) {
+                    $items[] = [
+                        'id'      => 'el_' . $el->id,
+                        'title'   => 'Emergency Leave: ' . ($el->full_name ?? $el->worker_id),
+                        'meta'    => ($el->department ?? 'Staff') . ' • ' . ($el->reason ?? 'Pending review'),
+                        'timeAgo' => !empty($el->created_at) ? \Carbon\Carbon::parse($el->created_at)->diffForHumans() : 'Recently',
+                        'url'     => route('hr.emergency_leave') . '?review_id=' . $el->id,
+                        'unread'  => true,
+                    ];
+                }
+            }
+        } elseif ($role === 'LEADER') {
+            // Semak staf dalam jabatan leader yang belum selesai dinilai
+            $dept = $user->department ?? '';
+            if (!empty($dept) && \Illuminate\Support\Facades\Schema::hasTable('workers')) {
+                $pendingStaff = DB::table('workers')
+                    ->where('department', $dept)
+                    ->where('role', 'Staff')
+                    ->where(function ($q) {
+                        $q->whereNull('leader_rating')->orWhere('leader_rating', 0);
+                    })
+                    ->get();
+
+                if ($pendingStaff->count() > 0) {
+                    $names = $pendingStaff->pluck('full_name')->take(3)->implode(', ');
+                    $items[] = [
+                        'id'      => 'ldr_pending_' . $dept,
+                        'title'   => 'Pending Team Evaluations (' . $pendingStaff->count() . ')',
+                        'meta'    => 'Awaiting rating input for ' . $names . ($pendingStaff->count() > 3 ? '...' : ''),
+                        'timeAgo' => 'Action required',
+                        'url'     => route('leader.input_rating'),
+                        'unread'  => true,
+                    ];
+                }
+            }
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'items'  => $items,
+        ]);
+    }
+
+    public function markGlobalNotificationsRead(Request $request)
+    {
+        $user = Auth::user();
+        if ($user && \Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+            DB::table('notifications')
+                ->where('user_id', $user->worker_id ?? $user->id)
+                ->update(['is_read' => 1]);
+        }
+
+        return response()->json(['status' => 'success']);
     }
 }

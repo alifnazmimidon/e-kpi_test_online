@@ -1,140 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Reports - E-KPI System</title>
-    <link rel="stylesheet" href="{{ asset('stylereport.css') }}">
-    
-    {{-- DARK MODE --}}
-    <link rel="stylesheet" href="{{ asset('ekpitheme.css') }}">
-    <script src="{{ asset('ekpitheme.js') }}"></script>
-</head>
-<body>
+@extends('layouts.app')
 
-    <a class="skip-link" href="#main">Skip to main content</a>
+@section('title', 'Reports - E-KPI System')
 
-    <!-- SVG ICON SPRITE -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-        <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
-        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
-        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-        <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
-        <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
-        <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
-        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
-        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
-        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
-        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-        <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
-        <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
-        <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
-        <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
-        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
-        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-        <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
-        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
-        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-        <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>        
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
-    </svg>
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/hr/report.css') }}">
+@endpush
 
-    <!-- ================================ HEADER ================================ -->
-    <header class="header">
-        <div class="header-left">
-            <div class="ilm-logo"><img src="{{ asset('assets/ILMgroups-logo-4.png') }}" alt="ILM Groups logo"></div>
-            <div class="header-line" aria-hidden="true"></div>
-            <span class="system-title">E-KPI SYSTEM</span>
-        </div>
+@push('svg_symbols')
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
+@endpush
 
-        <div class="header-right">
-            <div class="notification-wrapper">
-                <button class="header-icon" id="notificationBtn" aria-label="Notifications"
-                        aria-haspopup="true" aria-expanded="false" aria-controls="notificationDropdown">
-                    <div class="bellIcon">
-                        <img src="{{ asset('assets/bellwhite.png') }}" alt="" class="img-base">
-                        <img src="{{ asset('assets/bellblack.png') }}" alt="" class="img-hover">
-                    </div>
-                    <span class="notification-badge" id="notifBadge" style="display: none;">0</span>
-                </button>
-
-                <div class="notification-dropdown" id="notificationDropdown">
-                    <div class="notification-header">
-                        <h3>Notifications</h3>
-                        <button type="button" class="mark-read" id="markAllRead">Mark all as read</button>
-                    </div>
-                    <div class="notification-list" id="notificationList" aria-live="polite">
-                        <div class="no-notifications" id="emptyState">
-                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                            </svg>
-                            <p>No new notifications</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- PROFILE -->
-            @php
-                $navUser     = Auth::user();
-                $navRawPhoto = $navUser->profile_photo ?? '';
-                $navPhotoUrl = '';
-                if (!empty($navRawPhoto)) {
-                    $cleanNav = ltrim($navRawPhoto, '/');
-                    $navPhotoUrl = (str_starts_with($navRawPhoto, 'http://') || str_starts_with($navRawPhoto, 'https://') || str_starts_with($navRawPhoto, '/'))
-                        ? $navRawPhoto
-                        : (str_starts_with($cleanNav, 'uploads/') || str_starts_with($cleanNav, 'storage/')
-                            ? asset($cleanNav)
-                            : asset('storage/' . $cleanNav));
-                }
-            @endphp
-
-            <div class="profile-wrapper">
-                <button type="button" class="header-icon profile-btn" id="profileBtn" aria-label="User profile menu" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
-                    <div class="profile-avatar-wrapper" id="headerAvatarContainer">
-                        <svg id="defaultAvatarSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ $navPhotoUrl ? 'display: none;' : '' }}">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                        <img @if($navPhotoUrl) src="{{ $navPhotoUrl }}" @endif id="headerUserProfilePic" alt="" class="profile-avatar-img" style="{{ $navPhotoUrl ? 'display: block;' : 'display: none;' }}" onerror="showAvatarFallback()">
-                    </div>
-                </button>
-
-                <div class="profile-dropdown" id="profileDropdown">
-                    <div class="profile-dropdown-header">
-                        <span class="user-name" id="dropdownUserName">{{ $navUser->full_name ?? $navUser->name ?? 'Ahmad HR' }}</span>
-                        <span class="user-role" id="dropdownUserRole">{{ ($navUser->role ?? 'HR') === 'HR' ? 'HR Administrator' : $navUser->role }}</span>
-                    </div>
-                    <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
-                        <li><a href="{{ route('hr.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
-                        <li class="divider"></li>
-                        <li>
-                            <a href="{{ route('logout') }}" class="logout-link"
-                               onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                               <svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-logout"/></svg>Log Out</a>
-                            <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
-                                @csrf
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- ============================== NAVIGATION ============================== -->
-    <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
-        <a href="{{ route('hr.dashboard') }}" class="nav-link {{ request()->routeIs('hr.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="{{ route('hr.kpi_management') }}" class="nav-link {{ request()->routeIs('hr.kpi_management') ? 'active' : '' }}">KPI Management</a>
-        <a href="{{ route('hr.report') }}" class="nav-link {{ request()->routeIs('hr.report') ? 'active' : '' }}" aria-current="page">Report</a>
-        <a href="{{ route('hr.emergency_leave') }}" class="nav-link {{ request()->routeIs('hr.emergency_leave') ? 'active' : '' }}">Emergency Leave</a>
-    </nav>
-
-    <!-- ============================== MAIN CONTAINER ============================== -->
+@section('content')
     <main class="report-main-container" id="main">
 
         <!-- METRIC SUMMARY STRIP -->
@@ -291,8 +181,10 @@
 
         </div>
     </main>
+@endsection
 
-    <!-- PREVIEW DIALOG (native <dialog>: focus trap + Esc + backdrop click) -->
+@push('modals')
+    <!-- PREVIEW DIALOG -->
     <dialog class="preview-dialog" id="previewDialog" aria-labelledby="modalReportTitle">
         <div class="modal-header">
             <div class="modal-title-group">
@@ -307,10 +199,10 @@
             <button type="button" class="btn-modal-primary" id="modalDownloadBtn"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download File</button>
         </div>
     </dialog>
+@endpush
 
-    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
-
-   <!-- LARAVEL SEED DATA (SAFE JSON TAG) -->
+@push('scripts')
+    <!-- LARAVEL SEED DATA -->
     <script type="application/json" id="laravelReportSeed">
         <?php echo json_encode([
             'archives'        => $archives ?? [],
@@ -321,13 +213,11 @@
     </script>
 
     <script>
-        const REPORT_ROUTES = {
+    const REPORT_ROUTES = {
         generate: @json(route('hr.report.generate')),
         deleteTemplate: @json(route('hr.report.delete', ['id' => '__ID__'])),
     };
-    /* =====================================================
-       HELPERS
-    ===================================================== */
+
     const $ = id => document.getElementById(id);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -341,7 +231,6 @@
     const fmtDate = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
     const fmtBytes = b => b <= 0 ? '0 KB' : (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB');
 
-    // Abortable sleep: lets the Cancel button stop a generation in progress
     function sleep(ms, signal) {
         return new Promise((resolve, reject) => {
             if (signal && signal.aborted) return reject(new DOMException('Aborted', 'AbortError'));
@@ -364,7 +253,6 @@
         requestAnimationFrame(step);
     }
 
-    // Toast with optional action button (used for Undo / Preview)
     function showToast(message, type = 'info', { action = null, duration = 3500 } = {}) {
         const el = document.createElement('div');
         el.className = 'toast ' + type;
@@ -379,17 +267,6 @@
         setTimeout(close, duration);
     }
 
-    if (typeof window.showAvatarFallback !== 'function') {
-        window.showAvatarFallback = function () {
-            const img = $('headerUserProfilePic'), svg = $('defaultAvatarSvg');
-            if (img) img.style.display = 'none';
-            if (svg) svg.style.display = '';
-        };
-    }
-
-    /* =====================================================
-       STATE (LOADED FROM LARAVEL BACKEND)
-    ===================================================== */
     let seed = { archives: [], totalGenerated: 0, storageBytes: 0, lastGeneratedAt: null };
     try {
         const raw = $('laravelReportSeed')?.textContent?.trim();
@@ -419,9 +296,6 @@
     };
     const pendingDeletes = new Map();
 
-    /* =====================================================
-       STATS
-    ===================================================== */
     function relTime(d) {
         if (!d || isNaN(d.getTime())) return '-';
         const s = Math.round((Date.now() - d.getTime()) / 1000);
@@ -440,9 +314,6 @@
         $('lastGeneratedTime').textContent = relTime(lastGeneratedAt);
     }
 
-    /* =====================================================
-       FILTERS + LIVE PREVIEW CHIP
-    ===================================================== */
     const optText = id => { const s = $(id); return s.options[s.selectedIndex].text; };
 
     function updateLivePreview() {
@@ -456,9 +327,6 @@
         updateLivePreview();
     }
 
-    /* =====================================================
-       GENERATE REPORT  (abortable, step-based progress + MySQL API)
-    ===================================================== */
     const STEPS = [
         { pct: 15, msg: 'Connecting to database & gathering metrics...' },
         { pct: 45, msg: 'Formatting document layout & calculating KPI weights...' },
@@ -496,7 +364,6 @@
         setGenerating(true);
 
         try {
-            // Start Laravel MySQL query concurrently while animating progress steps
             const fetchPromise = fetch(REPORT_ROUTES.generate, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -553,9 +420,6 @@
         }
     }
 
-    /* =====================================================
-       ARCHIVE: search + format filter + sort
-    ===================================================== */
     function visibleArchives() {
         const q = search.trim().toLowerCase();
         let list = archives.filter(a =>
@@ -603,7 +467,6 @@
         newId = null; animateAll = false;
     }
 
-    // Delete with Undo + Backend Sync
     async function deleteArchiveItem(id) {
         const item = archives.find(a => a.id === id);
         if (!item) return;
@@ -634,25 +497,22 @@
             showToast(`Removed '${item.title}'.`, 'info', {
                 duration: 6000,
                 action: {
-            label: 'Undo',
-            onClick: () => {
-                clearTimeout(pendingDeletes.get(id));
-                pendingDeletes.delete(id);
-                archives.push(item);
-                storageBytes += item.bytes;
-                newId = item.id;
-                renderArchive();
-                renderStats();
-            }
-        }
+                    label: 'Undo',
+                    onClick: () => {
+                        clearTimeout(pendingDeletes.get(id));
+                        pendingDeletes.delete(id);
+                        archives.push(item);
+                        storageBytes += item.bytes;
+                        newId = item.id;
+                        renderArchive();
+                        renderStats();
+                    }
+                }
             });
         };
         if (card && !prefersReduced) { card.classList.remove('enter', 'new'); card.classList.add('leaving'); setTimeout(done, 220); } else done();
     }
 
-    /* =====================================================
-       PREVIEW + DOWNLOAD (REAL PDF, CSV & XLSX GENERATORS)
-    ===================================================== */
     const ST = { PASSED: ['ok', 'check'], NORMAL: ['ok', 'check'], APPROVED: ['ok', 'check'], GOOD: ['info', 'info'], WATCH: ['warn', 'alert-circle'], RISK: ['bad', 'alert-circle'], DEDUCTED: ['bad', 'alert-circle'] };
 
     function getSnapshot(item) {
@@ -699,7 +559,6 @@
         return '\ufeff' + [snap.headers, ...snap.rows].map(r => r.map(q).join(',')).join('\r\n');
     }
 
-    // Pure-JS valid binary PDF 1.4 generator (downloads genuine .pdf file directly)
     function buildPdfBlob(item, snap) {
         const clean = s => String(s ?? '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
         const trunc = (s, max) => s.length > max ? s.slice(0, Math.max(1, max - 3)) + '...' : s;
@@ -719,7 +578,6 @@
 
         const pageStreams = chunks.map((pageRows, pIdx) => {
             const ops = [];
-            // Header banner
             ops.push('0.89 0.11 0.14 rg');
             ops.push(`${margin} ${pageH - 58} ${usableW} 4 re f`);
             ops.push('0.09 0.09 0.11 rg');
@@ -727,7 +585,6 @@
             ops.push('0.35 0.35 0.40 rg');
             ops.push(`BT /F1 9 Tf ${margin} ${pageH - 74} Td (File: ${clean(item.title)}   |   Quarter: ${clean(item.quarter)}   |   Department: ${clean(item.deptLabel || item.dept)}   |   Date: ${clean(fmtDate(item.createdAt))}) Tj ET`);
 
-            // Table header
             let y = pageH - 106;
             const rowH = 24;
             ops.push('0.09 0.09 0.11 rg');
@@ -738,7 +595,6 @@
                 ops.push(`BT /F2 9 Tf ${x.toFixed(1)} ${y + 8} Td (${clean(trunc(String(h), maxChars))}) Tj ET`);
             });
 
-            // Table body rows
             pageRows.forEach((r, rIdx) => {
                 y -= rowH;
                 if (rIdx % 2 === 1) {
@@ -754,14 +610,12 @@
                 });
             });
 
-            // Footer
             ops.push('0.45 0.45 0.50 rg');
             ops.push(`BT /F1 8 Tf ${margin} 28 Td (Generated by ILM Groups E-KPI System) Tj ET`);
             ops.push(`BT /F1 8 Tf ${pageW - margin - 55} 28 Td (Page ${pIdx + 1} of ${chunks.length}) Tj ET`);
             return ops.join('\n');
         });
 
-        // Assemble PDF objects with exact byte offsets
         const objects = [];
         objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
         const pageIds = pageStreams.map((_, i) => 5 + i * 2);
@@ -792,7 +646,6 @@
         return new Blob([pdf], { type: 'application/pdf' });
     }
 
-    // Pure-JS valid OpenXML .xlsx spreadsheet generator (opens cleanly in Excel without warnings)
     function buildXlsxBlob(item, snap) {
         const xmlEsc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({
             '&': '\x26amp;',
@@ -801,7 +654,7 @@
             '"': '\x26quot;',
             "'": '\x26apos;'
         }[ch]));
-            const colName = idx => {
+        const colName = idx => {
             let s = '';
             for (let n = idx + 1; n > 0; n = Math.floor((n - 1) / 26)) {
                 s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
@@ -847,7 +700,6 @@
             }
         ];
 
-        // CRC32 + Uncompressed ZIP builder
         const crcTable = new Uint32Array(256);
         for (let i = 0; i < 256; i++) {
             let c = i;
@@ -937,24 +789,6 @@
         showToast(`Downloading ${item.title}`, 'success');
     }
 
-    /* =====================================================
-       ACCESSIBILITY: aria-expanded sync + Escape closes dropdowns
-    ===================================================== */
-    function initDropdownA11y() {
-        [['notificationBtn', 'notificationDropdown'], ['profileBtn', 'profileDropdown']].forEach(([b, d]) => {
-            const btn = $(b), dd = $(d);
-            if (!btn || !dd) return;
-            new MutationObserver(() => btn.setAttribute('aria-expanded', dd.classList.contains('active')))
-                .observe(dd, { attributes: true, attributeFilter: ['class'] });
-        });
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape') document.querySelectorAll('.notification-dropdown.active, .profile-dropdown.active').forEach(d => d.classList.remove('active'));
-        });
-    }
-
-    /* =====================================================
-       INIT
-    ===================================================== */
     document.addEventListener('DOMContentLoaded', () => {
         ['exportFormat', 'reportType', 'quarterSelect', 'departmentSelect'].forEach(id => $(id).addEventListener('change', updateLivePreview));
         $('resetFilters').addEventListener('click', resetFilters);
@@ -968,7 +802,6 @@
         document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('click', () => { formatFilter = b.dataset.format; animateAll = true; renderArchive(); }));
         $('archiveSort').addEventListener('change', e => { sortKey = e.target.value; animateAll = true; renderArchive(); });
 
-        // one listener for every card button
         $('archiveGrid').addEventListener('click', e => {
             const btn = e.target.closest('[data-action]');
             if (!btn) return;
@@ -981,20 +814,12 @@
         $('modalCloseBtn').addEventListener('click', () => dlg.close());
         dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
-        // block navigating away mid-generation by accident
         window.addEventListener('beforeunload', e => { if (isGenerating) { e.preventDefault(); e.returnValue = ''; } });
         setInterval(() => { $('lastGeneratedTime').textContent = relTime(lastGeneratedAt); }, 30000);
 
         updateLivePreview();
         renderArchive();
         renderStats();
-        initDropdownA11y();
     });
     </script>
-    <script src="{{ asset('session.js') }}?v=8"></script>
-
-    
-    {{-- DARK MODE --}}
-    @include('partials.themeswitcher')
-</body>
-</html>
+@endpush

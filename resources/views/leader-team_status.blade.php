@@ -1,191 +1,35 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Team Status - E-KPI System</title>
-    <link rel="stylesheet" href="{{ asset('styleev.css') }}">
+@extends('layouts.app')
 
-    {{-- DARK MODE --}}
-    <link rel="stylesheet" href="{{ asset('ekpitheme.css') }}">
-    <script src="{{ asset('ekpitheme.js') }}"></script>
-</head>
-<body>
+@section('title', 'Team Status - E-KPI System')
+@section('show_sync', true)
 
-    @php
-        $members      = $seedData['members'] ?? [];
-        $totalMembers = count($members);
-        $completedArr = array_values(array_filter($members, fn($m) => isset($m['leader']) && $m['leader'] !== null));
-        $doneCount    = count($completedArr);
-        $pendingCount = $totalMembers - $doneCount;
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/leader/team-status.css') }}">
+@endpush
 
-        $teamAvg   = null;
-        $leaderAvg = null;
-        $leaderPct = 0;
-        $topMember = null;
+@push('svg_symbols')
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.6 3.3a.5.5 0 0 1 .8 0l3 5.6a1 1 0 0 0 1.5.3l4.3-3.7a.5.5 0 0 1 .8.5l-2.8 10.2a1 1 0 0 1-1 .7H5.8a1 1 0 0 1-1-.7L2 6a.5.5 0 0 1 .8-.5l4.3 3.7a1 1 0 0 0 1.5-.3z"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+@endpush
 
-        if ($doneCount > 0) {
-            $sumTotal  = 0;
-            $sumLeader = 0;
-            foreach ($completedArr as $cm) {
-                $tScore = round(((float)$cm['task']) + ((float)$cm['att']) + ((float)$cm['leader']), 1);
-                $sumTotal  += $tScore;
-                $sumLeader += (float)$cm['leader'];
-                if ($topMember === null || $tScore > $topMember['total']) {
-                    $topMember = array_merge($cm, ['total' => $tScore]);
-                }
-            }
-            $teamAvg   = round($sumTotal / $doneCount, 1);
-            $leaderAvg = round($sumLeader / $doneCount, 1);
-            $leaderPct = (int) round(($leaderAvg / 40) * 100);
-        }
-    @endphp
-
-    <a class="skip-link" href="#main">Skip to main content</a>
-
-    <!-- SVG ICON SPRITE -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5M3 12a9 9 0 0 0 15 6.7L21 16"/><path d="M16 16h5v5"/></symbol>
-        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
-        <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
-        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-        <symbol id="i-sort" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
-        <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
-        <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
-        <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
-        <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-        <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-        <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
-        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-        <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
-        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
-        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
-        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
-        <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></symbol>
-        <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
-        <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.6 3.3a.5.5 0 0 1 .8 0l3 5.6a1 1 0 0 0 1.5.3l4.3-3.7a.5.5 0 0 1 .8.5l-2.8 10.2a1 1 0 0 1-1 .7H5.8a1 1 0 0 1-1-.7L2 6a.5.5 0 0 1 .8-.5l4.3 3.7a1 1 0 0 0 1.5-.3z"/><path d="M5 21h14"/></symbol>
-        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
-        <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>        
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>        
-        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
-    </svg>
-
-    <!-- ================================ HEADER ================================ -->
-    <header class="header">
-        <div class="header-left">
-            <span class="system-title">E-KPI SYSTEM</span>
-            <div class="header-line" aria-hidden="true"></div>
-            <div class="ilm-logo"><img src="{{ asset('assets/ILMgroups-logo-4.png') }}" alt="ILM Groups logo" onerror="this.style.display='none'"></div>
-            <span class="company-name">INFINITE LOOP MEDIA</span>
-        </div>
-
-        <div class="header-right">
-            <!-- NOTIFICATIONS -->
-            <div class="notification-wrapper">
-                <button type="button" class="header-icon" id="notificationBtn" aria-label="Notifications"
-                        aria-haspopup="true" aria-expanded="false" aria-controls="notificationDropdown">
-                    <div class="bellIcon">
-                        <img src="{{ asset('assets/bellwhite.png') }}" alt="" class="img-base" onerror="this.style.display='none'">
-                        <img src="{{ asset('assets/bellblack.png') }}" alt="" class="img-hover" onerror="this.style.display='none'">
-                    </div>
-                    <span class="notification-badge" id="notifBadge" style="{{ $pendingCount > 0 ? 'display: inline-block;' : 'display: none;' }}">{{ $pendingCount }}</span>
-                </button>
-
-                <div class="notification-dropdown" id="notificationDropdown">
-                    <div class="notification-header">
-                        <h3>Notifications</h3>
-                        <button type="button" class="mark-read" id="markAllRead">Mark all as read</button>
-                    </div>
-                    <div class="notification-list" id="notificationList" aria-live="polite">
-                        @if($pendingCount === 0)
-                            <div class="no-notifications">
-                                <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
-                                <p>No pending evaluations</p>
-                            </div>
-                        @else
-                            @foreach($members as $m)
-                                @if(!isset($m['leader']) || $m['leader'] === null)
-                                    <div class="notification-item unread" data-member="{{ $m['id'] }}" role="button" tabindex="0">
-                                        <h4 class="notif-title">Evaluation Required</h4>
-                                        <p class="notif-desc">{{ $m['name'] }} requires team leader rating.</p>
-                                        <span class="notif-time">Status: Pending</span>
-                                    </div>
-                                @endif
-                            @endforeach
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            <!-- PROFILE -->
-            @php
-                $navUser     = Auth::user();
-                $navRawPhoto = $navUser->profile_photo ?? '';
-                $navPhotoUrl = '';
-                if (!empty($navRawPhoto)) {
-                    $cleanNav = ltrim($navRawPhoto, '/');
-                    $navPhotoUrl = (str_starts_with($navRawPhoto, 'http://') || str_starts_with($navRawPhoto, 'https://') || str_starts_with($navRawPhoto, '/'))
-                        ? $navRawPhoto
-                        : (str_starts_with($cleanNav, 'uploads/') || str_starts_with($cleanNav, 'storage/')
-                            ? asset($cleanNav)
-                            : asset('storage/' . $cleanNav));
-                }
-            @endphp
-
-            <div class="profile-wrapper">
-                <button type="button" class="header-icon profile-btn" id="profileBtn" aria-label="User profile menu"
-                        aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
-                    <div class="profile-avatar-wrapper" id="headerAvatarContainer">
-                        <svg id="defaultAvatarSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ $navPhotoUrl ? 'display: none;' : '' }}">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                        <img @if($navPhotoUrl) src="{{ $navPhotoUrl }}" @endif id="headerUserProfilePic" alt="" class="profile-avatar-img" style="{{ $navPhotoUrl ? 'display: block;' : 'display: none;' }}" onerror="showAvatarFallback()">
-                    </div>
-                </button>
-
-                <div class="profile-dropdown" id="profileDropdown">
-                    <div class="profile-dropdown-header">
-                        <span class="user-name" id="dropdownUserName">{{ $navUser->full_name ?? 'Leader' }}</span>
-                        <span class="user-role" id="dropdownUserRole">{{ $navUser->designation ?? (($seedData['deptLabel'] ?? 'Department') . ' Team Lead') }}</span>
-                    </div>
-                    <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
-                        <li><a href="{{ route('leader.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
-                        <li class="divider"></li>
-                        <li>
-                            <a href="{{ route('logout') }}" class="logout-link"
-                               onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                <svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-logout"/></svg>Log Out
-                            </a>
-                            <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
-                                @csrf
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- ============================== NAVIGATION ============================== -->
-    <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
-        <a href="{{ route('leader.dashboard') }}" class="nav-link {{ request()->routeIs('leader.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="{{ route('leader.input_rating') }}" class="nav-link {{ request()->routeIs('leader.input_rating') ? 'active' : '' }}">Input Rating</a>
-        <a href="{{ route('leader.team_status') }}" class="nav-link {{ request()->routeIs('leader.team_status') ? 'active' : '' }}" aria-current="page">Team Status</a>
-        <a href="{{ route('leader.reports') }}" class="nav-link {{ request()->routeIs('leader.reports') ? 'active' : '' }}">Reports</a>
-
-        <div class="sync-status reveal" style="--i:1" id="syncStatus">
-            <span class="sync-dot" aria-hidden="true"></span>
-            <span id="syncText" role="status" aria-live="polite">Synced just now</span>
-            <button type="button" class="sync-btn" id="syncBtn" aria-label="Refresh data" title="Refresh data">
-                <svg class="icon" id="syncIcon" aria-hidden="true"><use href="#i-refresh"/></svg>
-            </button>
-        </div>
-    </nav>
-
-    <!-- ============================== MAIN ============================== -->
+@section('content')
     <main class="breakdown-page" id="main">
 
         <!-- SUMMARY CARDS -->
@@ -194,15 +38,15 @@
                 <div class="card-icon-wrap red"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg></div>
                 <div class="card-info">
                     <span class="card-label">Team Average Score</span>
-                    <strong class="card-value" id="statTeamAvg" data-val="{{ $teamAvg ?? 0 }}">{{ $teamAvg !== null ? number_format($teamAvg, 1) . '%' : '--' }}</strong>
-                    <span class="card-sub" id="statTeamAvgSub">{{ $totalMembers > 0 ? "Based on {$doneCount} of {$totalMembers} completed" : '' }}</span>
+                    <strong class="card-value" id="statTeamAvg" data-val="0">0.0%</strong>
+                    <span class="card-sub" id="statTeamAvgSub"></span>
                 </div>
             </div>
-            <button type="button" class="summary-card" id="cardPending" title="Show pending members" {{ $pendingCount === 0 ? 'disabled' : '' }}>
+            <button type="button" class="summary-card" id="cardPending" title="Show pending members">
                 <div class="card-icon-wrap dark"><svg class="icon" aria-hidden="true"><use href="#i-alert-circle"/></svg></div>
                 <div class="card-info">
                     <span class="card-label">Pending Evaluations</span>
-                    <strong class="card-value" id="statPendingCount" data-val="{{ $pendingCount }}">{{ $pendingCount }} {{ $pendingCount === 1 ? 'Member' : 'Members' }}</strong>
+                    <strong class="card-value" id="statPendingCount" data-val="0">0 Members</strong>
                     <span class="card-sub">Click to filter</span>
                 </div>
             </button>
@@ -210,15 +54,15 @@
                 <div class="card-icon-wrap green"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></div>
                 <div class="card-info">
                     <span class="card-label">Leader Rating Avg</span>
-                    <strong class="card-value" id="statLeaderAvg" data-val="{{ $leaderAvg ?? 0 }}">{{ $leaderAvg !== null ? number_format($leaderAvg, 1) . ' / 40' : '--' }}</strong>
-                    <span class="card-sub" id="statLeaderAvgSub">{{ $doneCount > 0 ? "{$leaderPct}% of maximum" : '' }}</span>
+                    <strong class="card-value" id="statLeaderAvg" data-val="0">--</strong>
+                    <span class="card-sub" id="statLeaderAvgSub"></span>
                 </div>
             </div>
-            <button type="button" class="summary-card" id="cardTop" title="Inspect top performer" {{ $topMember === null ? 'disabled' : '' }}>
+            <button type="button" class="summary-card" id="cardTop" title="Inspect top performer">
                 <div class="card-icon-wrap gold"><svg class="icon" aria-hidden="true"><use href="#i-award"/></svg></div>
                 <div class="card-info">
                     <span class="card-label">Top Performer</span>
-                    <strong class="card-value" id="statTopStaff">{{ $topMember ? $topMember['name'] . ' (' . number_format($topMember['total'], 1) . '%)' : 'None yet' }}</strong>
+                    <strong class="card-value" id="statTopStaff">None yet</strong>
                     <span class="card-sub">Click to inspect</span>
                 </div>
             </button>
@@ -229,10 +73,10 @@
 
             <div class="breakdown-title-bar">
                 <div class="title-meta">
-                    <h1 class="page-title" id="pageTitle">{{ strtoupper($seedData['deptName'] ?? 'WEBTECH') }} TEAM EVALUATION & STATUS</h1>
+                    <h1 class="page-title" id="pageTitle">{{ strtoupper($seedData['deptName'] ?? 'WEBTECH') }} TEAM EVALUATION &amp; STATUS</h1>
                     <span class="subtitle">Real-time status overview of individual team member task, attendance, and leader evaluation ratings.</span>
                 </div>
-                <button type="button" class="btn-export" id="btnExportCSV" title="Export the rows currently shown as CSV" {{ $totalMembers === 0 ? 'disabled' : '' }}>
+                <button type="button" class="btn-export" id="btnExportCSV" title="Export the rows currently shown as CSV">
                     <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
                     <span>Export CSV</span>
                 </button>
@@ -247,12 +91,12 @@
                 </div>
 
                 <div class="filter-pills" role="group" aria-label="Filter by status">
-                    <button type="button" class="pill-btn" data-filter="all" aria-pressed="true">All <span id="cntAll">{{ $totalMembers }}</span></button>
-                    <button type="button" class="pill-btn" data-filter="completed" aria-pressed="false">Completed <span id="cntCompleted">{{ $doneCount }}</span></button>
-                    <button type="button" class="pill-btn" data-filter="pending" aria-pressed="false">Pending <span id="cntPending">{{ $pendingCount }}</span></button>
+                    <button type="button" class="pill-btn" data-filter="all" aria-pressed="true">All <span id="cntAll">0</span></button>
+                    <button type="button" class="pill-btn" data-filter="completed" aria-pressed="false">Completed <span id="cntCompleted">0</span></button>
+                    <button type="button" class="pill-btn" data-filter="pending" aria-pressed="false">Pending <span id="cntPending">0</span></button>
                 </div>
             </div>
-            <p class="result-meta" id="resultMeta" aria-live="polite">{{ $totalMembers > 0 ? "Showing {$totalMembers} of {$totalMembers} team members" : '' }}</p>
+            <p class="result-meta" id="resultMeta" aria-live="polite"></p>
 
             <div class="table-responsive-wrapper" tabindex="0" role="region" aria-labelledby="pageTitle">
                 <table class="breakdown-table" id="breakdownTable">
@@ -268,86 +112,15 @@
                             <th scope="col" style="width: 120px;">ACTION</th>
                         </tr>
                     </thead>
-                    <tbody id="breakdownTbody" aria-live="polite">
-                        @forelse($members as $idx => $m)
-                            @php
-                                $isPending = !isset($m['leader']) || $m['leader'] === null;
-                                $tVal  = (float) ($m['task'] ?? 0);
-                                $aVal  = (float) ($m['att'] ?? 0);
-                                $lVal  = $isPending ? null : (float) $m['leader'];
-                                $tot   = $isPending ? null : round($tVal + $aVal + $lVal, 1);
-                                $isTop = !$isPending && $topMember && (string)$topMember['id'] === (string)$m['id'];
-                            @endphp
-                            <tr class="table-row-item {{ $isPending ? 'pending' : '' }}" style="--i:{{ $idx }}" data-id="{{ $m['id'] }}">
-                                <td class="col-center"><strong>{{ $idx + 1 }}</strong></td>
-                                <td>
-                                    <strong class="staff-name">
-                                        {{ $m['name'] }}
-                                        @if($isTop)
-                                            <span class="crown" title="Top performer"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>
-                                        @endif
-                                    </strong>
-                                </td>
-                                <td class="col-center">
-                                    <div class="score-cell">
-                                        <span>{{ number_format($tVal, 1) }} <small>/ 40</small></span>
-                                        <div class="meter"><i style="--p:{{ min($tVal / 40, 1) }};--i:{{ $idx }}"></i></div>
-                                    </div>
-                                </td>
-                                <td class="col-center">
-                                    <div class="score-cell">
-                                        <span>{{ number_format($aVal, 1) }} <small>/ 20</small></span>
-                                        <div class="meter"><i style="--p:{{ min($aVal / 20, 1) }};--i:{{ $idx }}"></i></div>
-                                    </div>
-                                </td>
-                                <td class="col-center">
-                                    @if($isPending)
-                                        <span class="pending-tag"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>PENDING</span>
-                                    @else
-                                        <div class="score-cell">
-                                            <span>{{ number_format($lVal, 1) }} <small>/ 40</small></span>
-                                            <div class="meter"><i style="--p:{{ min($lVal / 40, 1) }};--i:{{ $idx }}"></i></div>
-                                        </div>
-                                    @endif
-                                </td>
-                                <td class="col-center">
-                                    @if($isPending)
-                                        <span class="dash">--</span>
-                                    @else
-                                        <div class="score-cell">
-                                            <strong>{{ number_format($tot, 1) }}%</strong>
-                                            <div class="stack-mini" title="Task {{ $tVal }} · Attendance {{ $aVal }} · Leader {{ $lVal }}">
-                                                <i class="s-task" style="width:{{ $tVal }}%"></i><i class="s-att" style="width:{{ $aVal }}%"></i><i class="s-leader" style="width:{{ $lVal }}%"></i>
-                                            </div>
-                                        </div>
-                                    @endif
-                                </td>
-                                <td class="col-center">
-                                    <span class="status-pill {{ $isPending ? 'pending' : 'complete' }}">
-                                        <svg class="icon" aria-hidden="true"><use href="{{ $isPending ? '#i-clock' : '#i-check' }}"/></svg>
-                                        {{ $isPending ? 'PENDING' : 'COMPLETE' }}
-                                    </span>
-                                </td>
-                                <td class="col-center">
-                                    <button type="button" class="btn-inspect" data-inspect="{{ $m['id'] }}" aria-label="Inspect {{ $m['name'] }}">
-                                        <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>Inspect
-                                    </button>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8" class="empty-msg">
-                                    <svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>No team members found in this department.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
+                    <tbody id="breakdownTbody" aria-live="polite"></tbody>
                 </table>
             </div>
 
         </section>
     </main>
+@endsection
 
+@push('modals')
     <!-- STAFF INSPECTION DIALOG -->
     <dialog class="detail-dialog" id="detailDialog" aria-labelledby="dlgTitle">
         <div class="dialog-header">
@@ -410,14 +183,18 @@
             </a>
         </div>
     </dialog>
+@endpush
 
-    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
-
+@push('scripts')
     <script>
     (function () {
-        const SEED_PAYLOAD  = @json($seedData ?? ['members' => []]);
-        const DATA_ENDPOINT = "{{ route('leader.team_status.data') }}";
-        const INPUT_KPI_URL = "{{ route('leader.input_rating') }}";
+        const SEED_PAYLOAD  = {{ \Illuminate\Support\Js::from($seedData ?? ['members' => []]) }};
+        const DATA_ENDPOINT = {{ \Illuminate\Support\Js::from(
+            \Illuminate\Support\Facades\Route::has('leader.team_status.data')
+                ? route('leader.team_status.data')
+                : url('/leader/team-status/data')
+        ) }};
+        const INPUT_KPI_URL = {{ \Illuminate\Support\Js::from(route('leader.input_rating')) }};
 
         const byId = id => document.getElementById(id);
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -460,19 +237,13 @@
             setTimeout(close, duration);
         }
 
-        window.showAvatarFallback = function () {
-            const img = byId('headerUserProfilePic'), svg = byId('defaultAvatarSvg');
-            if (img) img.style.display = 'none';
-            if (svg) svg.style.display = '';
-        };
-
         const MAX = { task: 40, att: 20, leader: 40 };
         let breakdownData = Array.isArray(SEED_PAYLOAD.members) ? SEED_PAYLOAD.members : [];
         const DEPT = SEED_PAYLOAD.deptLabel || 'WebTech';
         let dbThresholds = SEED_PAYLOAD.thresholds || { gold: 85, silver: 70, bronze: 50 };
 
         let currentFilter = 'all', currentSearch = '', sort = { key: null, asc: true };
-        let animateRows = false, flashId = null, dialogOrder = [], dialogId = null;
+        let animateRows = true, flashId = null, dialogOrder = [], dialogId = null;
 
         const SORT_FIELD = { name: 'name', tasks: 'task', attendance: 'att', rating: 'leader', total: 'total' };
 
@@ -525,24 +296,6 @@
 
             byId('statTopStaff').textContent = top ? `${top.name} (${top.total.toFixed(1)}%)` : 'None yet';
             byId('cardTop').disabled = !top;
-        }
-
-        function renderNotifications() {
-            const pending = derived().rows.filter(r => r.pending), list = byId('notificationList'), badge = byId('notifBadge');
-            if (!list || !badge) return;
-            if (!pending.length) {
-                list.innerHTML = `<div class="no-notifications">${icon('check')}<p>No pending evaluations</p></div>`;
-                badge.style.display = 'none';
-                return;
-            }
-            list.innerHTML = pending.map(m => `
-                <div class="notification-item unread" data-member="${esc(m.id)}" role="button" tabindex="0">
-                    <h4 class="notif-title">Evaluation Required</h4>
-                    <p class="notif-desc">${esc(m.name)} requires team leader rating.</p>
-                    <span class="notif-time">Status: Pending</span>
-                </div>`).join('');
-            badge.textContent = pending.length;
-            badge.style.display = 'inline-block';
         }
 
         function visibleRows() {
@@ -610,7 +363,6 @@
 
         function renderAll() {
             renderSummaryStats();
-            renderNotifications();
             renderTable();
         }
 
@@ -685,7 +437,7 @@
             toast(`CSV downloaded (${list.length} ${list.length === 1 ? 'row' : 'rows'})`, 'success');
         }
 
-        let lastSync = Date.now(), syncState = 'ok', spinDeg = 0;
+        let lastSync = Date.now(), syncState = 'ok';
 
         function relTime(ts) {
             const s = Math.round((Date.now() - ts) / 1000);
@@ -709,13 +461,6 @@
             if (syncState === 'loading') return;
             syncState = 'loading';
             renderSync();
-
-            const iconEl = byId('syncIcon');
-            if (iconEl) {
-                spinDeg += 360;
-                iconEl.style.transition = 'transform 0.6s ease';
-                iconEl.style.transform = `rotate(${spinDeg}deg)`;
-            }
 
             try {
                 const response = await fetch(DATA_ENDPOINT, {
@@ -742,8 +487,8 @@
                 toast('Team status synced with database.', 'success');
             } catch (err) {
                 console.error('[TeamStatus] Sync error:', err);
-                syncState = 'error';
-                toast('Could not refresh team status. Please try again.', 'error');
+                window.location.reload();
+                return;
             } finally {
                 renderSync();
             }
@@ -758,7 +503,10 @@
 
         function init() {
             const syncBtn = byId('syncBtn');
-            if (syncBtn) syncBtn.addEventListener('click', syncTeamStatus);
+            if (syncBtn) {
+                syncBtn.dataset.bound = '1';
+                syncBtn.addEventListener('click', syncTeamStatus);
+            }
             setInterval(renderSync, 30000);
 
             const search = byId('searchInput');
@@ -808,19 +556,6 @@
                 if (row) openDetailModal(row.dataset.id);
             });
 
-            byId('notificationList').addEventListener('click', e => {
-                const it = e.target.closest('[data-member]');
-                if (it) {
-                    byId('notificationDropdown').classList.remove('active');
-                    openDetailModal(it.dataset.member);
-                }
-            });
-
-            byId('markAllRead').addEventListener('click', () => {
-                byId('notifBadge').style.display = 'none';
-                toast('Notifications marked as read', 'info');
-            });
-
             byId('btnExportCSV').addEventListener('click', exportToCSV);
 
             const dlg = byId('detailDialog');
@@ -842,10 +577,4 @@
         }
     })();
     </script>
-    <script src="{{ asset('session.js') }}?v=8"></script>
-
-    
-    {{-- DARK MODE --}}
-    @include('partials.themeswitcher')
-</body>
-</html>
+@endpush

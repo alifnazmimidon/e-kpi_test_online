@@ -26,6 +26,10 @@ Route::post('/reset-password', [FypController::class, 'updateResetPassword'])->n
 // =========================================================================
 Route::middleware(['auth'])->group(function () {
 
+    // GLOBAL NOTIFICATIONS (Semua Role: HR, Leader, Staff)
+    Route::get('/notifications/feed', [FypController::class, 'getGlobalNotifications'])->name('notifications.feed');
+    Route::post('/notifications/read-all', [FypController::class, 'markGlobalNotificationsRead'])->name('notifications.read_all');
+
     // SHARED PROFILE
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');

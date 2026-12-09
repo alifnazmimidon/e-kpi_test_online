@@ -1,152 +1,43 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Department Reports & Performance Slips - E-KPI System</title>
-    <link rel="stylesheet" href="{{ asset('styledeptreport.css') }}">
+@extends('layouts.app')
 
-    {{-- DARK MODE --}}
-    <link rel="stylesheet" href="{{ asset('ekpitheme.css') }}">
-    <script src="{{ asset('ekpitheme.js') }}"></script>
-</head>
-<body>
+@section('title', 'Department Reports & Performance Slips - E-KPI System')
+@section('show_sync', true)
 
-    <a class="skip-link" href="#main">Skip to main content</a>
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/leader/reports.css') }}">
+@endpush
 
-    <!-- SVG ICON SPRITE -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-        <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
-        <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></symbol>
-        <symbol id="i-trending-up" viewBox="0 0 24 24"><path d="m23 6-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></symbol>
-        <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
-        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
-        <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
-        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
-        <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
-        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-        <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
-        <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
-        <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
-        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-        <symbol id="i-spreadsheet" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M12 9v10"/></symbol>
-        <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V8M18 17v-7"/></symbol>
-        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
-        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15-6.7L3 8"/><path d="M3 3v5h5M3 12a9 9 0 0 0 15 6.7L21 16"/><path d="M16 16h5v5"/></symbol>
-        <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-        <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-        <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
-        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
-        <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
-        <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
-        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
-        <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>        
-        <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
-    </svg>
+@push('svg_symbols')
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></symbol>
+    <symbol id="i-trending-up" viewBox="0 0 24 24"><path d="m23 6-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-spreadsheet" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M12 9v10"/></symbol>
+    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V8M18 17v-7"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+@endpush
 
-    <!-- HEADER -->
-    <header class="header">
-        <div class="header-left">
-            <span class="system-title">E-KPI SYSTEM</span>
-            <div class="header-line" aria-hidden="true"></div>
-            <div class="ilm-logo"><img src="{{ asset('assets/ILMgroups-logo-4.png') }}" alt="ILM Groups logo" onerror="this.style.display='none'"></div>
-            <span class="company-name">INFINITE LOOP MEDIA</span>
-        </div>
-
-        <div class="header-right">
-            <div class="notification-wrapper">
-                <button type="button" class="header-icon" id="notificationBtn" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notificationDropdown">
-                    <div class="bellIcon">
-                        <img src="{{ asset('assets/bellwhite.png') }}" alt="" class="img-base" onerror="this.style.display='none'">
-                        <img src="{{ asset('assets/bellblack.png') }}" alt="" class="img-hover" onerror="this.style.display='none'">
-                    </div>
-                    <span class="notification-badge" id="notifBadge" style="display: none;">0</span>
-                </button>
-
-                <div class="notification-dropdown" id="notificationDropdown">
-                    <div class="notification-header">
-                        <h3>Notifications</h3>
-                        <button type="button" class="mark-read" id="markAllRead">Mark all as read</button>
-                    </div>
-                    <div class="notification-list" id="notificationList" aria-live="polite"></div>
-                </div>
-            </div>
-
-            @php
-                $navUser     = Auth::user();
-                $navRawPhoto = $navUser->profile_photo ?? '';
-                $navPhotoUrl = '';
-                if (!empty($navRawPhoto)) {
-                    $cleanNav = ltrim($navRawPhoto, '/');
-                    $navPhotoUrl = (str_starts_with($navRawPhoto, 'http://') || str_starts_with($navRawPhoto, 'https://') || str_starts_with($navRawPhoto, '/'))
-                        ? $navRawPhoto
-                        : (str_starts_with($cleanNav, 'uploads/') || str_starts_with($cleanNav, 'storage/')
-                            ? asset($cleanNav)
-                            : asset('storage/' . $cleanNav));
-                }
-            @endphp
-
-            <div class="profile-wrapper">
-                <button type="button" class="header-icon profile-btn" id="profileBtn" aria-label="User profile menu" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown">
-                    <div class="profile-avatar-wrapper" id="headerAvatarContainer">
-                        <svg id="defaultAvatarSvg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="{{ $navPhotoUrl ? 'display: none;' : '' }}">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                        <img @if($navPhotoUrl) src="{{ $navPhotoUrl }}" @endif id="headerUserProfilePic" alt="" class="profile-avatar-img" style="{{ $navPhotoUrl ? 'display: block;' : 'display: none;' }}" onerror="showAvatarFallback()">
-                    </div>
-                </button>
-
-                <div class="profile-dropdown" id="profileDropdown">
-                    <div class="profile-dropdown-header">
-                        <span class="user-name" id="dropdownUserName">{{ $navUser->full_name ?? 'Team Leader' }}</span>
-                        <span class="user-role" id="dropdownUserRole">{{ $navUser->designation ?? (($seedData['deptLabel'] ?? 'Department') . ' Team Lead') }}</span>
-                    </div>
-                    <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
-                        <li><a href="{{ route('leader.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
-                        <li class="divider"></li>
-                        <li>
-                            <a href="{{ route('logout') }}" class="logout-link"
-                               onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                <svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-logout"/></svg>Log Out
-                            </a>
-                            <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
-                                @csrf
-                            </form>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- NAVIGATION BAR -->
-    <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
-        <a href="{{ route('leader.dashboard') }}" class="nav-link {{ request()->routeIs('leader.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="{{ route('leader.input_rating') }}" class="nav-link {{ request()->routeIs('leader.input_rating') ? 'active' : '' }}">Input Rating</a>
-        <a href="{{ route('leader.team_status') }}" class="nav-link {{ request()->routeIs('leader.team_status') ? 'active' : '' }}">Team Status</a>
-        <a href="{{ route('leader.reports') }}" class="nav-link active" aria-current="page">Reports</a>
-
-        <div class="sync-status reveal" style="--i:1" id="syncStatus">
-            <span class="sync-dot" aria-hidden="true"></span>
-            <span id="syncText" role="status" aria-live="polite">Synced just now</span>
-            <button type="button" class="sync-btn" id="syncBtn" aria-label="Refresh data" title="Refresh data">
-                <svg class="icon" id="syncIcon" aria-hidden="true"><use href="#i-refresh"/></svg>
-            </button>
-        </div>
-    </nav>
-
-    <!-- MAIN REPORT PAGE CONTAINER -->
+@section('content')
     <main class="reports-container" id="main">
 
         <!-- TITLE BAR & MONTH FILTER -->
         <section class="page-title-card reveal" style="--i:2">
             <div class="title-meta-group">
-                <h1 class="main-page-title">DEPARTMENT REPORTS & PERFORMANCE SLIPS</h1>
-                <p class="title-subtext">{{ $seedData['deptLabel'] ?? 'Webtech' }} Department - Monthly Performance Slips, Aggregate Reports & HR Submissions</p>
+                <h1 class="main-page-title">DEPARTMENT REPORTS &amp; PERFORMANCE SLIPS</h1>
+                <p class="title-subtext">{{ $seedData['deptLabel'] ?? 'Webtech' }} Department - Monthly Performance Slips, Aggregate Reports &amp; HR Submissions</p>
             </div>
 
             <div class="month-filter-wrap">
@@ -208,7 +99,7 @@
                 </div>
                 <div class="card-actions duo-actions">
                     <button type="button" class="btn-primary" id="btnInspectSlip">
-                        <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span>Inspect & Print Slip</span>
+                        <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span>Inspect &amp; Print Slip</span>
                     </button>
                     <button type="button" class="btn-secondary" id="btnDownloadAllSlips">
                         <svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg><span>Print / Save All Slips (PDF)</span>
@@ -220,11 +111,11 @@
             <article class="report-card success-accent">
                 <div>
                     <div class="card-badge-row">
-                        <span class="card-chip chip-green"><svg class="icon" aria-hidden="true"><use href="#i-trending-up"/></svg>Audit & Data</span>
+                        <span class="card-chip chip-green"><svg class="icon" aria-hidden="true"><use href="#i-trending-up"/></svg>Audit &amp; Data</span>
                         <span class="status-pill dark" id="hrSubmittedPill"></span>
                     </div>
                     <div class="card-header">
-                        <h2>HISTORICAL TREND & HR AUDIT LOG</h2>
+                        <h2>HISTORICAL TREND &amp; HR AUDIT LOG</h2>
                         <p class="card-desc">Month-on-month comparative analytics, historical performance tracking, and the official HR compliance audit trail.</p>
                     </div>
                     <div class="metrics-stack" id="card3Metrics">
@@ -250,7 +141,9 @@
 
         </section>
     </main>
+@endsection
 
+@push('modals')
     <!-- PERFORMANCE SLIP MODAL -->
     <dialog class="slip-dialog" id="slipModal" aria-labelledby="slipTitle">
         <div class="slip-modal-header">
@@ -316,15 +209,23 @@
 
     <!-- printed content is injected here (slip / all slips / department report) -->
     <div id="printSheet" aria-hidden="true"></div>
+@endpush
 
-    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
-
+@push('scripts')
     <script>
     (function () {
-        const SEED_PAYLOAD       = @json($seedData);
-        const DATA_ENDPOINT      = "{{ route('leader.reports.data') }}";
-        const SUBMIT_HR_ENDPOINT = "{{ route('leader.reports.submit') }}";
-        const CSRF_TOKEN         = "{{ csrf_token() }}";
+        const SEED_PAYLOAD       = {{ \Illuminate\Support\Js::from($seedData ?? []) }};
+        const DATA_ENDPOINT      = {{ \Illuminate\Support\Js::from(
+            \Illuminate\Support\Facades\Route::has('leader.reports.data')
+                ? route('leader.reports.data')
+                : url('/leader/reports/data')
+        ) }};
+        const SUBMIT_HR_ENDPOINT = {{ \Illuminate\Support\Js::from(
+            \Illuminate\Support\Facades\Route::has('leader.reports.submit')
+                ? route('leader.reports.submit')
+                : url('/leader/reports/submit')
+        ) }};
+        const CSRF_TOKEN         = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
         const $ = id => document.getElementById(id);
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -336,7 +237,7 @@
         const fmtStamp = d => `${fmtDate(d)} - ${fmtTime(d)}`;
         const swap = el => { if (!el) return; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); };
 
-       function esc(s) {
+        function esc(s) {
             if (s === null || s === undefined) return '';
             const d = document.createElement('div');
             d.textContent = String(s);
@@ -344,7 +245,6 @@
                 .replace(/"/g, '\u0026quot;')
                 .replace(/'/g, '\u0026#039;');
         }
-        
 
         function animateNumber(el, to, fmt) {
             if (!el) return;
@@ -394,29 +294,34 @@
         }
         const csvLine = arr => arr.map(v => `"${String(v ?? '').split('"').join('""')}"`).join(',');
 
-        window.showAvatarFallback = function () {
-            const img = $('headerUserProfilePic'), svg = $('defaultAvatarSvg');
-            if (img) img.style.display = 'none';
-            if (svg) svg.style.display = '';
-        };
-
         /* =====================================================
            DATA STATE FROM BACKEND
         ===================================================== */
-        let MONTH_KEYS    = Array.isArray(SEED_PAYLOAD.monthKeys) ? SEED_PAYLOAD.monthKeys : [];
-        let MONTHS        = SEED_PAYLOAD.months || {};
+        let MONTHS        = (SEED_PAYLOAD.months && typeof SEED_PAYLOAD.months === 'object') ? SEED_PAYLOAD.months : {};
+        let MONTH_KEYS    = Array.isArray(SEED_PAYLOAD.monthKeys) && SEED_PAYLOAD.monthKeys.length
+            ? SEED_PAYLOAD.monthKeys
+            : Object.keys(MONTHS);
         const DEPT        = SEED_PAYLOAD.deptName || 'WEBTECH';
         const LEADER_NAME = SEED_PAYLOAD.leaderName || 'Team Leader';
         let DB_THRESHOLDS = SEED_PAYLOAD.thresholds || { gold: 90, silver: 85, bronze: 80 };
 
-        let monthKey = SEED_PAYLOAD.defaultMonth || MONTH_KEYS[MONTH_KEYS.length - 1] || '';
+        function resolveInitialMonth() {
+            if (SEED_PAYLOAD.defaultMonth && MONTHS[SEED_PAYLOAD.defaultMonth]) {
+                return SEED_PAYLOAD.defaultMonth;
+            }
+            const withData = [...MONTH_KEYS].reverse().find(k => Array.isArray(MONTHS[k]?.staff) && MONTHS[k].staff.length > 0);
+            if (withData) return withData;
+            return MONTH_KEYS[MONTH_KEYS.length - 1] || '';
+        }
+
+        let monthKey = resolveInitialMonth();
         let slipStaffId = '', slipOrder = [];
 
         function getThresholds() {
-        const t = DB_THRESHOLDS;
-        if (t && t.gold > t.silver && t.silver > t.bronze && t.bronze >= 0 && t.gold <= 100) return t;
-        return { gold: 90, silver: 85, bronze: 80 };
-    }
+            const t = DB_THRESHOLDS;
+            if (t && t.gold > t.silver && t.silver > t.bronze && t.bronze >= 0 && t.gold <= 100) return t;
+            return { gold: 90, silver: 85, bronze: 80 };
+        }
 
         function tierOf(total) {
             if (total === null) return { cls: 'pending', label: 'PENDING', short: 'Pending' };
@@ -467,17 +372,24 @@
             const sel = $('monthSelect');
             if (!sel) return;
             sel.innerHTML = MONTH_KEYS.map(k => `<option value="${esc(k)}">${esc(MONTHS[k]?.title || k)}</option>`).join('');
-            if (monthKey && MONTHS[monthKey]) sel.value = monthKey;
+            if (!monthKey || !MONTHS[monthKey]) {
+                monthKey = resolveInitialMonth();
+            }
+            if (monthKey) sel.value = monthKey;
         }
 
         function renderMonth() {
+            const selMonth = $('monthSelect');
+            if ((!monthKey || !MONTHS[monthKey]) && selMonth && selMonth.value) {
+                monthKey = selMonth.value;
+            }
             if (!monthKey || !MONTHS[monthKey]) return;
+
             const S = stats(monthKey), n = S.rows.length, idx = MONTH_KEYS.indexOf(monthKey);
-            $('monthSelect').value = monthKey;
+            if (selMonth) selMonth.value = monthKey;
             $('monthPrev').disabled = idx <= 0;
             $('monthNext').disabled = idx >= MONTH_KEYS.length - 1;
 
-            // Card 1
             animateNumber($('valDeptAvg'), S.avg ?? 0, v => S.avg === null ? '--' : `${v.toFixed(1)}%${S.complete ? '' : ' (partial)'}`);
             $('valEvalRate').textContent = n > 0 ? `${Math.round(S.done.length / n * 100)}% (${S.done.length}/${n})` : '0% (0/0)';
             $('evalRateBar').classList.toggle('partial', !S.complete);
@@ -485,7 +397,6 @@
             $('valTopPerformer').textContent = S.top ? `${S.top.name} (${S.top.total.toFixed(1)}%)` : '--';
             S.complete ? setPill($('kpiReportStatus'), 'green', 'check', 'READY') : setPill($('kpiReportStatus'), 'amber', 'clock', 'IN PROGRESS');
 
-            // Card 2
             S.complete ? setPill($('slipsReadyStatus'), 'green', 'check', `${S.done.length} SLIPS READY`) : setPill($('slipsReadyStatus'), 'amber', 'clock', `${S.done.length} OF ${n} READY`);
             const sel = $('staffSlipSelect'), keep = String(sel.value || '');
             sel.innerHTML = S.rows.length
@@ -494,7 +405,6 @@
             if (keep && S.rows.some(r => String(r.id) === keep)) sel.value = keep;
             $('btnInspectSlip').disabled = S.rows.length === 0;
 
-            // Card 3
             const mom = $('valMomGrowth');
             mom.textContent = S.mom === null ? (idx === 0 ? 'N/A' : 'Pending') : `${S.mom > 0 ? '+' : S.mom < 0 ? '−' : ''}${Math.abs(S.mom).toFixed(1)}%`;
             mom.className = 'metric-val ' + (S.mom === null ? '' : S.mom >= 0 ? 'text-green' : 'text-red');
@@ -685,8 +595,6 @@
 
                 MONTHS[monthKey].submittedAt = data.submittedAt;
                 MONTHS[monthKey].submittedBy = data.submittedBy || LEADER_NAME;
-                buildNotifications();
-                renderNotifications();
                 toast(`${S.m.title} submitted to HR.`, 'success');
             } catch (err) {
                 console.error(err);
@@ -729,62 +637,9 @@
         }
 
         /* =====================================================
-           NOTIFICATIONS (derived from live DB state)
-        ===================================================== */
-        let notifications = [];
-
-        function buildNotifications() {
-            const items = [];
-            let nid = 1;
-            const latestKey = MONTH_KEYS[MONTH_KEYS.length - 1];
-            if (latestKey && MONTHS[latestKey]) {
-                const st = stats(latestKey);
-                const pendCount = st.rows.length - st.done.length;
-                if (pendCount > 0) {
-                    items.push({
-                        id: nid++,
-                        title: `${st.m.title} Evaluations Pending`,
-                        desc: `${pendCount} team member${pendCount > 1 ? 's' : ''} still awaiting leader rating.`,
-                        time: 'Current Month',
-                        unread: true
-                    });
-                } else if (!st.submitted && st.rows.length > 0) {
-                    items.push({
-                        id: nid++,
-                        title: `${st.m.title} Slips Ready`,
-                        desc: `All ${st.done.length} team slips are ready to print & submit to HR.`,
-                        time: 'Ready',
-                        unread: true
-                    });
-                } else if (st.submitted) {
-                    items.push({
-                        id: nid++,
-                        title: `${st.m.title} Submitted to HR`,
-                        desc: `Finalized on ${fmtStamp(st.submitted)}.`,
-                        time: 'Completed',
-                        unread: false
-                    });
-                }
-            }
-            notifications = items;
-        }
-
-        function renderNotifications() {
-            const list = $('notificationList'), badge = $('notifBadge');
-            if (!list || !badge) return;
-            const unread = notifications.filter(n => n.unread).length;
-            badge.textContent = unread;
-            badge.style.display = unread ? 'inline-block' : 'none';
-            list.innerHTML = notifications.length ? notifications.map(n => `
-                <div class="notification-item ${n.unread ? 'unread' : ''}" data-id="${n.id}" role="button" tabindex="0">
-                    <h4 class="notif-title">${esc(n.title)}</h4><p class="notif-desc">${esc(n.desc)}</p><span class="notif-time">${esc(n.time)}</span></div>`).join('')
-                : `<div class="no-notifications">${icon('inbox')}<p>No notifications</p></div>`;
-        }
-
-        /* =====================================================
            SYNC STATUS (LIVE BACKEND REFRESH)
         ===================================================== */
-        let lastSync = Date.now(), syncState = 'ok', spinDeg = 0;
+        let lastSync = Date.now(), syncState = 'ok';
 
         function relTime(ts) {
             const s = Math.round((Date.now() - ts) / 1000);
@@ -809,13 +664,6 @@
             syncState = 'loading';
             renderSync();
 
-            const iconEl = $('syncIcon');
-            if (iconEl) {
-                spinDeg += 360;
-                iconEl.style.transition = 'transform 0.6s ease';
-                iconEl.style.transform = `rotate(${spinDeg}deg)`;
-            }
-
             try {
                 const response = await fetch(DATA_ENDPOINT, {
                     method: 'GET',
@@ -828,30 +676,30 @@
                 if (!response.ok) throw new Error('Failed to fetch reports');
                 const payload = await response.json();
 
-                if (Array.isArray(payload.monthKeys) && payload.monthKeys.length) {
-                    MONTH_KEYS = payload.monthKeys;
-                }
                 if (payload.months) {
                     MONTHS = payload.months;
+                }
+                if (Array.isArray(payload.monthKeys) && payload.monthKeys.length) {
+                    MONTH_KEYS = payload.monthKeys;
+                } else {
+                    MONTH_KEYS = Object.keys(MONTHS);
                 }
                 if (payload.thresholds) {
                     DB_THRESHOLDS = payload.thresholds;
                 }
-                if (!MONTHS[monthKey] && MONTH_KEYS.length) {
-                    monthKey = payload.defaultMonth || MONTH_KEYS[MONTH_KEYS.length - 1];
+                if (!MONTHS[monthKey]) {
+                    monthKey = resolveInitialMonth();
                 }
 
                 populateMonthSelect();
                 renderMonth();
-                buildNotifications();
-                renderNotifications();
                 lastSync = Date.now();
                 syncState = 'ok';
                 toast('Report data refreshed from database.', 'success');
             } catch (err) {
                 console.error('[Reports] Sync error:', err);
-                syncState = 'error';
-                toast('Could not refresh the reports. Please try again.', 'error');
+                window.location.reload();
+                return;
             } finally {
                 renderSync();
             }
@@ -868,68 +716,51 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        function init() {
             populateMonthSelect();
-            $('monthSelect').addEventListener('change', e => setMonth(e.target.value));
-            $('monthPrev').addEventListener('click', () => setMonth(MONTH_KEYS[MONTH_KEYS.indexOf(monthKey) - 1]));
-            $('monthNext').addEventListener('click', () => setMonth(MONTH_KEYS[MONTH_KEYS.indexOf(monthKey) + 1]));
+            renderMonth();
+            renderSync();
 
-            $('btnDownloadDeptPdf').addEventListener('click', printDeptReport);
-            $('btnPreviewDeptAnalytics').addEventListener('click', openAnalytics);
-            $('btnInspectSlip').addEventListener('click', openSlipModal);
-            $('btnDownloadAllSlips').addEventListener('click', printAllSlips);
-            $('btnExportExcel').addEventListener('click', exportMonthCSV);
-            $('btnViewAuditLog').addEventListener('click', openAudit);
-            $('btnExportAudit').addEventListener('click', exportAuditCSV);
-            $('btnSubmitHR').addEventListener('click', submitToHR);
+            $('monthSelect')?.addEventListener('change', e => setMonth(e.target.value));
+            $('monthPrev')?.addEventListener('click', () => setMonth(MONTH_KEYS[MONTH_KEYS.indexOf(monthKey) - 1]));
+            $('monthNext')?.addEventListener('click', () => setMonth(MONTH_KEYS[MONTH_KEYS.indexOf(monthKey) + 1]));
 
-            $('btnPrintSlipModal').addEventListener('click', printSlip);
-            $('btnDownloadSinglePdf').addEventListener('click', printSlip);
-            $('slipPrev').addEventListener('click', () => stepSlip(-1));
-            $('slipNext').addEventListener('click', () => stepSlip(1));
-            $('slipModal').addEventListener('keydown', e => {
+            $('btnDownloadDeptPdf')?.addEventListener('click', printDeptReport);
+            $('btnPreviewDeptAnalytics')?.addEventListener('click', openAnalytics);
+            $('btnInspectSlip')?.addEventListener('click', openSlipModal);
+            $('btnDownloadAllSlips')?.addEventListener('click', printAllSlips);
+            $('btnExportExcel')?.addEventListener('click', exportMonthCSV);
+            $('btnViewAuditLog')?.addEventListener('click', openAudit);
+            $('btnExportAudit')?.addEventListener('click', exportAuditCSV);
+            $('btnSubmitHR')?.addEventListener('click', submitToHR);
+
+            $('btnPrintSlipModal')?.addEventListener('click', printSlip);
+            $('btnDownloadSinglePdf')?.addEventListener('click', printSlip);
+            $('slipPrev')?.addEventListener('click', () => stepSlip(-1));
+            $('slipNext')?.addEventListener('click', () => stepSlip(1));
+            $('slipModal')?.addEventListener('keydown', e => {
                 if (e.key === 'ArrowLeft') stepSlip(-1);
                 if (e.key === 'ArrowRight') stepSlip(1);
             });
 
             [['slipModal', 'closeSlipModal'], ['auditModal', 'closeAuditModal'], ['analyticsModal', 'closeAnalytics']].forEach(([d, c]) => {
-                $(c).addEventListener('click', () => $(d).close());
-                $(d).addEventListener('click', e => { if (e.target === $(d)) $(d).close(); });
+                $(c)?.addEventListener('click', () => $(d).close());
+                $(d)?.addEventListener('click', e => { if (e.target === $(d)) $(d).close(); });
             });
 
-            $('notificationList').addEventListener('click', e => {
-                const it = e.target.closest('.notification-item');
-                if (it) {
-                    const n = notifications.find(x => x.id === Number(it.dataset.id));
-                    if (n && n.unread) { n.unread = false; renderNotifications(); }
-                }
-            });
-            $('notificationList').addEventListener('keydown', e => {
-                if (e.key === 'Enter') {
-                    const it = e.target.closest('.notification-item');
-                    if (it) it.click();
-                }
-            });
-            $('markAllRead').addEventListener('click', () => {
-                notifications.forEach(n => { n.unread = false; });
-                renderNotifications();
-                toast('Notifications marked as read', 'info');
-            });
-
-            $('syncBtn').addEventListener('click', fetchReportsFromBackend);
+            const syncBtn = $('syncBtn');
+            if (syncBtn) {
+                syncBtn.dataset.bound = '1';
+                syncBtn.addEventListener('click', fetchReportsFromBackend);
+            }
             setInterval(renderSync, 30000);
+        }
 
-            buildNotifications();
-            renderNotifications();
-            renderMonth();
-            renderSync();
-        });
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
     })();
     </script>
-    <script src="{{ asset('session.js') }}?v=8"></script>
-
-    
-    {{-- DARK MODE --}}
-    @include('partials.themeswitcher')
-</body>
-</html>
+@endpush

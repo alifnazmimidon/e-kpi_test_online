@@ -248,7 +248,7 @@ button { touch-action: manipulation; }
 .profile-dropdown-menu li a.logout-link:hover { background: #fff1f2; }
 
 /* =====================================================
-   NAVIGATION
+   NAVIGATION & SYNC STATUS
 ===================================================== */
 .navigation {
     width: calc(100% - 65px);
@@ -274,16 +274,97 @@ button { touch-action: manipulation; }
 .nav-link:hover::after, .nav-link.active::after { transform: scaleX(1); }
 .nav-link.active { font-weight: 600; }
 
-/* kept for other HR pages that share this stylesheet */
-.sync-status { margin-left: auto; display: flex; align-items: center; gap: 9px; font-size: 13px; white-space: nowrap; }
-.sync-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ilm-green, #16a34a); box-shadow: 0 0 10px rgba(22, 163, 74, 0.3); }
+.sync-status {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    margin-left: auto !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: #334155 !important;
+    white-space: nowrap !important;
+}
+
+.sync-status .sync-dot {
+    display: inline-block !important;
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px !important;
+    border-radius: 50% !important;
+    background: var(--ilm-green, #16A34A) !important;
+    box-shadow: 0 0 12px rgba(0, 197, 106, 0.35) !important;
+    flex-shrink: 0 !important;
+    transition: background var(--t-base) ease !important;
+}
+
+.sync-status.loading .sync-dot {
+    background: #d97706 !important;
+    box-shadow: 0 0 12px rgba(217, 119, 6, 0.35) !important;
+    animation: pulse-dot 1s ease-in-out infinite !important;
+}
+
+.sync-status.error .sync-dot {
+    background: #e11d48 !important;
+    box-shadow: 0 0 12px rgba(225, 29, 72, 0.35) !important;
+}
+
+.sync-status.error #syncText {
+    color: #e11d48 !important;
+    font-weight: 600 !important;
+}
+
+.sync-status .sync-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 50% !important;
+    background: #fff !important;
+    color: #475569 !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 16px !important;
+    box-shadow: none !important;
+    transition: border-color var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-fast) ease !important;
+}
+
+.sync-status .sync-btn:hover {
+    border-color: var(--ilm-red) !important;
+    color: var(--ilm-red) !important;
+}
+
+.sync-status .sync-btn:active {
+    transform: scale(0.92) !important;
+}
+
+.sync-status .sync-btn svg {
+    width: 16px !important;
+    height: 16px !important;
+}
+
+.sync-status.loading .sync-btn svg {
+    animation: spin 0.9s linear infinite !important;
+}
+
+.sync-status.loading .sync-btn {
+    pointer-events: none !important;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.8); }
+}
 
 /* =====================================================
    KPI MANAGEMENT PAGE
 ===================================================== */
 [hidden] { display: none !important; }
 
-.kpi-management-page { width: calc(100% - 65px); max-width: 1400px; margin: 28px auto 50px; }
+.kpi-management-page { width: calc(100% - 65px); max-width: 1400px; margin: 28px auto 70px; }
 
 /* ---------- configuration cards ---------- */
 .configuration-area { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch; }

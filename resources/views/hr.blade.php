@@ -523,7 +523,7 @@
         if (box && data.departmentScores && data.departmentScores.length) {
             box.innerHTML = data.departmentScores.map((d, i) => `
                 <div class="bar-row">
-                    <strong>${esc(d.name)}</strong>
+                    <strong title="${esc(d.name)}">${esc(d.name)}</strong>
                     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${d.score}">
                         <div class="bar-fill" style="--w:${d.score}%;--d:${300 + i * 90}ms"></div>
                     </div>

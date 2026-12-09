@@ -424,19 +424,18 @@
                 </select>
             </div>
 
-            <div class="table-container" tabindex="0" role="region" aria-labelledby="targetTitle">
-                <form action="{{ route('hr.updateTarget') }}" method="POST">
-                    @csrf
-                    <input type="hidden" name="quarter" value="{{ $activeQ }}">
+            <form action="{{ route('hr.updateTarget') }}" method="POST">
+                @csrf
+                <input type="hidden" name="quarter" value="{{ $activeQ }}">
 
+                <div class="table-container" tabindex="0" role="region" aria-labelledby="targetTitle">
                     <table class="department-table">
                         <thead>
                             <tr>
-                                <th scope="col" style="width: 25%;">Department</th>
-                                <th scope="col" style="width: 25%;">Target Score (%)</th>
-                                <th scope="col" style="width: 20%;">Assigned By</th>
-                                <th scope="col" style="width: 15%;">Status</th>
-                                <th scope="col" style="width: 15%; text-align: center;">Action</th>
+                                <th scope="col" style="width: 30%;">Department</th>
+                                <th scope="col" style="width: 30%;">Target Score (%)</th>
+                                <th scope="col" style="width: 22%;">Assigned By</th>
+                                <th scope="col" style="width: 18%;">Status</th>
                             </tr>
                         </thead>
                         <tbody id="departmentTargetBody">
@@ -454,11 +453,12 @@
                                     <td>
                                         <div class="target-input-group">
                                             <input type="number" 
-                                                   name="targets[{{ $dept->department_name }}]" 
-                                                   value="{{ $dept->target_score }}" 
-                                                   min="0" max="100" step="0.5" 
-                                                   class="target-input form-control"
-                                                   aria-label="Target score for {{ $dept->department_name }}">
+                                                name="targets[{{ $dept->department_name }}]" 
+                                                value="{{ $dept->target_score }}" 
+                                                min="0" max="100" step="0.5" 
+                                                required
+                                                class="target-input form-control"
+                                                aria-label="Target score for {{ $dept->department_name }}">
                                             <span aria-hidden="true">%</span>
                                         </div>
                                     </td>
@@ -469,21 +469,19 @@
                                             {{ $dept->status ?? 'Assigned' }}
                                         </span>
                                     </td>
-                                    <td style="text-align: center;">
-                                        <button type="submit" 
-                                                name="department_name" 
-                                                value="{{ $dept->department_name }}" 
-                                                class="save-button btn-update" style="padding: 6px 16px;">
-                                            <svg class="icon btn-icon" aria-hidden="true"><use href="#i-save"/></svg>
-                                            <span>Save</span>
-                                        </button>
-                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
-                </form>
-            </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end;">
+                    <button type="submit" class="save-button" style="width: auto; flex: 0 0 auto; padding: 10px 24px; margin: 25px">
+                        <svg class="icon btn-icon" aria-hidden="true"><use href="#i-save"/></svg>
+                        <span>Save All Targets</span>
+                    </button>
+                </div>
+            </form>
         </section>
 
     </main>

@@ -111,7 +111,7 @@
                         <span class="user-role" id="dropdownUserRole">{{ ($navUser->role ?? 'HR') === 'HR' ? 'HR Administrator' : $navUser->role }}</span>
                     </div>
                     <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('worker.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
+                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
                         <li><a href="{{ route('hr.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
                         <li class="divider"></li>
                         <li>
@@ -132,9 +132,9 @@
 
     <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
     <a href="{{ route('hr.dashboard') }}" class="nav-link {{ request()->routeIs('hr.dashboard') ? 'active' : '' }}">Dashboard</a>
-    <a href="{{ route('hr.kpi') }}" class="nav-link {{ request()->routeIs('hr.kpi') ? 'active' : '' }}">KPI Management</a>
+    <a href="{{ route('hr.kpi_management') }}" class="nav-link {{ request()->routeIs('hr.kpi_management') ? 'active' : '' }}">KPI Management</a>
     <a href="{{ route('hr.report') }}" class="nav-link {{ request()->routeIs('hr.report') ? 'active' : '' }}">Report</a>
-    <a href="{{ route('hr.emerleave') }}" class="nav-link {{ request()->routeIs('hr.emerleave') ? 'active' : '' }}">Emergency Leave</a>
+    <a href="{{ route('hr.emergency_leave') }}" class="nav-link {{ request()->routeIs('hr.emergency_leave') ? 'active' : '' }}">Emergency Leave</a>
 
     <!-- SYNC STATUS -->
     <div class="sync-status reveal" style="--i:1" id="syncStatus">
@@ -712,8 +712,8 @@
         listEl.innerHTML = rankings.map((worker, index) => {
             const rank = index + 1;
             const score = Number(worker.kpi_score ?? 0).toFixed(1);
-            const avatarHtml = worker.profile_photo
-                ? `<img src="${esc(worker.profile_photo)}" alt="${esc(worker.name)}"
+            const avatarHtml = staff.profile_photo
+                ? `<img src="${esc(staff.profile_photo)}" alt="${esc(worker.name)}"
                         style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;"
                         onerror="this.style.display='none'; this.nextElementSibling.style.display='';">
                    <svg class="icon" aria-hidden="true" style="display:none;"><use href="#i-user"/></svg>`
@@ -1067,7 +1067,7 @@
 <script>
 (() => {
     const NOTIF_API = @json(route('hr.notifications'));
-    const EMER_URL  = @json(route('hr.emerleave'));
+    const EMER_URL  = @json(route('hr.emergency_leave'));
     const SEEN_KEY  = 'ekpi_hr_seen_el_ids';
 
     const getSeenIds = () => {

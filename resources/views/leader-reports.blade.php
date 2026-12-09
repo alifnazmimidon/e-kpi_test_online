@@ -105,7 +105,7 @@
                         <span class="user-role" id="dropdownUserRole">{{ $navUser->designation ?? (($seedData['deptLabel'] ?? 'Department') . ' Team Lead') }}</span>
                     </div>
                     <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('worker.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
+                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
                         <li><a href="{{ route('leader.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
                         <li class="divider"></li>
                         <li>
@@ -126,8 +126,8 @@
     <!-- NAVIGATION BAR -->
     <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
         <a href="{{ route('leader.dashboard') }}" class="nav-link {{ request()->routeIs('leader.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="{{ route('leader.kpi') }}" class="nav-link {{ request()->routeIs('leader.kpi') ? 'active' : '' }}">Input Rating</a>
-        <a href="{{ route('leader.team.status') }}" class="nav-link {{ request()->routeIs('leader.team.status') ? 'active' : '' }}">Team Status</a>
+        <a href="{{ route('leader.input_rating') }}" class="nav-link {{ request()->routeIs('leader.input_rating') ? 'active' : '' }}">Input Rating</a>
+        <a href="{{ route('leader.team_status') }}" class="nav-link {{ request()->routeIs('leader.team_status') ? 'active' : '' }}">Team Status</a>
         <a href="{{ route('leader.reports') }}" class="nav-link active" aria-current="page">Reports</a>
 
         <div class="sync-status reveal" style="--i:1" id="syncStatus">

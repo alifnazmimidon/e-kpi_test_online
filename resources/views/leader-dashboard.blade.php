@@ -89,7 +89,7 @@
                         <span class="user-role" id="dropdownUserRole">{{ Auth::user()->designation ?? 'Team Lead' }}</span>
                     </div>
                     <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('worker.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
+                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
                         <li><a href="{{ route('leader.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
                         <li class="divider"></li>
                         <li>
@@ -110,8 +110,8 @@
     <!-- ============================== NAVIGATION ============================== -->
     <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
         <a href="{{ route('leader.dashboard') }}" class="nav-link active" aria-current="page">Dashboard</a>
-        <a href="{{ route('leader.kpi') }}" class="nav-link">Input Rating</a>
-        <a href="{{ route('leader.team.status') }}" class="nav-link">Team Status</a>
+        <a href="{{ route('leader.input_rating') }}" class="nav-link">Input Rating</a>
+        <a href="{{ route('leader.team_status') }}" class="nav-link">Team Status</a>
         <a href="{{ route('leader.reports') }}" class="nav-link">Reports</a>
 
         <div class="sync-status reveal" style="--i:1" id="syncStatus">

@@ -38,7 +38,7 @@ class FypController extends Controller
             } elseif ($user->role === 'LEADER') {
                 return redirect()->route('leader.dashboard');
             } else {
-                return redirect()->route('worker.dashboard');
+                return redirect()->route('staff.profile');
             }
         }
 
@@ -343,7 +343,7 @@ class FypController extends Controller
             ->values()
             ->all();
 
-        return view('worker', compact(
+        return view('staff-profile', compact(
             'user',
             'kpiScores',
             'jobs',
@@ -779,7 +779,7 @@ class FypController extends Controller
             ];
         }
 
-        return view('hr', compact(
+        return view('hr-dasboard', compact(
             'avgKpiScore',
             'unhealthyStaffCount',
             'overloadedDepartments',
@@ -918,7 +918,7 @@ class FypController extends Controller
                 ->get()
             : collect();
 
-        return view('kpi-management', compact('departments', 'setting', 'selectedQuarter', 'components'));
+        return view('hr-kpi_management', compact('departments', 'setting', 'selectedQuarter', 'components'));
     }
 
     public function updateFormula(Request $request)
@@ -1083,7 +1083,7 @@ class FypController extends Controller
         $storageBytes    = collect($archives)->sum('bytes');
         $lastGeneratedAt = !empty($archives) ? $archives[0]['createdAt'] : null;
 
-        return view('hrreport', compact(
+        return view('hr-report', compact(
             'archives',
             'totalGenerated',
             'storageBytes',
@@ -1579,7 +1579,7 @@ class FypController extends Controller
             }
         }
 
-        return view('emerleave', compact('staffList', 'auditLogs', 'pendingRequests'));
+        return view('hr-emergency_leave', compact('staffList', 'auditLogs', 'pendingRequests'));
     }
 
     // SIMPAN / KEMAS KINI KEPUTUSAN EMERGENCY LEAVE KE DATABASE MYSQL
@@ -1852,7 +1852,7 @@ class FypController extends Controller
     public function leaderDashboard()
     {
         $seedData = $this->buildLeaderDashboardPayload();
-        return view('departmentdashboard', compact('seedData'));
+        return view('leader-dashboard', compact('seedData'));
     }
 
     public function leaderDashboardData()
@@ -2145,7 +2145,7 @@ class FypController extends Controller
         $seedData = $this->buildLeaderInputRatingPayload();
         $seedData['initialMemberId'] = $request->query('worker_id', '');
 
-        return view('departmentkpimng', compact('seedData'));
+        return view('leader-input_rating', compact('seedData'));
     }
 
     public function leaderInputRatingData()
@@ -2580,7 +2580,7 @@ class FypController extends Controller
     public function leaderReports()
     {
         $seedData = $this->buildLeaderReportsPayload();
-        return view('deptreport', compact('seedData'));
+        return view('leader-reports', compact('seedData'));
     }
 
     public function leaderReportsData()
@@ -2689,7 +2689,7 @@ class FypController extends Controller
 
     public function showForgotPassword()
     {
-        return view('forgotpw');
+        return view('auth-forgot_password');
     }
 
     public function verifyForgotPassword(Request $request)
@@ -2793,7 +2793,7 @@ class FypController extends Controller
 
         $maskedEmail = $this->maskEmail($user->email);
 
-        return view('resetpw', compact('user', 'maskedEmail'));
+        return view('auth-reset_password', compact('user', 'maskedEmail'));
     }
 
     public function updateResetPassword(Request $request)

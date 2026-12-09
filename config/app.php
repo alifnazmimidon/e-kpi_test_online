@@ -123,4 +123,10 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Disable emergency leave module
+
+    'features' => [
+        'emergency_leave' => env('FEATURE_EMERGENCY_LEAVE', false),
+    ],
+
 ];

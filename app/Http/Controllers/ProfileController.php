@@ -17,7 +17,7 @@ class ProfileController extends Controller
             return redirect()->route('login');
         }
 
-        return view('editprofile', compact('user'));
+        return view('profile-edit', compact('user'));
     }
 
     public function update(Request $request)

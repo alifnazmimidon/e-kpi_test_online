@@ -252,7 +252,7 @@
                         <span class="user-role" id="dropdownUserRole">{{ ($navUser->role ?? 'HR') === 'HR' ? 'HR Administrator' : $navUser->role }}</span>
                     </div>
                     <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('worker.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
+                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
                         <li><a href="{{ route('hr.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
                         <li class="divider"></li>
                         <li>
@@ -273,9 +273,9 @@
     <!-- ============================== NAVIGATION ============================== -->
     <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
         <a href="{{ route('hr.dashboard') }}" class="nav-link {{ request()->routeIs('hr.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="{{ route('hr.kpi') }}" class="nav-link {{ request()->routeIs('hr.kpi') ? 'active' : '' }}">KPI Management</a>
+        <a href="{{ route('hr.kpi_management') }}" class="nav-link {{ request()->routeIs('hr.kpi_management') ? 'active' : '' }}">KPI Management</a>
         <a href="{{ route('hr.report') }}" class="nav-link {{ request()->routeIs('hr.report') ? 'active' : '' }}">Report</a>
-        <a href="{{ route('hr.emerleave') }}" class="nav-link {{ request()->routeIs('hr.emerleave') ? 'active' : '' }}" aria-current="page">Emergency Leave</a>
+        <a href="{{ route('hr.emergency_leave') }}" class="nav-link {{ request()->routeIs('hr.emergency_leave') ? 'active' : '' }}" aria-current="page">Emergency Leave</a>
     </nav>
 
     <!-- ============================== MAIN CONTENT ============================== -->
@@ -446,9 +446,9 @@
     </script>
 
     <script>
-    const OVERRIDE_URL = @json(route('hr.emerleave.store'));
+    const OVERRIDE_URL = @json(route('hr.emergency_leave.store'));
     const NOTIF_API    = @json(\Illuminate\Support\Facades\Route::has('hr.notifications') ? route('hr.notifications') : url('/hr/notifications'));
-    const EMER_URL     = @json(route('hr.emerleave'));
+    const EMER_URL     = @json(route('hr.emergency_leave'));
 
     const DEDUCTION_PERCENT = 5;
     const $ = id => document.getElementById(id);

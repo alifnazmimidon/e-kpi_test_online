@@ -143,7 +143,7 @@
                         <span class="user-role" id="dropdownUserRole">{{ ($navUser->role ?? 'HR') === 'HR' ? 'HR Administrator' : $navUser->role }}</span>
                     </div>
                     <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('worker.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
+                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
                         <li><a href="{{ route('hr.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
                         <li class="divider"></li>
                         <li>
@@ -163,9 +163,9 @@
     <!-- ============================== NAVIGATION ============================== -->
     <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
         <a href="{{ route('hr.dashboard') }}" class="nav-link">Dashboard</a>
-        <a href="{{ route('hr.kpi') }}" class="nav-link active" aria-current="page">KPI Management</a>
+        <a href="{{ route('hr.kpi_management') }}" class="nav-link active" aria-current="page">KPI Management</a>
         <a href="{{ route('hr.report') }}" class="nav-link">Report</a>
-        <a href="{{ route('hr.emerleave') }}" class="nav-link">Emergency Leave</a>
+        <a href="{{ route('hr.emergency_leave') }}" class="nav-link">Emergency Leave</a>
     </nav>
 
 <!-- ============================== MAIN CONTENT ============================== -->
@@ -415,7 +415,7 @@
                 <select id="quarterSelect" 
                         class="quarter-dropdown" 
                         aria-label="Select quarter" 
-                        onchange="window.location.href='{{ route('hr.kpi') }}?quarter=' + this.value">
+                        onchange="window.location.href='{{ route('hr.kpi_management') }}?quarter=' + this.value">
                     @foreach(['Q1' => 'Quarter 1', 'Q2' => 'Quarter 2', 'Q3' => 'Quarter 3', 'Q4' => 'Quarter 4'] as $qKey => $qLabel)
                         <option value="{{ $qKey }}" {{ $activeQ == $qKey ? 'selected' : '' }}>
                             {{ $qLabel }}{{ $qKey === $curQ ? ' (Current)' : '' }}

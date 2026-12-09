@@ -1082,7 +1082,7 @@
                 const formData = new FormData();
                 formData.append('profile_photo', file);
                 try {
-                    const res = await fetch('/worker/profile/photo', {
+                    const res = await fetch('/staff/profile/photo', {
                         method: 'POST',
                         headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
                         body: formData
@@ -1331,7 +1331,7 @@
                 };
 
                 try {
-                    const res = await fetch('/worker/emergency-leave', {
+                    const res = await fetch('/staff/emergency-leave', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

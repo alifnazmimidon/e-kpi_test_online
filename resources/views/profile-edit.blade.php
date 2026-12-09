@@ -99,7 +99,7 @@
         } elseif ($isLeader) {
             $dashboardUrl = Route::has('leader.dashboard') ? route('leader.dashboard') : url('/leader');
         } else {
-            $dashboardUrl = Route::has('worker.dashboard') ? route('worker.dashboard') : url('/worker');
+            $dashboardUrl = Route::has('staff.profile') ? route('staff.profile') : url('/staff/profile');
         }
     @endphp
     <!-- ================================ HEADER ================================ -->

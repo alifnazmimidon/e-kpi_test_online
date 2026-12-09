@@ -151,7 +151,7 @@
                         <span class="user-role" id="dropdownUserRole">{{ $navUser->designation ?? (($seedData['deptLabel'] ?? 'Department') . ' Team Lead') }}</span>
                     </div>
                     <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('worker.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
+                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
                         <li><a href="{{ route('leader.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
                         <li class="divider"></li>
                         <li>
@@ -172,8 +172,8 @@
     <!-- ============================== NAVIGATION ============================== -->
     <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
         <a href="{{ route('leader.dashboard') }}" class="nav-link {{ request()->routeIs('leader.dashboard') ? 'active' : '' }}">Dashboard</a>
-        <a href="{{ route('leader.kpi') }}" class="nav-link {{ request()->routeIs('leader.kpi') ? 'active' : '' }}">Input Rating</a>
-        <a href="{{ route('leader.team.status') }}" class="nav-link {{ request()->routeIs('leader.team.status') ? 'active' : '' }}" aria-current="page">Team Status</a>
+        <a href="{{ route('leader.input_rating') }}" class="nav-link {{ request()->routeIs('leader.input_rating') ? 'active' : '' }}">Input Rating</a>
+        <a href="{{ route('leader.team_status') }}" class="nav-link {{ request()->routeIs('leader.team_status') ? 'active' : '' }}" aria-current="page">Team Status</a>
         <a href="{{ route('leader.reports') }}" class="nav-link {{ request()->routeIs('leader.reports') ? 'active' : '' }}">Reports</a>
 
         <div class="sync-status reveal" style="--i:1" id="syncStatus">
@@ -404,7 +404,7 @@
                 <button type="button" id="dlgNext" aria-label="Next team member"><svg class="icon" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
             </div>
             <button type="button" class="btn-modal-secondary" id="dialogCloseBtn">Close</button>
-            <a href="{{ route('leader.kpi') }}" class="btn-modal-primary" id="dialogGoEval">
+            <a href="{{ route('leader.input_rating') }}" class="btn-modal-primary" id="dialogGoEval">
                 <span id="dialogGoLabel">Evaluate Member</span>
                 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
             </a>
@@ -416,8 +416,8 @@
     <script>
     (function () {
         const SEED_PAYLOAD  = @json($seedData ?? ['members' => []]);
-        const DATA_ENDPOINT = "{{ route('leader.team.status.data') }}";
-        const INPUT_KPI_URL = "{{ route('leader.kpi') }}";
+        const DATA_ENDPOINT = "{{ route('leader.team_status.data') }}";
+        const INPUT_KPI_URL = "{{ route('leader.input_rating') }}";
 
         const byId = id => document.getElementById(id);
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

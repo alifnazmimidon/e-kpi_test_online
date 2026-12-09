@@ -96,7 +96,7 @@
                         <span class="user-role" id="dropdownUserRole">{{ $leaderTitle }}</span>
                     </div>
                     <ul class="profile-dropdown-menu">
-                        <li><a href="{{ route('worker.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
+                        <li><a href="{{ route('staff.profile') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-user"/></svg>View Profile</a></li>
                         <li><a href="{{ route('leader.dashboard') }}"><svg class="icon" aria-hidden="true" style="font-size:15px"><use href="#i-dashboard"/></svg>Dashboard</a></li>
                         <li class="divider"></li>
                         <li>
@@ -117,8 +117,8 @@
     <!-- ============================== NAVIGATION ============================== -->
     <nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
         <a href="{{ route('leader.dashboard') }}" class="nav-link">Dashboard</a>
-        <a href="{{ route('leader.kpi') }}" class="nav-link active" aria-current="page">Input Rating</a>
-        <a href="{{ Route::has('leader.team.status') ? route('leader.team.status') : url('/leader/team-status') }}" class="nav-link">Team Status</a>
+        <a href="{{ route('leader.input_rating') }}" class="nav-link active" aria-current="page">Input Rating</a>
+        <a href="{{ Route::has('leader.team_status') ? route('leader.team_status') : url('/leader/team-status') }}" class="nav-link">Team Status</a>
         <a href="{{ route('leader.reports') }}" class="nav-link {{ request()->routeIs('leader.reports') ? 'active' : '' }}">Reports</a>
 
         <div class="sync-status reveal" style="--i:1" id="syncStatus">

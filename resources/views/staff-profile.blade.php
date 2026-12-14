@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'E-KPI System - Worker Profile')
+@section('title', 'E-KPI System - Staff Profile')
 @section('hide_nav', true)
 @section('show_sync', true)
 

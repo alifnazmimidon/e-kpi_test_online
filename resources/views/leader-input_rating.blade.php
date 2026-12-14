@@ -6,6 +6,32 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/leader/input-rating.css') }}">
+    <style>
+        .justification-box { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border, #e2e8f0); }
+        .justification-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+        .justification-head label { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.03em; color: var(--text-main, #1e293b); }
+        .char-counter { font-size: 0.78rem; color: #64748b; font-weight: 600; }
+        .char-counter.ok { color: #16a34a; }
+        .justification-textarea {
+            width: 100%; min-height: 92px; padding: 12px 14px; border-radius: 10px;
+            border: 1.5px solid #cbd5e1; font-family: inherit; font-size: 0.9rem;
+            color: #0f172a; background: #fff; resize: vertical; transition: border-color .15s, box-shadow .15s;
+        }
+        .justification-textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        .justification-textarea:disabled { background: #f8fafc; color: #475569; cursor: not-allowed; }
+        .justification-textarea.invalid { border-color: #e11d48; }
+        .receipt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
+        .receipt-cell { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+        .receipt-cell span { display: block; font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 600; }
+        .receipt-cell strong { font-size: 0.95rem; color: #0f172a; }
+        .receipt-remark-box { background: #f1f5f9; border-left: 3px solid #2563eb; padding: 10px 12px; border-radius: 6px; font-size: 0.88rem; color: #1e293b; margin-top: 10px; white-space: pre-wrap; }
+        @media print {
+            body * { visibility: hidden; }
+            #evalSlipDialog, #evalSlipDialog * { visibility: visible; }
+            #evalSlipDialog { position: fixed; inset: 0; width: 100%; max-width: 100%; border: none; box-shadow: none; }
+            #evalSlipDialog .modal-footer, #evalSlipDialog .modal-close-btn { display: none !important; }
+        }
+    </style>
 @endpush
 
 @push('svg_symbols')
@@ -26,6 +52,8 @@
     <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
 @endpush
 
 @section('content')
@@ -54,7 +82,7 @@
             <div class="card-top-header">
                 <div class="card-title-group">
                     <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
-                    <h2>WEIGHTAGE FORMULA CONFIGURATION</h2>
+                    <h2>WEIGHTAGE FORMULA CONFIGURATION (HR SYNCED)</h2>
                 </div>
                 <div class="member-selector-wrap">
                     <label for="memberSelect">SELECT TEAM MEMBER :</label>
@@ -79,14 +107,14 @@
                     <div class="score-input-item">
                         <div class="score-row">
                             <span class="score-label">TASK SCORE :</span>
-                            <div class="readonly-badge"><span id="taskScoreVal">0.0</span> / 40%</div>
+                            <div class="readonly-badge"><span id="taskScoreVal">0.0</span> / <span id="taskMaxLabel">{{ $seedData['weights']['tasks'] ?? 40 }}</span>%</div>
                         </div>
                         <div class="mini-meter" aria-hidden="true"><i id="taskMeter"></i></div>
                     </div>
                     <div class="score-input-item">
                         <div class="score-row">
                             <span class="score-label">ATTENDANCE SYSTEM SCORE :</span>
-                            <div class="readonly-badge"><span id="attendanceScoreVal">0.0</span> / 20%</div>
+                            <div class="readonly-badge"><span id="attendanceScoreVal">0.0</span> / <span id="attMaxLabel">{{ $seedData['weights']['attendance'] ?? 20 }}</span>%</div>
                         </div>
                         <div class="mini-meter" aria-hidden="true"><i id="attMeter"></i></div>
                     </div>
@@ -97,7 +125,7 @@
             <div class="config-section border-top">
                 <div class="section-sub-header">
                     <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
-                    <h3>LEADER EVALUATION INPUT (40% MAXIMUM)</h3>
+                    <h3>LEADER EVALUATION INPUT (<span id="leaderHeadMax">{{ $seedData['weights']['leader'] ?? 40 }}</span>% HR WEIGHTAGE)</h3>
                     <span class="status-pill-sub" id="evaluationStatus"></span>
                 </div>
 
@@ -110,35 +138,45 @@
 
                     <div class="eval-row" data-row="1">
                         <label for="eval1">1. WORK QUALITY & OUTPUT ACCURACY :</label>
-                        <input type="range" class="eval-slider" id="slide1" min="0" max="10" step="0.5" value="0" aria-label="Work quality score slider" tabindex="-1">
-                        <div class="input-score-box"><input type="number" id="eval1" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err1"><span class="max-denom">/ 10</span></div>
+                        <input type="range" class="eval-slider" id="slide1" min="0" max="10" step="0.5" value="0" aria-label="Work quality score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(1, this.value)">
+                        <div class="input-score-box"><input type="number" id="eval1" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err1" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(1, this.value)"><span class="max-denom">/ 10</span></div>
                         <span class="row-error" id="err1" role="alert" hidden></span>
                     </div>
 
                     <div class="eval-row" data-row="2">
                         <label for="eval2">2. PROBLEM SOLVING & TECHNICAL SKILL :</label>
-                        <input type="range" class="eval-slider" id="slide2" min="0" max="10" step="0.5" value="0" aria-label="Problem solving score slider" tabindex="-1">
-                        <div class="input-score-box"><input type="number" id="eval2" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err2"><span class="max-denom">/ 10</span></div>
+                        <input type="range" class="eval-slider" id="slide2" min="0" max="10" step="0.5" value="0" aria-label="Problem solving score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(2, this.value)">
+                        <div class="input-score-box"><input type="number" id="eval2" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err2" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(2, this.value)"><span class="max-denom">/ 10</span></div>
                         <span class="row-error" id="err2" role="alert" hidden></span>
                     </div>
 
                     <div class="eval-row" data-row="3">
                         <label for="eval3">3. TEAMWORK & COMMUNICATION :</label>
-                        <input type="range" class="eval-slider" id="slide3" min="0" max="10" step="0.5" value="0" aria-label="Teamwork score slider" tabindex="-1">
-                        <div class="input-score-box"><input type="number" id="eval3" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err3"><span class="max-denom">/ 10</span></div>
+                        <input type="range" class="eval-slider" id="slide3" min="0" max="10" step="0.5" value="0" aria-label="Teamwork score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(3, this.value)">
+                        <div class="input-score-box"><input type="number" id="eval3" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err3" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(3, this.value)"><span class="max-denom">/ 10</span></div>
                         <span class="row-error" id="err3" role="alert" hidden></span>
                     </div>
 
                     <div class="eval-row" data-row="4">
                         <label for="eval4">4. INITIATIVE & DISCIPLINE :</label>
-                        <input type="range" class="eval-slider" id="slide4" min="0" max="10" step="0.5" value="0" aria-label="Initiative score slider" tabindex="-1">
-                        <div class="input-score-box"><input type="number" id="eval4" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err4"><span class="max-denom">/ 10</span></div>
+                        <input type="range" class="eval-slider" id="slide4" min="0" max="10" step="0.5" value="0" aria-label="Initiative score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(4, this.value)">
+                        <div class="input-score-box"><input type="number" id="eval4" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err4" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(4, this.value)"><span class="max-denom">/ 10</span></div>
                         <span class="row-error" id="err4" role="alert" hidden></span>
                     </div>
 
+                    <!-- JUSTIFICATION / REMARKS (MANDATORY FOR FINAL SUBMIT) -->
+                    <div class="justification-box">
+                        <div class="justification-head">
+                            <label for="evalRemark">5. EVALUATION JUSTIFICATION / REMARKS (REQUIRED FOR AUDIT &amp; HR REPORT) :</label>
+                            <span class="char-counter" id="remarkCounter">0 / 15 min chars</span>
+                        </div>
+                        <textarea id="evalRemark" class="justification-textarea" maxlength="1000" placeholder="Specify concrete reasons for the scores given above (e.g., key deliverables achieved, code/design quality, communication strengths, or areas requiring improvement)..."></textarea>
+                        <span class="row-error" id="errRemark" role="alert" hidden></span>
+                    </div>
+
                     <div class="eval-summary-row margin-top">
-                        <span class="summary-label">TOTAL LEADER RATING SCORE :</span>
-                        <div class="summary-badge"><strong id="totalLeaderScore">0.0</strong> / 40</div>
+                        <span class="summary-label">WEIGHTED LEADER SCORE (RAW <span id="rawLeaderScore">0.0</span>/40) :</span>
+                        <div class="summary-badge"><strong id="totalLeaderScore">0.0</strong> / <span id="leaderMaxLabel">{{ $seedData['weights']['leader'] ?? 40 }}</span>%</div>
                     </div>
 
                     <div class="eval-summary-row highlight">
@@ -161,6 +199,10 @@
             <div class="action-footer-row">
                 <span class="submit-hint" id="submitHint" aria-live="polite"></span>
                 <div class="footer-buttons">
+                    <button type="button" class="btn-action btn-secondary" id="btnViewSlip" hidden>
+                        <svg class="icon btn-icon" aria-hidden="true"><use href="#i-file-text"/></svg>
+                        <span>VIEW EVALUATION SLIP</span>
+                    </button>
                     <button type="button" class="btn-action btn-secondary" id="btnSaveDraft">
                         <svg class="icon btn-icon" aria-hidden="true"><use href="#i-save"/></svg>
                         <svg class="icon btn-spinner" aria-hidden="true"><use href="#i-loader"/></svg>
@@ -193,28 +235,41 @@
             </div>
         </form>
     </dialog>
+
+    <!-- EVALUATION SLIP / REPORT RECEIPT DIALOG -->
+    <dialog class="dept-dialog" id="evalSlipDialog" aria-labelledby="slipTitle" style="max-width:600px;width:94%;">
+        <div class="modal-header">
+            <div class="modal-title-group">
+                <svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg>
+                <h3 id="slipTitle">Staff KPI Evaluation Report Slip</h3>
+            </div>
+            <button type="button" class="modal-close-btn" id="slipCloseX" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="modal-body" id="evalSlipBody"></div>
+        <div class="modal-footer">
+            <a href="{{ route('leader.reports') }}" class="btn-modal-secondary" style="text-decoration:none;">Open Team Reports</a>
+            <button type="button" class="btn-modal-secondary" id="btnPrintSlip"><svg class="icon" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><use href="#i-printer"/></svg>Print / Save PDF</button>
+            <button type="button" class="btn-modal-primary" id="slipCloseBtn">Done</button>
+        </div>
+    </dialog>
 @endpush
 
 @push('scripts')
-    <!-- LARAVEL MYSQL SEED DATA -->
     <script type="application/json" id="laravelInputRatingSeed">
         @json($seedData)
     </script>
 
     <script>
     (function () {
-        /* =====================================================
-           HELPERS
-        ===================================================== */
         const $ = id => document.getElementById(id);
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
-            '&': '\u0026amp;',
-            '<': '\u0026lt;',
-            '>': '\u0026gt;',
-            '"': '\u0026quot;',
-            "'": '\u0026#39;'
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
         }[c]));
         const round1 = n => Math.round(n * 10) / 10;
         const pad = n => String(n).padStart(2, '0');
@@ -229,6 +284,18 @@
             save: @json(route('leader.kpi.save'))
         };
 
+        function getToastRegion() {
+            let region = $('toastRegion');
+            if (!region) {
+                region = document.createElement('div');
+                region.id = 'toastRegion';
+                region.className = 'toast-region';
+                region.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;';
+                document.body.appendChild(region);
+            }
+            return region;
+        }
+
         function toast(text, type = 'success', { action = null, duration = 3500 } = {}) {
             const el = document.createElement('div');
             el.className = 'toast ' + type;
@@ -238,13 +305,13 @@
             const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), prefersReduced ? 0 : 220); };
             el.querySelector('.toast-close').addEventListener('click', close);
             if (action) el.querySelector('.toast-action').addEventListener('click', () => { action.onClick(); close(); });
-            $('toastRegion').appendChild(el);
+            getToastRegion().appendChild(el);
             setTimeout(close, duration);
         }
 
         function confirmDialog({ title, desc, ok = 'Confirm', cancel = 'Cancel', iconName = 'send', warn = false }) {
             const dlg = $('confirmDialog');
-            if (typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
+            if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
             $('confirmTitle').textContent = title; $('confirmDesc').textContent = desc;
             $('confirmOk').textContent = ok; $('confirmCancel').textContent = cancel;
             $('confirmIconUse').setAttribute('href', '#i-' + iconName);
@@ -256,9 +323,6 @@
             });
         }
 
-        /* =====================================================
-           LIVE MYSQL PAYLOAD INITIALIZATION
-        ===================================================== */
         let seedPayload = {};
         try {
             seedPayload = JSON.parse($('laravelInputRatingSeed')?.textContent || '{}');
@@ -268,26 +332,41 @@
 
         const KEYS = ['q1', 'q2', 'q3', 'q4'];
         const MAX_PER_CRITERION = 10;
+        const MIN_REMARK_LEN = 15;
+
+        function getWeights() {
+            const w = seedPayload.weights || {};
+            return {
+                tasks: Number(w.tasks ?? 40),
+                attendance: Number(w.attendance ?? 20),
+                leader: Number(w.leader ?? 40)
+            };
+        }
 
         function normalizeMembers(rawList) {
             return (Array.isArray(rawList) ? rawList : []).map(m => ({
                 id: String(m.id),
                 name: m.name || 'Staff',
+                designation: m.designation || 'Staff',
                 taskScore: Number(m.taskScore) || 0,
                 attendanceScore: Number(m.attendanceScore) || 0,
+                leaderScore: Number(m.leaderScore) || 0,
+                totalScore: Number(m.totalScore) || 0,
+                eomBadge: m.eomBadge || 'NONE',
                 eval: {
                     q1: m.eval?.q1 !== null && m.eval?.q1 !== undefined ? Number(m.eval.q1) : null,
                     q2: m.eval?.q2 !== null && m.eval?.q2 !== undefined ? Number(m.eval.q2) : null,
                     q3: m.eval?.q3 !== null && m.eval?.q3 !== undefined ? Number(m.eval.q3) : null,
                     q4: m.eval?.q4 !== null && m.eval?.q4 !== undefined ? Number(m.eval.q4) : null,
                 },
+                remark: String(m.remark ?? ''),
                 status: m.status || 'PENDING',
                 submittedAt: m.submittedAt ? new Date(m.submittedAt) : null
             }));
         }
 
         let teamMembers = normalizeMembers(seedPayload.members);
-        let dbThresholds = seedPayload.thresholds || { gold: 90, silver: 85, bronze: 80 };
+        let dbThresholds = seedPayload.thresholds || { gold: 85, silver: 75, bronze: 65 };
 
         const requestedId = String(seedPayload.initialMemberId || '');
         let selectedMemberId = teamMembers.some(m => m.id === requestedId)
@@ -295,12 +374,18 @@
             : (teamMembers[0]?.id || '');
 
         const member = () => teamMembers.find(m => m.id === selectedMemberId) || {
-            id: '', name: 'No Staff', taskScore: 0, attendanceScore: 0,
-            eval: { q1: null, q2: null, q3: null, q4: null }, status: 'PENDING', submittedAt: null
+            id: '', name: 'No Staff', designation: 'Staff', taskScore: 0, attendanceScore: 0,
+            eval: { q1: null, q2: null, q3: null, q4: null }, remark: '', status: 'PENDING', submittedAt: null
         };
 
         function syncLeaderHeader() {
             const ldr = seedPayload.leader || {};
+            const w = getWeights();
+            if ($('taskMaxLabel')) $('taskMaxLabel').textContent = w.tasks;
+            if ($('attMaxLabel')) $('attMaxLabel').textContent = w.attendance;
+            if ($('leaderHeadMax')) $('leaderHeadMax').textContent = w.leader;
+            if ($('leaderMaxLabel')) $('leaderMaxLabel').textContent = w.leader;
+
             if (ldr.name && $('dropdownUserName')) $('dropdownUserName').textContent = ldr.name;
             if (ldr.title && $('dropdownUserRole')) $('dropdownUserRole').textContent = ldr.title;
             if (ldr.photo && $('headerUserProfilePic')) {
@@ -322,12 +407,9 @@
             if (dbThresholds && dbThresholds.gold > dbThresholds.silver && dbThresholds.silver > dbThresholds.bronze) {
                 return dbThresholds;
             }
-            return { gold: 90, silver: 85, bronze: 80 };
+            return { gold: 85, silver: 75, bronze: 65 };
         }
 
-        /* =====================================================
-           FORM STATE: read, validate, dirty
-        ===================================================== */
         const inputOf = i => $('eval' + i), slideOf = i => $('slide' + i);
 
         function fieldError(v) {
@@ -336,29 +418,35 @@
             if (!Number.isFinite(v) || v < 0 || v > MAX_PER_CRITERION) return `Score must be between 0 and ${MAX_PER_CRITERION}.`;
             return '';
         }
+
         function readForm() {
             const values = {}, errors = {};
             KEYS.forEach((k, idx) => {
-                const raw = inputOf(idx + 1).value.trim();
+                const inp = inputOf(idx + 1);
+                const raw = inp ? inp.value.trim() : '';
                 const v = raw === '' ? null : (Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : undefined);
                 values[k] = v === undefined ? NaN : v;
                 errors[k] = raw === '' ? '' : fieldError(v === undefined ? undefined : v);
             });
-            return { values, errors };
-        }
-        const hasErrors = errors => KEYS.some(k => errors[k]);
-        const isComplete = v => KEYS.every(k => v[k] !== null && Number.isFinite(v[k]));
-        function isDirty() {
-            if (!teamMembers.length) return false;
-            const { values } = readForm(), saved = member().eval;
-            return KEYS.some(k => (Number.isNaN(values[k]) ? 'x' : values[k]) !== saved[k]);
+            const remark = ($('evalRemark')?.value || '').trim();
+            return { values, errors, remark };
         }
 
-        /* =====================================================
-           RENDER
-        ===================================================== */
+        const hasErrors = errors => KEYS.some(k => errors[k]);
+        const isComplete = v => KEYS.every(k => v[k] !== null && Number.isFinite(v[k]));
+        const hasValidRemark = r => r.length >= MIN_REMARK_LEN;
+
+        function isDirty() {
+            if (!teamMembers.length) return false;
+            const { values, remark } = readForm(), saved = member().eval;
+            const scoreChanged = KEYS.some(k => (Number.isNaN(values[k]) ? 'x' : values[k]) !== saved[k]);
+            const remarkChanged = remark !== (member().remark || '').trim();
+            return scoreChanged || remarkChanged;
+        }
+
         function paintSlider(i, v) {
             const s = slideOf(i);
+            if (!s) return;
             const valid = v !== null && Number.isFinite(v) && v >= 0 && v <= MAX_PER_CRITERION;
             s.classList.toggle('unset', !valid);
             s.value = valid ? v : 0;
@@ -367,27 +455,39 @@
 
         function renderScoreBreakdown(values) {
             const m = member();
-            const leader = round1(KEYS.reduce((a, k) => a + (Number.isFinite(values[k]) && values[k] >= 0 && values[k] <= MAX_PER_CRITERION ? values[k] : 0), 0));
-            const overall = round1(m.taskScore + m.attendanceScore + leader);
+            const w = getWeights();
+            const rawLeader = round1(KEYS.reduce((a, k) => a + (Number.isFinite(values[k]) && values[k] >= 0 && values[k] <= MAX_PER_CRITERION ? values[k] : 0), 0));
+            const weightedLeader = round1((rawLeader / 40.0) * w.leader);
+            const overall = round1(m.taskScore + m.attendanceScore + weightedLeader);
 
-            $('totalLeaderScore').textContent = leader.toFixed(1);
-            const ov = $('overallScoreVal'), before = ov.textContent;
-            ov.textContent = overall.toFixed(1) + '%';
-            if (before !== ov.textContent) { ov.classList.remove('bump'); void ov.offsetWidth; ov.classList.add('bump'); }
+            if ($('rawLeaderScore')) $('rawLeaderScore').textContent = rawLeader.toFixed(1);
+            if ($('totalLeaderScore')) $('totalLeaderScore').textContent = weightedLeader.toFixed(1);
+            const ov = $('overallScoreVal');
+            if (ov) {
+                const before = ov.textContent;
+                ov.textContent = overall.toFixed(1) + '%';
+                if (before !== ov.textContent) { ov.classList.remove('bump'); void ov.offsetWidth; ov.classList.add('bump'); }
+            }
 
             const t = getThresholds(), tag = $('badgeIconTag');
-            const tier = overall >= t.gold ? ['gold', 'Gold Qualifier'] : overall >= t.silver ? ['silver', 'Silver Qualifier'] : overall >= t.bronze ? ['bronze', 'Bronze Qualifier'] : ['none', 'Below Target'];
-            const label = `${tier[1]}${isComplete(values) ? '' : ' (projected)'}`;
-            if (tag.dataset.label !== label) {
-                tag.dataset.label = label; tag.className = 'badge-icon-tag ' + tier[0];
-                tag.innerHTML = (tier[0] === 'none' ? '' : icon('medal')) + `<span>${label}</span>`;
+            if (tag) {
+                const tier = overall >= t.gold ? ['gold', 'Gold Qualifier'] : overall >= t.silver ? ['silver', 'Silver Qualifier'] : overall >= t.bronze ? ['bronze', 'Bronze Qualifier'] : ['none', 'Below Target'];
+                const label = `${tier[1]}${isComplete(values) ? '' : ' (projected)'}`;
+                if (tag.dataset.label !== label) {
+                    tag.dataset.label = label; tag.className = 'badge-icon-tag ' + tier[0];
+                    tag.innerHTML = (tier[0] === 'none' ? '' : icon('medal')) + `<span>${label}</span>`;
+                }
             }
 
             const rest = Math.max(0, round1(100 - overall));
-            $('stackBar').style.gridTemplateColumns = [m.taskScore, m.attendanceScore, leader, rest].map(v => v + 'fr').join(' ');
-            $('stackBar').setAttribute('aria-label', `Score composition: task ${m.taskScore}, attendance ${m.attendanceScore}, leader rating ${leader}, remaining ${rest} of 100`);
-            $('stackLegend').innerHTML = [['#e11d48', 'Task', m.taskScore], ['#0284c7', 'Attendance', m.attendanceScore], ['#3B3B3B', 'Leader', leader]]
-                .map(([c, n, v]) => `<span style="--c:${c}">${n} ${v.toFixed(1)}</span>`).join('');
+            if ($('stackBar')) {
+                $('stackBar').style.gridTemplateColumns = [m.taskScore, m.attendanceScore, weightedLeader, rest].map(v => v + 'fr').join(' ');
+                $('stackBar').setAttribute('aria-label', `Score composition: task ${m.taskScore}, attendance ${m.attendanceScore}, leader rating ${weightedLeader}, remaining ${rest} of 100`);
+            }
+            if ($('stackLegend')) {
+                $('stackLegend').innerHTML = [['#e11d48', 'Task', m.taskScore], ['#0284c7', 'Attendance', m.attendanceScore], ['#3B3B3B', 'Leader', weightedLeader]]
+                    .map(([c, n, v]) => `<span style="--c:${c}">${n} ${v.toFixed(1)}</span>`).join('');
+            }
         }
 
         function renderStatusAndButtons() {
@@ -397,42 +497,66 @@
                 : m.status === 'SUBMITTED' ? ['complete', 'FINAL SUBMITTED', 'lock']
                 : m.status === 'DRAFT' ? ['draft', 'DRAFT SAVED', 'edit']
                 : ['pending', 'PENDING EVALUATION', 'clock'];
-            if (pill.dataset.s !== cfg[1]) { pill.dataset.s = cfg[1]; pill.className = 'status-pill-sub ' + cfg[0]; pill.innerHTML = icon(cfg[2]) + cfg[1]; }
+            if (pill && pill.dataset.s !== cfg[1]) { pill.dataset.s = cfg[1]; pill.className = 'status-pill-sub ' + cfg[0]; pill.innerHTML = icon(cfg[2]) + cfg[1]; }
 
-            $('lockNote').hidden = m.status !== 'SUBMITTED';
-            if (m.status === 'SUBMITTED') $('lockNoteText').textContent = `Final evaluation submitted on ${m.submittedAt ? fmtDateTime(m.submittedAt) : '-'}. Fields are locked - use "Revise evaluation" to change it.`;
+            if ($('lockNote')) $('lockNote').hidden = m.status !== 'SUBMITTED';
+            if ($('lockNoteText') && m.status === 'SUBMITTED') $('lockNoteText').textContent = `Final evaluation submitted on ${m.submittedAt ? fmtDateTime(m.submittedAt) : '-'}. Fields are locked - use "Revise evaluation" to change it.`;
             KEYS.forEach((k, idx) => {
-                inputOf(idx + 1).disabled = locked; slideOf(idx + 1).disabled = locked; slideOf(idx + 1).tabIndex = locked ? -1 : 0;
-                inputOf(idx + 1).closest('.input-score-box').classList.toggle('disabled', locked);
+                const inp = inputOf(idx + 1), sld = slideOf(idx + 1);
+                if (inp) {
+                    inp.disabled = locked;
+                    inp.closest('.input-score-box')?.classList.toggle('disabled', locked);
+                }
+                if (sld) {
+                    sld.disabled = locked;
+                    sld.tabIndex = locked ? -1 : 0;
+                }
             });
+            if ($('evalRemark')) $('evalRemark').disabled = locked;
 
-            const { values, errors } = readForm();
-            const dirty = isDirty(), invalid = hasErrors(errors), complete = isComplete(values);
-            const save = $('btnSaveDraft'), submit = $('btnSubmitFinal'), hint = $('submitHint');
+            const { values, errors, remark } = readForm();
+            const dirty = isDirty(), invalid = hasErrors(errors), complete = isComplete(values), remarkOk = hasValidRemark(remark);
+            const save = $('btnSaveDraft'), submit = $('btnSubmitFinal'), hint = $('submitHint'), viewSlip = $('btnViewSlip');
 
-            save.hidden = locked;
-            save.disabled = !dirty || invalid;
+            const counter = $('remarkCounter');
+            if (counter) {
+                counter.textContent = remarkOk ? `${remark.length} chars (Ready)` : `${remark.length} / ${MIN_REMARK_LEN} min chars`;
+                counter.classList.toggle('ok', remarkOk);
+            }
 
-            submit.classList.toggle('revise', m.status === 'SUBMITTED');
-            $('submitLabel').textContent = m.status === 'SUBMITTED' ? 'REVISE EVALUATION' : 'SUBMIT FINAL';
-            $('submitIcon').setAttribute('href', m.status === 'SUBMITTED' ? '#i-edit' : '#i-send');
-            submit.disabled = noStaff ? true : (m.status === 'SUBMITTED' ? false : (!complete || invalid));
+            if (viewSlip) viewSlip.hidden = m.status !== 'SUBMITTED';
+            if (save) {
+                save.hidden = locked;
+                save.disabled = !dirty || invalid;
+            }
 
-            hint.classList.toggle('ready', !locked && complete && !invalid);
-            const scored = KEYS.filter(k => Number.isFinite(values[k])).length;
-            hint.innerHTML = noStaff ? icon('info') + 'No staff found in this department.'
-                : m.status === 'SUBMITTED' ? icon('lock') + 'Locked after final submission'
-                : invalid ? icon('alert-circle') + 'Fix the highlighted scores to continue'
-                : complete ? icon('check') + 'All 4 criteria scored - ready to submit'
-                : icon('info') + `${scored} of 4 criteria scored - score all 4 to submit`;
+            if (submit) {
+                submit.classList.toggle('revise', m.status === 'SUBMITTED');
+                if ($('submitLabel')) $('submitLabel').textContent = m.status === 'SUBMITTED' ? 'REVISE EVALUATION' : 'SUBMIT FINAL';
+                if ($('submitIcon')) $('submitIcon').setAttribute('href', m.status === 'SUBMITTED' ? '#i-edit' : '#i-send');
+                submit.disabled = noStaff ? true : (m.status === 'SUBMITTED' ? false : (!complete || invalid || !remarkOk));
+            }
+
+            if (hint) {
+                hint.classList.toggle('ready', !locked && complete && !invalid && remarkOk);
+                const scored = KEYS.filter(k => Number.isFinite(values[k])).length;
+                hint.innerHTML = noStaff ? icon('info') + 'No staff found in this department.'
+                    : m.status === 'SUBMITTED' ? icon('lock') + 'Locked after final submission'
+                    : invalid ? icon('alert-circle') + 'Fix the highlighted scores to continue'
+                    : !complete ? icon('info') + `${scored} of 4 criteria scored - score all 4 to submit`
+                    : !remarkOk ? icon('alert-circle') + `Enter justification (${MIN_REMARK_LEN - remark.length} more chars required) to submit`
+                    : icon('check') + 'Scores & justification complete - ready to submit';
+            }
         }
 
         function renderRowErrors(errors) {
             KEYS.forEach((k, idx) => {
-                const i = idx + 1, e = $('err' + i), box = inputOf(i).closest('.input-score-box');
+                const i = idx + 1, e = $('err' + i), inp = inputOf(i);
+                if (!e || !inp) return;
+                const box = inp.closest('.input-score-box');
                 e.hidden = !errors[k]; e.innerHTML = errors[k] ? icon('alert-circle') + esc(errors[k]) : '';
-                box.classList.toggle('invalid', !!errors[k]);
-                inputOf(i).setAttribute('aria-invalid', String(!!errors[k]));
+                if (box) box.classList.toggle('invalid', !!errors[k]);
+                inp.setAttribute('aria-invalid', String(!!errors[k]));
             });
         }
 
@@ -444,55 +568,132 @@
             renderStatusAndButtons();
         }
 
+        window.syncCriterionFromSlider = function (idx, val) {
+            const inp = inputOf(idx);
+            if (inp && !inp.disabled) {
+                inp.value = val;
+            }
+            updateCalculations();
+        };
+
+        window.syncCriterionFromInput = function (idx, val) {
+            const sld = slideOf(idx);
+            const num = parseFloat(val);
+            if (sld && Number.isFinite(num) && num >= 0 && num <= MAX_PER_CRITERION) {
+                sld.value = num;
+            }
+            updateCalculations();
+        };
+
         function loadMemberData(id) {
             if (!teamMembers.length) {
                 updateCalculations();
                 return;
             }
+            const w = getWeights();
             selectedMemberId = String(id);
             const m = member();
             selectedMemberId = m.id;
-            $('memberSelect').value = m.id;
-            $('taskScoreVal').textContent = m.taskScore.toFixed(1);
-            $('attendanceScoreVal').textContent = m.attendanceScore.toFixed(1);
-            $('taskMeter').style.setProperty('--p', m.taskScore / 40);
-            $('attMeter').style.setProperty('--p', m.attendanceScore / 20);
-            KEYS.forEach((k, idx) => { inputOf(idx + 1).value = m.eval[k] === null ? '' : m.eval[k]; });
+            if ($('memberSelect')) $('memberSelect').value = m.id;
+            if ($('taskScoreVal')) $('taskScoreVal').textContent = m.taskScore.toFixed(1);
+            if ($('attendanceScoreVal')) $('attendanceScoreVal').textContent = m.attendanceScore.toFixed(1);
+            if ($('taskMeter')) $('taskMeter').style.setProperty('--p', Math.min(1, m.taskScore / Math.max(1, w.tasks)));
+            if ($('attMeter')) $('attMeter').style.setProperty('--p', Math.min(1, m.attendanceScore / Math.max(1, w.attendance)));
+            KEYS.forEach((k, idx) => {
+                const inp = inputOf(idx + 1);
+                if (inp) inp.value = m.eval[k] === null ? '' : m.eval[k];
+            });
+            if ($('evalRemark')) $('evalRemark').value = m.remark || '';
             const i = teamMembers.findIndex(x => x.id === m.id);
-            $('memberPrev').disabled = i <= 0; $('memberNext').disabled = i >= teamMembers.length - 1;
+            if ($('memberPrev')) $('memberPrev').disabled = i <= 0;
+            if ($('memberNext')) $('memberNext').disabled = i >= teamMembers.length - 1;
             updateCalculations();
             updateNextButton();
         }
 
-        function populateMemberDropdown() {
-            if (!teamMembers.length) {
-                $('memberSelect').innerHTML = '<option value="">NO STAFF</option>';
-                return;
-            }
-            $('memberSelect').innerHTML = teamMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name.toUpperCase())}${m.status === 'SUBMITTED' ? ' (submitted)' : ''}</option>`).join('');
-            $('memberSelect').value = selectedMemberId;
+        function showEvaluationSlip(receipt) {
+            const c = receipt.criteria || {};
+            const w = receipt.weights || getWeights();
+            $('evalSlipBody').innerHTML = `
+                <div class="modal-staff-info" style="margin-bottom:12px;">
+                    <strong>${esc(receipt.staffName)} (${esc(receipt.workerId)})</strong>
+                    <span>${esc(receipt.designation)} • Period: ${esc(receipt.period)}</span>
+                </div>
+                <div class="receipt-grid">
+                    <div class="receipt-cell"><span>1. Work Quality</span><strong>${Number(c.q1 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>2. Problem Solving</span><strong>${Number(c.q2 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>3. Teamwork</span><strong>${Number(c.q3 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>4. Initiative &amp; Discipline</span><strong>${Number(c.q4 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>Task Score (/${w.tasks}%)</span><strong>${Number(receipt.tasksScore).toFixed(1)}%</strong></div>
+                    <div class="receipt-cell"><span>Attendance (/${w.attendance}%)</span><strong>${Number(receipt.attendanceScore).toFixed(1)}%</strong></div>
+                    <div class="receipt-cell"><span>Weighted Leader (/${w.leader}%)</span><strong>${Number(receipt.leaderScore).toFixed(1)}% (${Number(receipt.rawLeaderSum).toFixed(1)}/40)</strong></div>
+                    <div class="receipt-cell" style="background:#eff6ff;border-color:#bfdbfe;"><span>Final Total KPI Score</span><strong style="color:#1d4ed8;font-size:1.1rem;">${Number(receipt.totalScore).toFixed(1)}% (${esc(receipt.status)})</strong></div>
+                </div>
+                <div style="font-size:0.78rem;font-weight:700;color:#475569;text-transform:uppercase;">Leader Justification / Remarks:</div>
+                <div class="receipt-remark-box">${esc(receipt.remark || 'No justification provided.')}</div>
+                <div style="margin-top:12px;font-size:0.78rem;color:#64748b;display:flex;justify-content:space-between;">
+                    <span>Evaluated by: <strong>${esc(receipt.evaluatedBy)}</strong></span>
+                    <span>Submitted: ${esc(receipt.submittedAt)}</span>
+                </div>
+            `;
+            $('evalSlipDialog').showModal();
         }
 
-        /* =====================================================
-           TEAM PROGRESS + NOTIFICATIONS
-        ===================================================== */
+        function buildReceiptFromMember(m) {
+            const w = getWeights();
+            const rawSum = round1(KEYS.reduce((a, k) => a + (Number(m.eval[k]) || 0), 0));
+            const weightedLeader = round1((rawSum / 40.0) * w.leader);
+            const total = round1(m.taskScore + m.attendanceScore + weightedLeader);
+            const t = getThresholds();
+            const status = total >= t.gold ? 'EXCELLENCE' : (total >= t.silver ? 'GOOD' : 'ATTENTION');
+            const monthName = new Date(seedPayload.evalYear || new Date().getFullYear(), (seedPayload.evalMonth || (new Date().getMonth() + 1)) - 1, 1)
+                .toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+            return {
+                workerId: m.id,
+                staffName: m.name,
+                designation: m.designation,
+                period: monthName,
+                criteria: m.eval,
+                rawLeaderSum: rawSum,
+                tasksScore: m.taskScore,
+                attendanceScore: m.attendanceScore,
+                leaderScore: weightedLeader,
+                totalScore: total,
+                weights: w,
+                status,
+                remark: m.remark,
+                evaluatedBy: seedPayload.leader?.name || 'Team Leader',
+                submittedAt: m.submittedAt ? fmtDateTime(m.submittedAt) : '-'
+            };
+        }
+
+        function populateMemberDropdown() {
+            const sel = $('memberSelect');
+            if (!sel) return;
+            if (!teamMembers.length) {
+                sel.innerHTML = '<option value="">NO STAFF</option>';
+                return;
+            }
+            sel.innerHTML = teamMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name.toUpperCase())}${m.status === 'SUBMITTED' ? ' (submitted)' : ''}</option>`).join('');
+            sel.value = selectedMemberId;
+        }
+
         function updateNextButton() {
             const n = teamMembers.length;
             const next = nextToEvaluate();
-            $('btnNext').disabled = !next;
-            $('btnNextLabel').textContent = next ? `NEXT: ${next.name.toUpperCase()}` : (n ? 'ALL SUBMITTED' : 'NO STAFF');
+            if ($('btnNext')) $('btnNext').disabled = !next;
+            if ($('btnNextLabel')) $('btnNextLabel').textContent = next ? `NEXT: ${next.name.toUpperCase()}` : (n ? 'ALL SUBMITTED' : 'NO STAFF');
         }
 
         function renderTeamProgress() {
             const n = teamMembers.length, c = s => teamMembers.filter(m => m.status === s).length;
             const sub = c('SUBMITTED'), pct = n ? sub / n : 0;
-            $('tpCount').textContent = `${sub} of ${n} submitted`;
-            $('tpSubmitted').textContent = sub; $('tpDraft').textContent = c('DRAFT'); $('tpPending').textContent = c('PENDING');
-            $('tpBar').style.setProperty('--p', pct);
-            $('tpTrack').setAttribute('aria-valuenow', Math.round(pct * 100));
-            const next = nextToEvaluate();
-            $('btnNext').disabled = !next;
-            $('btnNextLabel').textContent = next ? `NEXT: ${next.name.toUpperCase()}` : (n ? 'ALL SUBMITTED' : 'NO STAFF');
+            if ($('tpCount')) $('tpCount').textContent = `${sub} of ${n} submitted`;
+            if ($('tpSubmitted')) $('tpSubmitted').textContent = sub;
+            if ($('tpDraft')) $('tpDraft').textContent = c('DRAFT');
+            if ($('tpPending')) $('tpPending').textContent = c('PENDING');
+            if ($('tpBar')) $('tpBar').style.setProperty('--p', pct);
+            if ($('tpTrack')) $('tpTrack').setAttribute('aria-valuenow', Math.round(pct * 100));
             populateMemberDropdown();
             updateNextButton();
         }
@@ -521,16 +722,13 @@
 
         function refreshAll() { renderTeamProgress(); renderNotifications(); }
 
-        /* =====================================================
-           MEMBER SWITCHING (guards unsaved edits)
-        ===================================================== */
         async function switchMember(id) {
             id = String(id);
             if (id === selectedMemberId) return true;
             if (isDirty()) {
                 const ok = await confirmDialog({
                     title: 'Discard unsaved changes?',
-                    desc: `You have unsaved scores for ${member().name.toUpperCase()}. Switching now will discard them.`,
+                    desc: `You have unsaved scores or remarks for ${member().name.toUpperCase()}. Switching now will discard them.`,
                     ok: 'Discard & switch', cancel: 'Keep editing', iconName: 'alert', warn: true
                 });
                 if (!ok) { $('memberSelect').value = selectedMemberId; return false; }
@@ -539,12 +737,9 @@
             return true;
         }
 
-        /* =====================================================
-           SAVE DRAFT / SUBMIT FINAL / REVISE (LIVE MYSQL POST)
-        ===================================================== */
-        function setBusy(btn, on) { btn.classList.toggle('loading', on); btn.disabled = on || btn.disabled; btn.setAttribute('aria-busy', String(on)); }
+        function setBusy(btn, on) { if (!btn) return; btn.classList.toggle('loading', on); btn.disabled = on || btn.disabled; btn.setAttribute('aria-busy', String(on)); }
 
-        async function postEvaluationToMySQL(workerId, evalValues, action) {
+        async function postEvaluationToMySQL(workerId, evalValues, remarkText, action) {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const res = await fetch(ROUTES.save, {
                 method: 'POST',
@@ -558,6 +753,7 @@
                 body: JSON.stringify({
                     worker_id: workerId,
                     eval: evalValues,
+                    remark: remarkText,
                     action: action
                 })
             });
@@ -570,6 +766,7 @@
                 if (data.payload.thresholds) dbThresholds = data.payload.thresholds;
                 teamMembers = normalizeMembers(data.payload.members);
             }
+            return data;
         }
 
         async function saveEvaluation(isFinal) {
@@ -577,15 +774,25 @@
             if (!m.id) return;
             if (m.status === 'SUBMITTED') return reviseEvaluation();
 
-            const { values, errors } = readForm();
+            const { values, errors, remark } = readForm();
+            const w = getWeights();
             if (hasErrors(errors)) { renderRowErrors(errors); return; }
             if (isFinal && !isComplete(values)) { toast('Please score all 4 criteria before submitting.', 'error'); return; }
+            if (isFinal && !hasValidRemark(remark)) {
+                $('evalRemark').classList.add('invalid');
+                $('errRemark').hidden = false;
+                $('errRemark').innerHTML = icon('alert-circle') + `Please specify a justification of at least ${MIN_REMARK_LEN} characters.`;
+                $('evalRemark').focus();
+                return;
+            }
 
             if (isFinal) {
-                const total = round1(m.taskScore + m.attendanceScore + KEYS.reduce((a, k) => a + values[k], 0));
+                const rawLeader = KEYS.reduce((a, k) => a + values[k], 0);
+                const weightedLeader = round1((rawLeader / 40.0) * w.leader);
+                const total = round1(m.taskScore + m.attendanceScore + weightedLeader);
                 const ok = await confirmDialog({
                     title: 'Submit final evaluation?',
-                    desc: `${m.name.toUpperCase()} will be recorded with an overall score of ${total.toFixed(1)}%. You can still revise it afterwards, but it will return to draft until you submit again.`,
+                    desc: `${m.name.toUpperCase()} will be recorded with an overall score of ${total.toFixed(1)}% along with your justification remarks.`,
                     ok: 'Submit final'
                 });
                 if (!ok) return;
@@ -594,19 +801,23 @@
             const btn = isFinal ? $('btnSubmitFinal') : $('btnSaveDraft');
             setBusy(btn, true);
             try {
-                await postEvaluationToMySQL(m.id, values, isFinal ? 'submit' : 'draft');
-
+                const data = await postEvaluationToMySQL(m.id, values, remark, isFinal ? 'submit' : 'draft');
                 const next = nextToEvaluate();
+
+                if (isFinal && data.receipt) {
+                    showEvaluationSlip(data.receipt);
+                }
+
                 toast(
-                    isFinal ? `Final evaluation for ${m.name.toUpperCase()} submitted to MySQL.` : `Draft for ${m.name.toUpperCase()} saved to MySQL.`,
+                    isFinal ? `Final evaluation & justification for ${m.name.toUpperCase()} submitted.` : `Draft for ${m.name.toUpperCase()} saved.`,
                     isFinal ? 'success' : 'info',
-                    { duration: 5000, action: isFinal && next ? { label: `Next: ${next.name}`, onClick: () => switchMember(next.id) } : null }
+                    { duration: 5000, action: isFinal && next ? { label: `Next: ${next.name}`, onClick: () => { $('evalSlipDialog').close(); switchMember(next.id); } } : null }
                 );
             } catch (err) {
                 console.error(err);
                 toast(err.message || 'Could not save the evaluation. Please try again.', 'error');
             } finally {
-                btn.classList.remove('loading'); btn.removeAttribute('aria-busy');
+                if (btn) { btn.classList.remove('loading'); btn.removeAttribute('aria-busy'); }
                 refreshAll(); loadMemberData(m.id);
             }
         }
@@ -623,21 +834,18 @@
             const btn = $('btnSubmitFinal');
             setBusy(btn, true);
             try {
-                await postEvaluationToMySQL(m.id, m.eval, 'revise');
+                await postEvaluationToMySQL(m.id, m.eval, m.remark, 'revise');
                 toast('Evaluation unlocked for editing.', 'info');
             } catch (err) {
                 console.error(err);
                 toast(err.message || 'Could not unlock evaluation. Please try again.', 'error');
             } finally {
-                btn.classList.remove('loading'); btn.removeAttribute('aria-busy');
+                if (btn) { btn.classList.remove('loading'); btn.removeAttribute('aria-busy'); }
                 refreshAll(); loadMemberData(m.id);
-                inputOf(1).focus();
+                inputOf(1)?.focus();
             }
         }
 
-        /* =====================================================
-           SYNC STATUS (LIVE LARAVEL MYSQL FETCH)
-        ===================================================== */
         let lastSync = null, syncState = 'idle', firstLoad = true;
 
         function relTime(ts) {
@@ -654,7 +862,7 @@
             text.textContent = syncState === 'loading' ? 'Syncing...'
                 : syncState === 'error' ? (lastSync ? `Sync failed (last synced ${relTime(lastSync)})` : 'Sync failed')
                 : `Synced ${lastSync ? relTime(lastSync) : 'just now'}`;
-            $('syncBtn').setAttribute('aria-label', syncState === 'error' ? 'Retry sync' : 'Refresh data');
+            $('syncBtn')?.setAttribute('aria-label', syncState === 'error' ? 'Retry sync' : 'Refresh data');
         }
 
         async function fetchTeamDataFromBackend() {
@@ -689,36 +897,41 @@
             }
         }
 
-        /* =====================================================
-           INIT
-        ===================================================== */
         document.addEventListener('DOMContentLoaded', () => {
             syncLeaderHeader();
             populateMemberDropdown();
             refreshAll();
             loadMemberData(selectedMemberId);
 
-            $('memberSelect').addEventListener('change', e => switchMember(e.target.value));
-            $('memberPrev').addEventListener('click', () => { const i = teamMembers.findIndex(m => m.id === selectedMemberId); if (i > 0) switchMember(teamMembers[i - 1].id); });
-            $('memberNext').addEventListener('click', () => { const i = teamMembers.findIndex(m => m.id === selectedMemberId); if (i < teamMembers.length - 1) switchMember(teamMembers[i + 1].id); });
-            $('btnNext').addEventListener('click', () => { const n = nextToEvaluate(); if (n) switchMember(n.id); });
-            $('notificationList').addEventListener('click', e => { const it = e.target.closest('[data-member]'); if (it) { $('notificationDropdown').classList.remove('active'); switchMember(it.dataset.member); } });
-            $('notificationList').addEventListener('keydown', e => { if (e.key === 'Enter') { const it = e.target.closest('[data-member]'); if (it) it.click(); } });
+            $('memberSelect')?.addEventListener('change', e => switchMember(e.target.value));
+            $('memberPrev')?.addEventListener('click', () => { const i = teamMembers.findIndex(m => m.id === selectedMemberId); if (i > 0) switchMember(teamMembers[i - 1].id); });
+            $('memberNext')?.addEventListener('click', () => { const i = teamMembers.findIndex(m => m.id === selectedMemberId); if (i < teamMembers.length - 1) switchMember(teamMembers[i + 1].id); });
+            $('btnNext')?.addEventListener('click', () => { const n = nextToEvaluate(); if (n) switchMember(n.id); });
+            $('notificationList')?.addEventListener('click', e => { const it = e.target.closest('[data-member]'); if (it) { $('notificationDropdown')?.classList.remove('active'); switchMember(it.dataset.member); } });
+            $('notificationList')?.addEventListener('keydown', e => { if (e.key === 'Enter') { const it = e.target.closest('[data-member]'); if (it) it.click(); } });
 
             KEYS.forEach((k, idx) => {
                 const i = idx + 1;
-                inputOf(i).addEventListener('input', updateCalculations);
-                inputOf(i).addEventListener('blur', () => {
+                inputOf(i)?.addEventListener('blur', () => {
                     const v = parseFloat(inputOf(i).value);
                     if (Number.isFinite(v) && v >= 0 && v <= MAX_PER_CRITERION) { inputOf(i).value = Math.round(v * 2) / 2; updateCalculations(); }
                 });
-                slideOf(i).addEventListener('input', () => { inputOf(i).value = slideOf(i).value; updateCalculations(); });
             });
 
-            $('btnSaveDraft').addEventListener('click', () => saveEvaluation(false));
-            $('btnSubmitFinal').addEventListener('click', () => saveEvaluation(true));
+            $('evalRemark')?.addEventListener('input', () => {
+                $('evalRemark').classList.remove('invalid');
+                $('errRemark').hidden = true;
+                updateCalculations();
+            });
 
-            $('syncBtn').addEventListener('click', fetchTeamDataFromBackend);
+            $('btnSaveDraft')?.addEventListener('click', () => saveEvaluation(false));
+            $('btnSubmitFinal')?.addEventListener('click', () => saveEvaluation(true));
+            $('btnViewSlip')?.addEventListener('click', () => showEvaluationSlip(buildReceiptFromMember(member())));
+            $('slipCloseX')?.addEventListener('click', () => $('evalSlipDialog')?.close());
+            $('slipCloseBtn')?.addEventListener('click', () => $('evalSlipDialog')?.close());
+            $('btnPrintSlip')?.addEventListener('click', () => window.print());
+
+            $('syncBtn')?.addEventListener('click', fetchTeamDataFromBackend);
             setInterval(renderSync, 30000);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden && lastSync && Date.now() - lastSync > 5 * 60 * 1000) fetchTeamDataFromBackend();

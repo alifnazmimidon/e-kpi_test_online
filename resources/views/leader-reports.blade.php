@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Department Reports & Performance Slips - E-KPI System')
-@section('show_sync', true)
+@php($sync = true)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/leader/reports.css') }}">
@@ -242,8 +242,8 @@
             const d = document.createElement('div');
             d.textContent = String(s);
             return d.innerHTML
-                .replace(/"/g, '\u0026quot;')
-                .replace(/'/g, '\u0026#039;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
 
         function animateNumber(el, to, fmt) {
@@ -260,22 +260,32 @@
             requestAnimationFrame(step);
         }
 
+        function getToastRegion() {
+            let region = $('toastRegion');
+            if (!region) {
+                region = document.createElement('div');
+                region.id = 'toastRegion';
+                region.className = 'toast-region';
+                region.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;';
+                document.body.appendChild(region);
+            }
+            return region;
+        }
+
         function toast(text, type = 'info', duration = 3500) {
-            const region = $('toastRegion');
-            if (!region) return;
             const el = document.createElement('div');
             el.className = 'toast ' + type;
             el.innerHTML = `${icon(type === 'success' ? 'check' : type === 'error' ? 'alert-circle' : 'info')}<span>${esc(text)}</span>
                 <button type="button" class="toast-close" aria-label="Dismiss notification">${icon('x')}</button>`;
             const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), prefersReduced ? 0 : 220); };
             el.querySelector('.toast-close').addEventListener('click', close);
-            region.appendChild(el);
+            getToastRegion().appendChild(el);
             setTimeout(close, duration);
         }
 
         function confirmDialog({ title, desc, ok = 'Confirm' }) {
             const dlg = $('confirmDialog');
-            if (typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
+            if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
             $('confirmTitle').textContent = title;
             $('confirmDesc').textContent = desc;
             $('confirmOk').textContent = ok;
@@ -304,6 +314,15 @@
         const DEPT        = SEED_PAYLOAD.deptName || 'WEBTECH';
         const LEADER_NAME = SEED_PAYLOAD.leaderName || 'Team Leader';
         let DB_THRESHOLDS = SEED_PAYLOAD.thresholds || { gold: 90, silver: 85, bronze: 80 };
+        let WEIGHTS       = SEED_PAYLOAD.weights || { tasks: 40, attendance: 20, leader: 40 };
+
+        function getWeights() {
+            return {
+                tasks: Number(WEIGHTS.tasks ?? 40),
+                attendance: Number(WEIGHTS.attendance ?? 20),
+                leader: Number(WEIGHTS.leader ?? 40)
+            };
+        }
 
         function resolveInitialMonth() {
             if (SEED_PAYLOAD.defaultMonth && MONTHS[SEED_PAYLOAD.defaultMonth]) {
@@ -340,7 +359,7 @@
                 const att = Number(s.att || 0);
                 const leader = pending ? null : Number(s.leader);
                 const total = pending ? null : round1(task + att + leader);
-                return { ...s, id: String(s.id), task, att, leader, pending, total, tier: tierOf(total) };
+                return { ...s, id: String(s.id), task, att, leader, pending, total, tier: tierOf(total), remark: s.remark || '' };
             });
             const done = rows.filter(r => !r.pending);
             const avg = done.length ? round1(done.reduce((a, r) => a + r.total, 0) / done.length) : null;
@@ -423,14 +442,21 @@
            SLIP (modal + print share one template)
         ===================================================== */
         function slipHTML(S, r) {
+            const w = getWeights();
             const ref = `SLP-${S.m.title.slice(0, 3)}${S.m.title.slice(-2)}-${String(r.empId).slice(-4)}`;
-            const row = (label, w, v, max) => `<tr><td>${label}${v === null ? '' : `<span class="slip-bar"><i style="--p:${Math.min(v / max, 1)}"></i></span>`}</td><td class="text-center">${w}</td><td class="text-right">${v === null ? 'PENDING' : `${v.toFixed(1)} / ${max.toFixed(1)}`}</td></tr>`;
+            const row = (label, wPct, v, max) => `<tr><td>${label}${v === null ? '' : `<span class="slip-bar"><i style="--p:${Math.min(v / Math.max(1, max), 1)}"></i></span>`}</td><td class="text-center">${wPct.toFixed(1)}%</td><td class="text-right">${v === null ? 'PENDING' : `${v.toFixed(1)} / ${max.toFixed(1)}`}</td></tr>`;
+            const remarkBlock = r.remark
+                ? `<div style="margin-top:12px;padding:10px 12px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:6px;font-size:0.85rem;color:#1e293b;">
+                     <strong style="display:block;font-size:0.74rem;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Leader Evaluation Justification / Remarks:</strong>
+                     <span>${esc(r.remark)}</span>
+                   </div>`
+                : '';
             return `<div class="slip">
                 <div class="slip-company-header">
                     <div class="slip-brand"><h2>INFINITE LOOP MEDIA</h2><span>E-KPI PERFORMANCE SLIP - ${esc(S.m.title)}</span></div>
                     <div class="slip-badge-tag ${r.tier.cls}">${r.tier.cls === 'pending' ? icon('clock') : r.tier.cls === 'none' ? '' : icon('medal')}${r.tier.label}</div>
                 </div>
-                ${r.pending ? `<div class="slip-provisional">${icon('alert-circle')}Provisional slip - the leader rating (40%) has not been submitted yet.</div>` : ''}
+                ${r.pending ? `<div class="slip-provisional">${icon('alert-circle')}Provisional slip - the leader rating (${w.leader}%) has not been submitted yet.</div>` : ''}
                 <div class="slip-staff-meta">
                     <div class="meta-col"><span>Staff Name: <strong>${esc(r.name)}</strong></span><span>Staff ID: <strong>${esc(r.empId)}</strong></span></div>
                     <div class="meta-col text-right"><span>Department: <strong>${esc(DEPT)}</strong></span><span>Issued Date: <strong>${S.submitted ? fmtDate(S.submitted) : 'Not issued'}</strong></span></div>
@@ -438,12 +464,13 @@
                 <table class="slip-breakdown-table">
                     <thead><tr><th>EVALUATION COMPONENT</th><th class="text-center">WEIGHTAGE</th><th class="text-right">SCORE ACHIEVED</th></tr></thead>
                     <tbody>
-                        ${row('Automated Task Output Score', '40.0%', r.task, 40)}
-                        ${row('Attendance & Punctuality Score', '20.0%', r.att, 20)}
-                        ${row('Leader Quality & Initiative Rating', '40.0%', r.leader, 40)}
+                        ${row('Automated Task Output Score', w.tasks, r.task, w.tasks)}
+                        ${row('Attendance & Punctuality Score', w.attendance, r.att, w.attendance)}
+                        ${row('Leader Quality & Initiative Rating', w.leader, r.leader, w.leader)}
                         <tr class="total-row"><td>OVERALL TOTAL SCORE</td><td class="text-center">100.0%</td><td class="text-right">${r.pending ? '--' : r.total.toFixed(1) + '%'}</td></tr>
                     </tbody>
                 </table>
+                ${remarkBlock}
                 <div class="slip-footer-notes"><p>Ref: ${esc(ref)}. This slip is computer generated and officially recognized by Infinite Loop Media HR Department.</p></div>
             </div>`;
         }
@@ -510,8 +537,8 @@
         }
 
         function printDeptReport() {
-            const S = stats(monthKey), n = S.rows.length;
-            const rows = S.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.task.toFixed(1)} / 40</td><td>${r.att.toFixed(1)} / 20</td><td>${r.pending ? 'PENDING' : r.leader.toFixed(1) + ' / 40'}</td><td>${r.pending ? '--' : r.total.toFixed(1) + '%'}</td><td>${r.tier.label}</td></tr>`).join('');
+            const S = stats(monthKey), n = S.rows.length, w = getWeights();
+            const rows = S.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.task.toFixed(1)} / ${w.tasks}</td><td>${r.att.toFixed(1)} / ${w.attendance}</td><td>${r.pending ? 'PENDING' : r.leader.toFixed(1) + ' / ' + w.leader}</td><td>${r.pending ? '--' : r.total.toFixed(1) + '%'}</td><td>${r.tier.label}</td></tr>`).join('');
             printDocument(`<div class="print-page print-report">
                 <h1>Department KPI Performance Report - ${esc(DEPT)}</h1>
                 <div class="sub">${esc(S.m.title)} ${S.complete ? '' : '(PARTIAL - evaluations still in progress)'} · Generated ${fmtStamp(new Date())}</div>
@@ -528,9 +555,9 @@
            EXPORT, AUDIT LOG, SUBMIT TO HR (LIVE DB)
         ===================================================== */
         function exportMonthCSV() {
-            const S = stats(monthKey);
-            const lines = [csvLine(['Staff ID', 'Name', 'Task (/40)', 'Attendance (/20)', 'Leader Rating (/40)', 'Total (%)', 'Tier', 'Status'])]
-                .concat(S.rows.map(r => csvLine([r.empId, r.name, r.task.toFixed(1), r.att.toFixed(1), r.pending ? '' : r.leader.toFixed(1), r.pending ? '' : r.total.toFixed(1), r.tier.label, r.pending ? 'PENDING' : 'COMPLETE'])));
+            const S = stats(monthKey), w = getWeights();
+            const lines = [csvLine(['Staff ID', 'Name', `Task (/${w.tasks})`, `Attendance (/${w.attendance})`, `Leader Rating (/${w.leader})`, 'Total (%)', 'Tier', 'Status', 'Leader Remarks'])]
+                .concat(S.rows.map(r => csvLine([r.empId, r.name, r.task.toFixed(1), r.att.toFixed(1), r.pending ? '' : r.leader.toFixed(1), r.pending ? '' : r.total.toFixed(1), r.tier.label, r.pending ? 'PENDING' : 'COMPLETE', r.remark || ''])));
             downloadFile(`${DEPT}_KPI_${fileSafe(S.m.title)}.csv`, lines.join('\r\n'));
             toast(`${S.m.title} dataset downloaded (opens in Excel).`, 'success');
         }
@@ -612,7 +639,7 @@
         function openAnalytics() {
             if (!monthKey || !MONTHS[monthKey] || !MONTH_KEYS.length) return;
 
-            const S = stats(monthKey), n = MONTH_KEYS.length;
+            const S = stats(monthKey), n = MONTH_KEYS.length, w = getWeights();
             $('anMonthLabel').textContent = S.m.title;
 
             const pts = MONTH_KEYS.map((k, i) => {
@@ -632,7 +659,7 @@
                 <div class="stack-track" role="img" aria-label="${esc(r.name)}: task ${r.task}, attendance ${r.att}, leader ${r.pending ? 'pending' : r.leader}">
                     <i class="s-task" style="width:${r.task}%"></i><i class="s-att" style="width:${r.att}%"></i>${r.pending ? '' : `<i class="s-leader" style="width:${r.leader}%"></i>`}</div>
                 <span class="tt">${r.pending ? '--' : r.total.toFixed(1)}</span></div>`).join('');
-            $('stackLegend').innerHTML = [['#e11d48', 'Task (40)'], ['#0284c7', 'Attendance (20)'], ['#3B3B3B', 'Leader rating (40)']].map(([c, t]) => `<span style="--c:${c}">${t}</span>`).join('');
+            $('stackLegend').innerHTML = [['#e11d48', `Task (${w.tasks})`], ['#0284c7', `Attendance (${w.attendance})`], ['#3B3B3B', `Leader rating (${w.leader})`]].map(([c, t]) => `<span style="--c:${c}">${t}</span>`).join('');
             $('analyticsModal').showModal();
         }
 
@@ -686,6 +713,9 @@
                 }
                 if (payload.thresholds) {
                     DB_THRESHOLDS = payload.thresholds;
+                }
+                if (payload.weights) {
+                    WEIGHTS = payload.weights;
                 }
                 if (!MONTHS[monthKey]) {
                     monthKey = resolveInitialMonth();

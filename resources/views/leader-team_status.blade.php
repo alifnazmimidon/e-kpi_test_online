@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Team Status - E-KPI System')
-@section('show_sync', true)
+@php($sync = true)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/leader/team-status.css') }}">
@@ -104,9 +104,9 @@
                         <tr>
                             <th scope="col" style="width: 60px;">NO</th>
                             <th scope="col" style="width: 190px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="name">STAFF NAME<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-                            <th scope="col" style="width: 130px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="tasks">TASKS (/40)<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-                            <th scope="col" style="width: 150px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="attendance">ATTENDANCE (/20)<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-                            <th scope="col" style="width: 160px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="rating">LEADER (/40)<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+                            <th scope="col" style="width: 130px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="tasks">TASKS (/{{ $seedData['weights']['tasks'] ?? 40 }})<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+                            <th scope="col" style="width: 150px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="attendance">ATTENDANCE (/{{ $seedData['weights']['attendance'] ?? 20 }})<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+                            <th scope="col" style="width: 160px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="rating">LEADER (/{{ $seedData['weights']['leader'] ?? 40 }})<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
                             <th scope="col" style="width: 140px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="total">TOTAL SCORE<svg class="icon sort-icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
                             <th scope="col" style="width: 130px;">STATUS</th>
                             <th scope="col" style="width: 120px;">ACTION</th>
@@ -140,17 +140,17 @@
 
                 <div class="dialog-metrics-grid">
                     <div class="metric-box">
-                        <span class="m-label">Tasks (40%)</span>
+                        <span class="m-label" id="dlgTaskLabel">Tasks ({{ $seedData['weights']['tasks'] ?? 40 }}%)</span>
                         <span class="m-val" id="dlgTaskVal">-</span>
                         <div class="meter"><i id="dlgTaskBar"></i></div>
                     </div>
                     <div class="metric-box">
-                        <span class="m-label">Attendance (20%)</span>
+                        <span class="m-label" id="dlgAttLabel">Attendance ({{ $seedData['weights']['attendance'] ?? 20 }}%)</span>
                         <span class="m-val" id="dlgAttVal">-</span>
                         <div class="meter"><i id="dlgAttBar"></i></div>
                     </div>
                     <div class="metric-box">
-                        <span class="m-label">Leader Rating (40%)</span>
+                        <span class="m-label" id="dlgLeaderLabel">Leader Rating ({{ $seedData['weights']['leader'] ?? 40 }}%)</span>
                         <span class="m-val" id="dlgLeaderVal">-</span>
                         <div class="meter"><i id="dlgLeaderBar"></i></div>
                     </div>
@@ -206,8 +206,8 @@
             const d = document.createElement('div');
             d.textContent = String(s);
             return d.innerHTML
-                .replace(/"/g, '\u0026quot;')
-                .replace(/'/g, '\u0026#039;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
 
         function animateNumber(el, to, fmt) {
@@ -224,20 +224,34 @@
             requestAnimationFrame(step);
         }
 
+        function getToastRegion() {
+            let region = byId('toastRegion');
+            if (!region) {
+                region = document.createElement('div');
+                region.id = 'toastRegion';
+                region.className = 'toast-region';
+                region.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;';
+                document.body.appendChild(region);
+            }
+            return region;
+        }
+
         function toast(text, type = 'info', duration = 3200) {
-            const region = byId('toastRegion');
-            if (!region) return;
             const el = document.createElement('div');
             el.className = 'toast ' + type;
             el.innerHTML = `${icon(type === 'success' ? 'check' : type === 'error' ? 'alert-circle' : 'info')}<span>${esc(text)}</span>
                 <button type="button" class="toast-close" aria-label="Dismiss notification">${icon('x')}</button>`;
             const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), prefersReduced ? 0 : 220); };
             el.querySelector('.toast-close').addEventListener('click', close);
-            region.appendChild(el);
+            getToastRegion().appendChild(el);
             setTimeout(close, duration);
         }
 
-        const MAX = { task: 40, att: 20, leader: 40 };
+        let MAX = {
+            task: Number(SEED_PAYLOAD.weights?.tasks ?? 40),
+            att: Number(SEED_PAYLOAD.weights?.attendance ?? 20),
+            leader: Number(SEED_PAYLOAD.weights?.leader ?? 40)
+        };
         let breakdownData = Array.isArray(SEED_PAYLOAD.members) ? SEED_PAYLOAD.members : [];
         const DEPT = SEED_PAYLOAD.deptLabel || 'WebTech';
         let dbThresholds = SEED_PAYLOAD.thresholds || { gold: 85, silver: 70, bronze: 50 };
@@ -255,6 +269,7 @@
                     task: Number(d.task || 0),
                     att: Number(d.att || 0),
                     leader: pending ? null : Number(d.leader),
+                    remark: d.remark || '',
                     pending,
                     status: pending ? 'PENDING' : 'COMPLETE',
                     total: pending ? null : round1(Number(d.task || 0) + Number(d.att || 0) + Number(d.leader))
@@ -287,8 +302,8 @@
 
             if (done.length) {
                 const l = done.reduce((a, r) => a + r.leader, 0) / done.length;
-                animateNumber(byId('statLeaderAvg'), round1(l), v => `${v.toFixed(1)} / 40`);
-                byId('statLeaderAvgSub').textContent = `${Math.round(l / MAX.leader * 100)}% of maximum`;
+                animateNumber(byId('statLeaderAvg'), round1(l), v => `${v.toFixed(1)} / ${MAX.leader}`);
+                byId('statLeaderAvgSub').textContent = `${Math.round(l / Math.max(1, MAX.leader) * 100)}% of maximum`;
             } else {
                 byId('statLeaderAvg').textContent = '--';
                 byId('statLeaderAvgSub').textContent = '';
@@ -319,7 +334,7 @@
             return i < 0 ? esc(name) : `${esc(name.slice(0, i))}<mark>${esc(name.slice(i, i + q.length))}</mark>${esc(name.slice(i + q.length))}`;
         }
 
-        const scoreCell = (v, max, i) => `<div class="score-cell"><span>${v.toFixed(1)} <small>/ ${max}</small></span><div class="meter"><i style="--p:${Math.min(v / max, 1)};--i:${i}"></i></div></div>`;
+        const scoreCell = (v, max, i) => `<div class="score-cell"><span>${v.toFixed(1)} <small>/ ${max}</small></span><div class="meter"><i style="--p:${Math.min(v / Math.max(1, max), 1)};--i:${i}"></i></div></div>`;
 
         function renderTable() {
             const { rows, top } = derived(), tbody = byId('breakdownTbody'), list = visibleRows();
@@ -378,9 +393,13 @@
 
             byId('dlgStaffName').textContent = r.name;
             byId('dlgStaffDept').textContent = `${DEPT} Department`;
+            byId('dlgTaskLabel').textContent = `Tasks (${MAX.task}%)`;
+            byId('dlgAttLabel').textContent = `Attendance (${MAX.att}%)`;
+            byId('dlgLeaderLabel').textContent = `Leader Rating (${MAX.leader}%)`;
+
             const setMetric = (valId, barId, v, max) => {
                 byId(valId).textContent = v === null ? '(PENDING)' : `${v.toFixed(1)} / ${max}`;
-                byId(barId).style.setProperty('--p', v === null ? 0 : Math.min(v / max, 1));
+                byId(barId).style.setProperty('--p', v === null ? 0 : Math.min(v / Math.max(1, max), 1));
             };
             setMetric('dlgTaskVal', 'dlgTaskBar', r.task, MAX.task);
             setMetric('dlgAttVal', 'dlgAttBar', r.att, MAX.att);
@@ -400,7 +419,10 @@
                 ins.push(d === 0 ? `<span>${icon('activity')}On par with the team average</span>`
                     : `<span class="${d > 0 ? 'up' : 'down'}">${icon(d > 0 ? 'arrow-up' : 'arrow-down')}${Math.abs(d).toFixed(1)} pts ${d > 0 ? 'above' : 'below'} team average (${avg.toFixed(1)}%)</span>`);
             } else if (r.pending) {
-                ins.push(`<span class="down">${icon('alert-circle')}The leader rating (40%) is still missing</span>`);
+                ins.push(`<span class="down">${icon('alert-circle')}The leader rating (${MAX.leader}%) is still missing</span>`);
+            }
+            if (r.remark) {
+                ins.push(`<span style="display:block;width:100%;margin-top:6px;padding:8px 10px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:6px;color:#1e293b;"><strong>Leader Remarks:</strong> ${esc(r.remark)}</span>`);
             }
             byId('dlgInsights').innerHTML = ins.join('');
 
@@ -426,8 +448,8 @@
             const list = visibleRows();
             if (!list.length) return;
             const q = v => `"${String(v).split('"').join('""')}"`;
-            const headers = ['NO', 'STAFF NAME', 'TASKS (/40)', 'ATTENDANCE (/20)', 'LEADER RATING (/40)', 'TOTAL SCORE (%)', 'STATUS'];
-            const lines = list.map((r, i) => [i + 1, r.name, r.task.toFixed(1), r.att.toFixed(1), r.pending ? 'PENDING' : r.leader.toFixed(1), r.pending ? '' : r.total.toFixed(1), r.status].map(q).join(','));
+            const headers = ['NO', 'STAFF NAME', `TASKS (/${MAX.task})`, `ATTENDANCE (/${MAX.att})`, `LEADER RATING (/${MAX.leader})`, 'TOTAL SCORE (%)', 'STATUS', 'REMARKS'];
+            const lines = list.map((r, i) => [i + 1, r.name, r.task.toFixed(1), r.att.toFixed(1), r.pending ? 'PENDING' : r.leader.toFixed(1), r.pending ? '' : r.total.toFixed(1), r.status, r.remark || ''].map(q).join(','));
             const blob = new Blob(['\ufeff' + [headers.map(q).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(blob), a = document.createElement('a');
             a.href = url;
@@ -476,6 +498,13 @@
 
                 breakdownData = Array.isArray(payload.members) ? payload.members : [];
                 if (payload.thresholds) dbThresholds = payload.thresholds;
+                if (payload.weights) {
+                    MAX = {
+                        task: Number(payload.weights.tasks ?? 40),
+                        att: Number(payload.weights.attendance ?? 20),
+                        leader: Number(payload.weights.leader ?? 40)
+                    };
+                }
 
                 animateRows = true;
                 renderAll();

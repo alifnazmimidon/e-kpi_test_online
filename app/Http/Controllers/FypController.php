@@ -11,15 +11,14 @@ use App\Models\KpiSetting;
 use App\Models\Task;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-
-//Import AI
-
 use App\Services\AIAnalysisService;
 use Illuminate\Support\Facades\Cache;
 
 class FypController extends Controller
 {
-    // LOGIN
+    // =========================================================================
+    // AUTHENTICATION (LOGIN & LOGOUT)
+    // =========================================================================
     public function login(Request $request)
     {
         $request->validate([
@@ -45,7 +44,6 @@ class FypController extends Controller
         return back()->with('error', 'Invalid Worker ID or Password!')->withInput();
     }
 
-    // LOGOUT
     public function logout(Request $request)
     {
         Auth::logout();
@@ -55,9 +53,47 @@ class FypController extends Controller
         return redirect()->route('login');
     }
 
+    // =========================================================================
+    // SHARED KPI HELPERS (SYNCED WITH HR KPI_SETTINGS)
+    // =========================================================================
+    private function getActiveKpiWeights(): array
+    {
+        $settings = DB::table('kpi_settings')->first();
+        return [
+            'tasks'      => (float) ($settings->tasks_weightage ?? 40.0),
+            'attendance' => (float) ($settings->attendance_weightage ?? 20.0),
+            'leader'     => (float) ($settings->leader_weightage ?? 40.0),
+            'gold'       => (float) ($settings->gold_threshold ?? 85.0),
+            'silver'     => (float) ($settings->silver_threshold ?? 75.0),
+            'bronze'     => (float) ($settings->bronze_threshold ?? 65.0),
+            'cutoffDay'  => (int) ($settings->cutoff_day ?? 28),
+        ];
+    }
+
+    private function syncLeaderRatingDetails(int $evaluationId, array $criteria, ?string $remark): void
+    {
+        if (!Schema::hasTable('leader_rating_details')) {
+            return;
+        }
+
+        DB::table('leader_rating_details')->updateOrInsert(
+            ['evaluation_id' => $evaluationId],
+            [
+                'work_quality'          => (int) round((float) ($criteria['q1'] ?? 0)),
+                'problem_solving'       => (int) round((float) ($criteria['q2'] ?? 0)),
+                'teamwork'              => (int) round((float) ($criteria['q3'] ?? 0)),
+                'initiative_discipline' => (int) round((float) ($criteria['q4'] ?? 0)),
+                'remarks'               => $remark,
+                'updated_at'            => now(),
+            ]
+        );
+    }
+
     // PENGIRAAN SKOR TUGASAN BULANAN (TERMASUK CARRY-OVER PENDING / IN_PROGRESS)
     private function calculateMonthlyTaskScore(string $workerId, int $evalYear, int $evalMonth): float
     {
+        $weights = $this->getActiveKpiWeights();
+
         // 1. Tugasan yang berjaya disiapkan dalam bulan penilaian semasa
         $doneTasks = DB::table('tasks_etracker')
             ->where('worker_id', $workerId)
@@ -81,16 +117,19 @@ class FypController extends Controller
 
         $totalTasks = $doneTasks + $carryOverTasks;
 
-        return $totalTasks > 0 ? round(($doneTasks / $totalTasks) * 40, 2) : 0.00;
+        return $totalTasks > 0 ? round(($doneTasks / $totalTasks) * $weights['tasks'], 2) : 0.00;
     }
 
+    // =========================================================================
+    // WORKER / STAFF MODULE
+    // =========================================================================
     private function ensureWorkerNotificationsTable(): void
     {
         if (!Schema::hasTable('worker_notifications')) {
             Schema::create('worker_notifications', function ($table) {
                 $table->id();
                 $table->string('worker_id', 50)->index();
-                $table->string('category', 30)->default('general'); // leave, task, kpi, profile
+                $table->string('category', 30)->default('general');
                 $table->string('title', 150);
                 $table->text('message');
                 $table->string('ref_key', 120)->nullable()->index();
@@ -111,7 +150,6 @@ class FypController extends Controller
 
         $this->ensureWorkerNotificationsTable();
 
-        // Elak notifikasi pendua jika peristiwa sama sudah direkodkan
         if ($refKey !== null) {
             $alreadyExists = DB::table('worker_notifications')
                 ->where('worker_id', $workerId)
@@ -143,7 +181,6 @@ class FypController extends Controller
         $this->ensureWorkerNotificationsTable();
         $ymKey = date('Y-m');
 
-        // 0. Notifikasi Keputusan Emergency Leave (Approved / Rejected)
         foreach ($emergencyLeaves as $lv) {
             $lvId   = (int) ($lv['id'] ?? 0);
             $status = strtoupper(trim((string) ($lv['status'] ?? 'PENDING')));
@@ -169,7 +206,6 @@ class FypController extends Controller
             }
         }
 
-        // 1. Notifikasi Tugasan Baharu / Siap daripada tasks_etracker
         foreach ($jobs->take(5) as $job) {
             $jobId    = $job->task_id ?? $job->id ?? md5($job->project_name ?? $job->task_name ?? '');
             $jobTitle = $job->project_name ?? $job->task_name ?? $job->title ?? 'Assigned Project';
@@ -194,7 +230,6 @@ class FypController extends Controller
             }
         }
 
-        // 2. Notifikasi Pencapaian / Amaran Skor KPI Bulanan
         if ($monthlyScore >= 90) {
             $this->pushWorkerNotification(
                 $workerId,
@@ -213,7 +248,6 @@ class FypController extends Controller
             );
         }
 
-        // 3. Notifikasi Jawatan Semasa
         if (!empty($user->position)) {
             $posSlug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $user->position));
             $this->pushWorkerNotification(
@@ -226,7 +260,6 @@ class FypController extends Controller
         }
     }
 
-    // PAPARAN DASHBOARD STAFF / WORKER
     public function workerProfile()
     {
         $user = Auth::user();
@@ -238,8 +271,8 @@ class FypController extends Controller
         $evalYear       = (int) date('Y');
         $evalMonth      = (int) date('n');
         $currentQuarter = 'Q' . (int) ceil($evalMonth / 3);
+        $weights        = $this->getActiveKpiWeights();
 
-        // Ambil semua sejarah tugasan pekerja dari tasks_etracker (tugasan belum siap dipaparkan di atas)
         $jobs = DB::table('tasks_etracker')
             ->where('worker_id', $user->worker_id)
             ->orderByRaw("CASE WHEN UPPER(TRIM(status)) = 'COMPLETED' THEN 1 ELSE 0 END ASC")
@@ -265,7 +298,7 @@ class FypController extends Controller
         $calcTaskScore    = round($this->calculateMonthlyTaskScore($user->worker_id, $evalYear, $evalMonth), 1);
         $monthlyUserScore = $currentEval
             ? (float) $currentEval->total_score
-            : round($calcTaskScore + 20.0, 1);
+            : round($calcTaskScore + $weights['attendance'], 1);
 
         $deptTarget = Department::where('department_name', $user->department?->department_name ?? '')
             ->where('quarter', $currentQuarter)
@@ -279,7 +312,6 @@ class FypController extends Controller
 
         $setting = KpiSetting::first();
 
-        // Ambil sejarah permohonan Emergency Leave pekerja semasa
         $elMeta      = $this->getEmergencyLeaveMeta();
         $elPk        = $elMeta['pk'];
         $elDateCol   = $elMeta['dateCol'];
@@ -322,7 +354,6 @@ class FypController extends Controller
             ->values()
             ->all();
 
-        // Segerakkan & ambil notifikasi peribadi pekerja
         $this->syncWorkerSmartNotifications($user, $jobs, $emergencyLeaves, (float) $monthlyUserScore, (float) $deptTarget);
 
         $workerNotifications = DB::table('worker_notifications')
@@ -353,8 +384,6 @@ class FypController extends Controller
         ));
     }
 
-    // MARK AS READ
-
     public function markWorkerNotificationsRead(Request $request)
     {
         $user = Auth::user();
@@ -380,7 +409,6 @@ class FypController extends Controller
         return response()->json(['status' => 'success']);
     }
 
-    // PEKERJA HANTAR PERMOHONAN EMERGENCY LEAVE
     public function submitWorkerEmergencyLeave(Request $request)
     {
         $request->merge([
@@ -530,7 +558,9 @@ class FypController extends Controller
         ]);
     }
 
-    // PAPARAN DASHBOARD HR
+    // =========================================================================
+    // HR MODULE
+    // =========================================================================
     public function hrDashboard(Request $request)
     {
         $avgKpiScore = round(User::avg('kpi_score') ?? 0, 1);
@@ -598,7 +628,6 @@ class FypController extends Controller
 
         $unhealthyStaffCount = $rawOverloaded->count();
 
-        // Asingkan pekerja overload mengikut Jabatan + dapatkan info Leader jabatan
         $overloadedDepartments = $rawOverloaded->groupBy('department')->map(function ($staffGroup, $deptName) use ($allDepts) {
             $matchingDeptIds = $allDepts
                 ->filter(fn($d) => strtoupper(trim($d->department_name)) === $deptName)
@@ -640,21 +669,18 @@ class FypController extends Controller
             $allDeptIdsWithSameName = Department::where('department_name', $dept->department_name)
                                                 ->pluck('department_id');
 
-            // Kira staf yang dinilai sahaja (STAFF / WORKER), tidak termasuk HR & LEADER
             $staffQuery = User::whereIn('department_id', $allDeptIdsWithSameName)
                             ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER']);
 
             $staffCount = (clone $staffQuery)->count();
             $workerIds  = (clone $staffQuery)->pluck('worker_id');
 
-            // Ambil laporan bulanan yang dihantar oleh Leader ke HR dalam quarter semasa
             $deptSubmissions = DB::table('hr_submissions')
                 ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($dept->department_name)))
                 ->where('evaluation_year', $evalYear)
                 ->whereIn('evaluation_month', $quarterMonths)
                 ->get();
 
-            // Ambil rekod penilaian bulanan dalam quarter semasa
             $quarterEvals = DB::table('monthly_evaluations')
                 ->whereIn('worker_id', $workerIds)
                 ->where('evaluation_year', $evalYear)
@@ -671,7 +697,6 @@ class FypController extends Controller
                 : $currentMonthEvals->pluck('worker_id')->unique()->count();
             $isComplete     = ($staffCount === 0) || ($submittedCount >= $staffCount);
 
-            // Purata KPI Quarter berdasarkan laporan bulanan yang dihantar ke HR atau penilaian dalam quarter
             if ($deptSubmissions->isNotEmpty()) {
                 $avgKpi = $deptSubmissions->avg('dept_avg_score');
             } elseif ($quarterEvals->isNotEmpty()) {
@@ -680,11 +705,9 @@ class FypController extends Controller
                 $avgKpi = (clone $staffQuery)->avg('kpi_score') ?? $dept->target_score;
             }
 
-            // Kira penerima EOM (GOLD & SILVER) terkumpul sepanjang quarter semasa
             $goldCount   = $quarterEvals->where('eom_badge', 'GOLD')->count();
             $silverCount = $quarterEvals->where('eom_badge', 'SILVER')->count();
 
-            // Cari Leader jabatan (jika status PENDING) atau staf skor terendah (jika prestasi rendah)
             $deptLeaderId = User::whereIn('department_id', $allDeptIdsWithSameName)
                 ->whereRaw('UPPER(role) = ?', ['LEADER'])
                 ->value('worker_id');
@@ -709,8 +732,6 @@ class FypController extends Controller
                 'target_worker_id'  => $targetWorkerId,
             ];
         });
-
-        
 
         $selectedDeptName = $request->get('dept_filter', 'WEBTECH');
         $matchingDeptIds = Department::where('department_name', 'LIKE', '%' . $selectedDeptName . '%')
@@ -747,16 +768,13 @@ class FypController extends Controller
         }
 
         $topWorker = User::orderBy('kpi_score', 'desc')->first();
-        $topDept   = Department::where('quarter', $currentQuarter)->orderBy('target_score', 'desc')->first();
 
-        // Simpan cache selama 6 jam supaya dashboard kekal laju tanpa tunggu API setiap kali refresh
         $aiPayload = Cache::remember('hr_ai_overview_insights', now()->addHours(6), function () {
             return app(AIAnalysisService::class)->analyzeHrOverview();
         });
 
         $aiSource = $aiPayload['source'] ?? 'fallback';
 
-        // Padankan kunci JSON daripada Gemini (summary & recommendation) ke format kad UI (desc & stat)
         $aiInsights = collect($aiPayload['insights'] ?? [])->map(function ($item) {
             return [
                 'tag'   => $item['tag'] ?? 'AI Insight',
@@ -794,7 +812,6 @@ class FypController extends Controller
         ));
     }
 
-    // JANA SEMULA ANALISIS AI SECARA LANGSUNG (BUTANG REFRESH)
     public function refreshAiInsights(Request $request, AIAnalysisService $aiService)
     {
         $variation = (int) $request->input('variation', 0);
@@ -836,7 +853,6 @@ class FypController extends Controller
         return back()->with('success', "AI Insights updated ({$sourceLabel}).");
     }
 
-   // JANA DRAF EMEL PERINGATAN AUTOMATIK BERBANTUKAN AI
     public function generateAiReminderDraft(Request $request, AIAnalysisService $aiService)
     {
         $mode      = (string) $request->input('mode', 'default');
@@ -909,7 +925,6 @@ class FypController extends Controller
 
         $setting = KpiSetting::first();
 
-        // Ambil semua komponen weightage aktif (3 komponen teras + komponen custom HR)
         $components = Schema::hasTable('kpi_components')
             ? DB::table('kpi_components')
                 ->where('is_active', true)
@@ -940,7 +955,6 @@ class FypController extends Controller
                     ]);
             }
 
-            // Segerakkan semula 3 komponen teras ke kpi_settings supaya pengiraan lama kekal serasi
             $coreMap = DB::table('kpi_components')
                 ->whereIn('component_code', ['TASKS', 'ATTENDANCE', 'LEADER'])
                 ->pluck('weightage', 'component_code');
@@ -1040,7 +1054,7 @@ class FypController extends Controller
     }
 
     // =========================================================================
-    // PAPARAN HR - REPORT (SAMBUNGAN DATABASE MYSQL)
+    // HR - REPORT (SAMBUNGAN DATABASE MYSQL)
     // =========================================================================
     public function hrReport()
     {
@@ -1091,7 +1105,6 @@ class FypController extends Controller
         ));
     }
 
-    // JANA LAPORAN DARI DATA MYSQL SEBENAR
     public function generateReport(Request $request)
     {
         $defaultQuarterKey = 'Q' . (int) ceil(date('n') / 3) . '-' . date('Y');
@@ -1264,7 +1277,6 @@ class FypController extends Controller
                 ];
             }
         } else {
-            // DEFAULT: dept_summary (Gabungan Laporan Bulanan Leader -> Laporan Quarter HR)
             $headers = ['Department', 'Target', 'Quarter Avg', 'Monthly Reports (HR)', 'Status'];
 
             foreach ($departments->unique('department_name') as $d) {
@@ -1273,7 +1285,6 @@ class FypController extends Controller
                 $workerIds  = (clone $staffQuery)->pluck('worker_id');
                 $target     = (float) ($d->target_score ?? 80);
 
-                // Kumpul semua laporan bulanan yang telah dihantar oleh Leader ke HR dalam quarter ini
                 $subs = DB::table('hr_submissions')
                     ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($d->department_name)))
                     ->where('evaluation_year', $reportYear)
@@ -1313,7 +1324,6 @@ class FypController extends Controller
             }
         }
 
-        // Bina nama fail unik dengan versi (_v2, _v3) jika sudah wujud dalam MySQL
         $baseName = str_replace('-', '_', $quarterKey) . "_{$deptCode}_{$type}";
         $fileName = "{$baseName}.{$format}";
         $version  = 2;
@@ -1326,7 +1336,6 @@ class FypController extends Controller
         $baseBytes = $format === 'pdf' ? 1.2 * $MB : ($format === 'xlsx' ? 420 * 1024 : 120 * 1024);
         $bytes     = (int) round($baseBytes * ($deptCode === 'ALL' ? 1.25 : 0.8));
 
-        // Padankan dengan nilai ENUM jadual reports_archive
         $dbReportTypeMap = [
             'dept_summary'      => 'DEPT_SUMMARY',
             'individual_audit'  => 'EOM_WINNERS',
@@ -1365,7 +1374,6 @@ class FypController extends Controller
             ],
         ];
 
-        // Simpan metadata & snapshot fail ke storan tempatan supaya Preview/Download kekal berfungsi selepas refresh
         $dir = storage_path('app/reports');
         if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
@@ -1386,7 +1394,6 @@ class FypController extends Controller
         ]);
     }
 
-    // PADAM REKOD ARCHIVE
     public function deleteReport($id)
     {
         $row = DB::table('reports_archive')->where('report_id', $id)->first();
@@ -1410,7 +1417,9 @@ class FypController extends Controller
         ]);
     }
 
-    // HELPER: KESAN NAMA LAJUR SEBENAR JADUAL emergency_leaves SECARA AUTOMATIK
+    // =========================================================================
+    // HR - EMERGENCY LEAVE MODULE
+    // =========================================================================
     private function getEmergencyLeaveMeta(): array
     {
         if (!Schema::hasTable('emergency_leaves')) {
@@ -1429,7 +1438,7 @@ class FypController extends Controller
         $columns   = Schema::getColumnListing('emergency_leaves');
         $pk        = in_array('id', $columns) ? 'id' : (in_array('leave_id', $columns) ? 'leave_id' : $columns[0]);
         $dateCol   = in_array('leave_date', $columns) ? 'leave_date' : (in_array('date', $columns) ? 'date' : null);
-        
+
         $notesCol = null;
         foreach (['notes', 'remarks', 'other_reason', 'description', 'details', 'explanation'] as $candidate) {
             if (in_array($candidate, $columns)) {
@@ -1477,7 +1486,6 @@ class FypController extends Controller
         return compact('columns', 'pk', 'dateCol', 'statusCol', 'notesCol', 'impactCol');
     }
 
-    // API NOTIFIKASI LOCENG HR (PERMOHONAN EMERGENCY LEAVE BERSTATUS PENDING)
     public function getHrNotifications()
     {
         $meta      = $this->getEmergencyLeaveMeta();
@@ -1523,7 +1531,6 @@ class FypController extends Controller
         ]);
     }
 
-    // PAPARAN HR - EMERGENCY LEAVE (ASINGKAN PENDING & AUDIT LOG)
     public function emerLeave()
     {
         $meta      = $this->getEmergencyLeaveMeta();
@@ -1582,7 +1589,6 @@ class FypController extends Controller
         return view('hr-emergency_leave', compact('staffList', 'auditLogs', 'pendingRequests'));
     }
 
-    // SIMPAN / KEMAS KINI KEPUTUSAN EMERGENCY LEAVE KE DATABASE MYSQL
     public function storeEmerLeave(Request $request)
     {
         $validated = $request->validate([
@@ -1728,7 +1734,7 @@ class FypController extends Controller
     }
 
     // =========================================================================
-    // PAPARAN & API DASHBOARD LEADER (SAMBUNGAN DATABASE MYSQL)
+    // LEADER MODULE - DASHBOARD
     // =========================================================================
     private function buildLeaderDashboardPayload()
     {
@@ -1764,14 +1770,9 @@ class FypController extends Controller
             }
         }
 
-        // Gunakan bulan & tahun kalendar semasa supaya reset setiap bulan
         $evalYear  = (int) date('Y');
         $evalMonth = (int) date('n');
-
-        $settings        = DB::table('kpi_settings')->first();
-        $cutoffDay       = (int) ($settings->cutoff_day ?? 28);
-        $goldThreshold   = (float) ($settings->gold_threshold ?? 80.0);
-        $silverThreshold = (float) ($settings->silver_threshold ?? 75.0);
+        $weights   = $this->getActiveKpiWeights();
 
         $staffRows = User::whereIn('department_id', $matchingDeptIds)
             ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER'])
@@ -1779,7 +1780,7 @@ class FypController extends Controller
             ->orderBy('full_name')
             ->get();
 
-        $staffList = $staffRows->map(function ($staff) use ($evalMonth, $evalYear) {
+        $staffList = $staffRows->map(function ($staff) use ($evalMonth, $evalYear, $weights) {
             $eval = DB::table('monthly_evaluations')
                 ->where('worker_id', $staff->worker_id)
                 ->where('evaluation_month', $evalMonth)
@@ -1787,25 +1788,32 @@ class FypController extends Controller
                 ->first();
 
             if ($eval) {
-                $taskScore = (float) $eval->tasks_score;
-                $attScore  = (float) $eval->attendance_score;
+                $taskScore = round((float) $eval->tasks_score, 1);
+                $attScore  = round((float) $eval->attendance_score, 1);
             } else {
                 $taskScore = round($this->calculateMonthlyTaskScore($staff->worker_id, $evalYear, $evalMonth), 1);
-                $attScore  = 20.0;
+                $attScore  = round($weights['attendance'], 1);
             }
 
-            $isPending = !$eval || ($eval->evaluation_status === 'PENDING' && empty($eval->submitted_by_leader));
+            $isPending = !$eval || (strtoupper((string) $eval->evaluation_status) === 'PENDING' && empty($eval->submitted_by_leader));
+
+            $remarkText = $eval->remark ?? '';
+            if (empty($remarkText) && $eval && Schema::hasTable('leader_rating_details')) {
+                $remarkText = (string) (DB::table('leader_rating_details')
+                    ->where('evaluation_id', $eval->evaluation_id)
+                    ->value('remarks') ?? '');
+            }
 
             return [
                 'id'         => $staff->worker_id,
                 'name'       => $staff->full_name,
                 'kpi'        => $taskScore,
                 'attendance' => $attScore,
-                'rating'     => $isPending ? null : (float) $eval->leader_score,
+                'rating'     => $isPending ? null : round((float) $eval->leader_score, 1),
+                'remark'     => $remarkText,
             ];
         })->values()->all();
 
-        // Kira purata bulan-bulan lepas (termasuk rekod sejarah terdahulu)
         $prevAvg = DB::table('monthly_evaluations as me')
             ->join('users as u', 'u.worker_id', '=', 'me.worker_id')
             ->whereIn('u.department_id', $matchingDeptIds)
@@ -1835,9 +1843,15 @@ class FypController extends Controller
             'deptLabel'       => $deptName,
             'evalMonth'       => $evalMonth,
             'evalYear'        => $evalYear,
-            'cutoffDay'       => $cutoffDay,
-            'goldThreshold'   => $goldThreshold,
-            'silverThreshold' => $silverThreshold,
+            'cutoffDay'       => $weights['cutoffDay'],
+            'goldThreshold'   => $weights['gold'],
+            'silverThreshold' => $weights['silver'],
+            'bronzeThreshold' => $weights['bronze'],
+            'weights'         => [
+                'tasks'      => $weights['tasks'],
+                'attendance' => $weights['attendance'],
+                'leader'     => $weights['leader'],
+            ],
             'lastQuarterAvg'  => $prevAvg ? round((float) $prevAvg, 1) : 85.9,
             'staffList'       => $staffList,
             'leader'          => [
@@ -1869,10 +1883,16 @@ class FypController extends Controller
             'eval.q2'   => 'required|numeric|min:0|max:10',
             'eval.q3'   => 'required|numeric|min:0|max:10',
             'eval.q4'   => 'required|numeric|min:0|max:10',
+            'remark'    => 'required|string|min:15|max:1000',
+        ], [
+            'remark.required' => 'Please provide a clear justification for this rating.',
+            'remark.min'      => 'Justification must be at least 15 characters long.',
         ]);
 
         $leader   = Auth::user();
         $workerId = $validated['worker_id'];
+        $remark   = trim($validated['remark']);
+        $weights  = $this->getActiveKpiWeights();
 
         $evalYear  = (int) date('Y');
         $evalMonth = (int) date('n');
@@ -1883,7 +1903,6 @@ class FypController extends Controller
             ->where('evaluation_year', $evalYear)
             ->first();
 
-        // Kawalan UX: Jika sudah dinilai, pindaan mesti melalui Dedicated Page (/leader/input-rating)
         if ($existing && strtoupper((string) $existing->evaluation_status) !== 'PENDING' && (float) $existing->leader_score > 0) {
             return response()->json([
                 'status'  => 'error',
@@ -1896,7 +1915,7 @@ class FypController extends Controller
             $attScore   = (float) $existing->attendance_score;
         } else {
             $tasksScore = $this->calculateMonthlyTaskScore($workerId, $evalYear, $evalMonth);
-            $attScore   = 20.00;
+            $attScore   = round($weights['attendance'], 2);
         }
 
         $criteria = [
@@ -1906,28 +1925,34 @@ class FypController extends Controller
             'q4' => round((float) $validated['eval']['q4'], 1),
         ];
 
-        $rating     = round(array_sum($criteria), 1);
-        $totalScore = round($tasksScore + $attScore + $rating, 2);
-        $status     = $totalScore >= 90 ? 'EXCELLENCE' : ($totalScore >= 80 ? 'GOOD' : 'ATTENTION');
+        $rawLeaderSum = array_sum($criteria);
+        $rating       = round(($rawLeaderSum / 40.0) * $weights['leader'], 2);
+        $totalScore   = round($tasksScore + $attScore + $rating, 2);
+        $status       = $totalScore >= $weights['gold'] ? 'EXCELLENCE' : ($totalScore >= $weights['silver'] ? 'GOOD' : 'ATTENTION');
+        $submittedAt  = now();
 
         $payload = [
             'leader_score'        => $rating,
             'total_score'         => $totalScore,
             'evaluation_status'   => $status,
             'submitted_by_leader' => $leader->worker_id,
-            'submitted_at'        => now(),
+            'submitted_at'        => $submittedAt,
         ];
 
         if (Schema::hasColumn('monthly_evaluations', 'criteria_scores')) {
             $payload['criteria_scores'] = json_encode($criteria);
+        }
+        if (Schema::hasColumn('monthly_evaluations', 'remark')) {
+            $payload['remark'] = $remark;
         }
 
         if ($existing) {
             DB::table('monthly_evaluations')
                 ->where('evaluation_id', $existing->evaluation_id)
                 ->update($payload);
+            $evaluationId = (int) $existing->evaluation_id;
         } else {
-            DB::table('monthly_evaluations')->insert(array_merge([
+            $evaluationId = (int) DB::table('monthly_evaluations')->insertGetId(array_merge([
                 'worker_id'        => $workerId,
                 'evaluation_month' => $evalMonth,
                 'evaluation_year'  => $evalYear,
@@ -1937,9 +1962,11 @@ class FypController extends Controller
             ], $payload));
         }
 
+        $this->syncLeaderRatingDetails($evaluationId, $criteria, $remark);
         User::where('worker_id', $workerId)->update(['kpi_score' => $totalScore]);
 
         $staffUser = User::where('worker_id', $workerId)->first();
+        $assignedBadge = 'NONE';
         if ($staffUser && $staffUser->department_id) {
             $dept = DB::table('departments')
                 ->where('department_id', $staffUser->department_id)
@@ -1948,8 +1975,7 @@ class FypController extends Controller
                 ? DB::table('departments')->where('department_name', $dept->department_name)->pluck('department_id')->toArray()
                 : [$staffUser->department_id];
 
-            $settings  = DB::table('kpi_settings')->first();
-            $qualify   = (float) ($settings->silver_threshold ?? 75.0);
+            $qualify   = $weights['silver'];
             $deptStaff = User::whereIn('department_id', $deptIds)->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER'])->pluck('worker_id')->toArray();
 
             DB::table('monthly_evaluations')
@@ -1979,10 +2005,37 @@ class FypController extends Controller
                     ->where('evaluation_id', $topRanked[1]->evaluation_id)
                     ->update(['eom_badge' => 'SILVER']);
             }
+
+            $assignedBadge = (string) (DB::table('monthly_evaluations')
+                ->where('evaluation_id', $evaluationId)
+                ->value('eom_badge') ?? 'NONE');
         }
 
         return response()->json([
             'status'  => 'success',
+            'receipt' => [
+                'evaluationId'    => $evaluationId,
+                'workerId'        => $workerId,
+                'staffName'       => $staffUser->full_name ?? $workerId,
+                'designation'     => $staffUser->designation ?? 'Staff',
+                'period'          => date('F Y', mktime(0, 0, 0, $evalMonth, 1, $evalYear)),
+                'criteria'        => $criteria,
+                'rawLeaderSum'    => round($rawLeaderSum, 1),
+                'tasksScore'      => round($tasksScore, 1),
+                'attendanceScore' => round($attScore, 1),
+                'leaderScore'     => round($rating, 1),
+                'totalScore'      => round($totalScore, 1),
+                'weights'         => [
+                    'tasks'      => $weights['tasks'],
+                    'attendance' => $weights['attendance'],
+                    'leader'     => $weights['leader'],
+                ],
+                'status'          => $status,
+                'badge'           => $assignedBadge,
+                'remark'          => $remark,
+                'evaluatedBy'     => $leader->full_name,
+                'submittedAt'     => $submittedAt->format('d M Y, h:i A'),
+            ],
             'payload' => $this->buildLeaderDashboardPayload(),
         ]);
     }
@@ -1999,7 +2052,7 @@ class FypController extends Controller
     }
 
     // =========================================================================
-    // PAPARAN & API LEADER - INPUT RATING (SAMBUNGAN DATABASE MYSQL)
+    // LEADER MODULE - INPUT RATING
     // =========================================================================
     private function buildLeaderInputRatingPayload()
     {
@@ -2041,15 +2094,14 @@ class FypController extends Controller
             }
         }
 
-        // Gunakan bulan & tahun kalendar semasa supaya reset setiap bulan
         $evalYear  = (int) date('Y');
         $evalMonth = (int) date('n');
+        $weights   = $this->getActiveKpiWeights();
 
-        $settings = DB::table('kpi_settings')->first();
         $thresholds = [
-            'gold'   => (float) ($settings->gold_threshold ?? 85.0),
-            'silver' => (float) ($settings->silver_threshold ?? 70.0),
-            'bronze' => (float) ($settings->bronze_threshold ?? 50.0),
+            'gold'   => $weights['gold'],
+            'silver' => $weights['silver'],
+            'bronze' => $weights['bronze'],
         ];
 
         $staffRows = User::whereIn('department_id', $matchingDeptIds)
@@ -2058,7 +2110,7 @@ class FypController extends Controller
             ->orderBy('full_name', 'asc')
             ->get();
 
-        $members = $staffRows->map(function ($staff) use ($evalMonth, $evalYear) {
+        $members = $staffRows->map(function ($staff) use ($evalMonth, $evalYear, $weights) {
             $eval = DB::table('monthly_evaluations')
                 ->where('worker_id', $staff->worker_id)
                 ->where('evaluation_month', $evalMonth)
@@ -2070,7 +2122,7 @@ class FypController extends Controller
                 $attScore  = round((float) $eval->attendance_score, 1);
             } else {
                 $taskScore = round($this->calculateMonthlyTaskScore($staff->worker_id, $evalYear, $evalMonth), 1);
-                $attScore  = 20.0;
+                $attScore  = round($weights['attendance'], 1);
             }
 
             $uiStatus = 'PENDING';
@@ -2080,7 +2132,7 @@ class FypController extends Controller
                     $uiStatus = 'DRAFT';
                 } elseif ($rawStatus !== 'PENDING' && !empty($eval->submitted_by_leader)) {
                     $uiStatus = 'SUBMITTED';
-                } elseif ($rawStatus === 'PENDING' && (!empty($eval->criteria_scores) || (float) $eval->leader_score > 0)) {
+                } elseif ($rawStatus === 'PENDING' && (!empty($eval->criteria_scores) || (float) $eval->leader_score > 0 || !empty($eval->remark))) {
                     $uiStatus = 'DRAFT';
                 }
             }
@@ -2094,20 +2146,32 @@ class FypController extends Controller
                     }
                 }
             } elseif ($eval && (float) $eval->leader_score > 0 && $uiStatus !== 'PENDING') {
-                $totalLeader = min(40.0, (float) $eval->leader_score);
-                $base = min(10.0, floor(($totalLeader / 4) * 2) / 2);
-                $remSteps = (int) round(($totalLeader - ($base * 4)) / 0.5);
+                $scaledBack = min(40.0, ((float) $eval->leader_score / max(1, $weights['leader'])) * 40.0);
+                $base = min(10.0, floor(($scaledBack / 4) * 2) / 2);
+                $remSteps = (int) round(($scaledBack - ($base * 4)) / 0.5);
                 foreach (['q1', 'q2', 'q3', 'q4'] as $idx => $k) {
                     $criteria[$k] = min(10.0, $base + ($idx < $remSteps ? 0.5 : 0.0));
                 }
             }
 
+            $remarkText = $eval->remark ?? '';
+            if (empty($remarkText) && $eval && Schema::hasTable('leader_rating_details')) {
+                $remarkText = (string) (DB::table('leader_rating_details')
+                    ->where('evaluation_id', $eval->evaluation_id)
+                    ->value('remarks') ?? '');
+            }
+
             return [
                 'id'              => $staff->worker_id,
                 'name'            => $staff->full_name,
+                'designation'     => $staff->designation ?? 'Staff',
                 'taskScore'       => $taskScore,
                 'attendanceScore' => $attScore,
+                'leaderScore'     => $eval ? round((float) $eval->leader_score, 1) : 0.0,
+                'totalScore'      => $eval ? round((float) $eval->total_score, 1) : round($taskScore + $attScore, 1),
+                'eomBadge'        => $eval->eom_badge ?? 'NONE',
                 'eval'            => $criteria,
+                'remark'          => $remarkText,
                 'status'          => $uiStatus,
                 'submittedAt'     => ($uiStatus === 'SUBMITTED' && !empty($eval->submitted_at))
                     ? \Carbon\Carbon::parse($eval->submitted_at)->toIso8601String()
@@ -2127,8 +2191,14 @@ class FypController extends Controller
 
         return [
             'deptName'   => strtoupper($deptName),
+            'deptLabel'  => $deptName,
             'evalMonth'  => $evalMonth,
             'evalYear'   => $evalYear,
+            'weights'    => [
+                'tasks'      => $weights['tasks'],
+                'attendance' => $weights['attendance'],
+                'leader'     => $weights['leader'],
+            ],
             'thresholds' => $thresholds,
             'members'    => $members,
             'leader'     => [
@@ -2163,6 +2233,7 @@ class FypController extends Controller
             'eval.q2'   => 'nullable|numeric|min:0|max:10',
             'eval.q3'   => 'nullable|numeric|min:0|max:10',
             'eval.q4'   => 'nullable|numeric|min:0|max:10',
+            'remark'    => 'nullable|string|max:1000',
         ]);
 
         if (!Schema::hasColumn('monthly_evaluations', 'criteria_scores')) {
@@ -2174,6 +2245,9 @@ class FypController extends Controller
         $leader   = Auth::user();
         $workerId = $validated['worker_id'];
         $action   = $validated['action'];
+        $remark   = trim((string) ($validated['remark'] ?? ''));
+        $weights  = $this->getActiveKpiWeights();
+
         $evalVals = [
             'q1' => isset($validated['eval']['q1']) ? round((float) $validated['eval']['q1'], 1) : null,
             'q2' => isset($validated['eval']['q2']) ? round((float) $validated['eval']['q2'], 1) : null,
@@ -2186,6 +2260,9 @@ class FypController extends Controller
                 if ($evalVals[$k] === null) {
                     return response()->json(['status' => 'error', 'message' => 'Please fill in all 4 criteria before submitting.'], 422);
                 }
+            }
+            if (mb_strlen($remark) < 15) {
+                return response()->json(['status' => 'error', 'message' => 'Please provide an evaluation justification (minimum 15 characters) explaining why this rating was given.'], 422);
             }
         }
 
@@ -2203,22 +2280,24 @@ class FypController extends Controller
             $attScore   = (float) $existing->attendance_score;
         } else {
             $tasksScore = $this->calculateMonthlyTaskScore($workerId, $evalYear, $evalMonth);
-            $attScore   = 20.00;
+            $attScore   = round($weights['attendance'], 2);
         }
 
-        $allNull     = collect($evalVals)->every(fn($v) => $v === null);
-        $leaderScore = round(collect($evalVals)->filter(fn($v) => $v !== null)->sum(), 2);
-        $totalScore  = round($tasksScore + $attScore + $leaderScore, 2);
+        $allNull      = collect($evalVals)->every(fn($v) => $v === null);
+        $rawLeaderSum = collect($evalVals)->filter(fn($v) => $v !== null)->sum();
+        $leaderScore  = round(($rawLeaderSum / 40.0) * $weights['leader'], 2);
+        $totalScore   = round($tasksScore + $attScore + $leaderScore, 2);
+        $submittedAt  = now();
 
         if ($action === 'submit') {
-            $dbStatus = $totalScore >= 90 ? 'EXCELLENCE' : ($totalScore >= 80 ? 'GOOD' : 'ATTENTION');
+            $dbStatus = $totalScore >= $weights['gold'] ? 'EXCELLENCE' : ($totalScore >= $weights['silver'] ? 'GOOD' : 'ATTENTION');
             $payload = [
                 'leader_score'        => $leaderScore,
                 'total_score'         => $totalScore,
                 'criteria_scores'     => json_encode($evalVals),
                 'evaluation_status'   => $dbStatus,
                 'submitted_by_leader' => $leader->worker_id,
-                'submitted_at'        => now(),
+                'submitted_at'        => $submittedAt,
             ];
         } else {
             $payload = [
@@ -2232,12 +2311,17 @@ class FypController extends Controller
             ];
         }
 
+        if (Schema::hasColumn('monthly_evaluations', 'remark')) {
+            $payload['remark'] = $remark !== '' ? $remark : null;
+        }
+
         if ($existing) {
             DB::table('monthly_evaluations')
                 ->where('evaluation_id', $existing->evaluation_id)
                 ->update($payload);
+            $evaluationId = (int) $existing->evaluation_id;
         } else {
-            DB::table('monthly_evaluations')->insert(array_merge([
+            $evaluationId = (int) DB::table('monthly_evaluations')->insertGetId(array_merge([
                 'worker_id'        => $workerId,
                 'evaluation_month' => $evalMonth,
                 'evaluation_year'  => $evalYear,
@@ -2248,9 +2332,11 @@ class FypController extends Controller
         }
 
         if ($action === 'submit') {
+            $this->syncLeaderRatingDetails($evaluationId, $evalVals, $remark);
             User::where('worker_id', $workerId)->update(['kpi_score' => $totalScore]);
 
             $staffUser = User::where('worker_id', $workerId)->first();
+            $assignedBadge = 'NONE';
             if ($staffUser && $staffUser->department_id) {
                 $dept = DB::table('departments')
                     ->where('department_id', $staffUser->department_id)
@@ -2259,8 +2345,7 @@ class FypController extends Controller
                     ? DB::table('departments')->where('department_name', $dept->department_name)->pluck('department_id')->toArray()
                     : [$staffUser->department_id];
 
-                $settings  = DB::table('kpi_settings')->first();
-                $qualify   = (float) ($settings->silver_threshold ?? 75.0);
+                $qualify   = $weights['silver'];
                 $deptStaff = User::whereIn('department_id', $deptIds)->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER'])->pluck('worker_id')->toArray();
 
                 DB::table('monthly_evaluations')
@@ -2290,7 +2375,39 @@ class FypController extends Controller
                         ->where('evaluation_id', $topRanked[1]->evaluation_id)
                         ->update(['eom_badge' => 'SILVER']);
                 }
+
+                $assignedBadge = (string) (DB::table('monthly_evaluations')
+                    ->where('evaluation_id', $evaluationId)
+                    ->value('eom_badge') ?? 'NONE');
             }
+
+            return response()->json([
+                'status'  => 'success',
+                'receipt' => [
+                    'evaluationId'    => $evaluationId,
+                    'workerId'        => $workerId,
+                    'staffName'       => $staffUser->full_name ?? $workerId,
+                    'designation'     => $staffUser->designation ?? 'Staff',
+                    'period'          => date('F Y', mktime(0, 0, 0, $evalMonth, 1, $evalYear)),
+                    'criteria'        => $evalVals,
+                    'rawLeaderSum'    => round($rawLeaderSum, 1),
+                    'tasksScore'      => round($tasksScore, 1),
+                    'attendanceScore' => round($attScore, 1),
+                    'leaderScore'     => round($leaderScore, 1),
+                    'totalScore'      => round($totalScore, 1),
+                    'weights'         => [
+                        'tasks'      => $weights['tasks'],
+                        'attendance' => $weights['attendance'],
+                        'leader'     => $weights['leader'],
+                    ],
+                    'status'          => $dbStatus,
+                    'badge'           => $assignedBadge,
+                    'remark'          => $remark,
+                    'evaluatedBy'     => $leader->full_name,
+                    'submittedAt'     => $submittedAt->format('d M Y, h:i A'),
+                ],
+                'payload' => $this->buildLeaderInputRatingPayload(),
+            ]);
         }
 
         return response()->json([
@@ -2300,7 +2417,7 @@ class FypController extends Controller
     }
 
     // =========================================================================
-    // PAPARAN & API LEADER - TEAM STATUS (SAMBUNGAN DATABASE MYSQL)
+    // LEADER MODULE - TEAM STATUS
     // =========================================================================
     private function buildLeaderTeamStatusPayload()
     {
@@ -2338,12 +2455,12 @@ class FypController extends Controller
 
         $evalYear  = (int) date('Y');
         $evalMonth = (int) date('n');
+        $weights   = $this->getActiveKpiWeights();
 
-        $settings = DB::table('kpi_settings')->first();
         $thresholds = [
-            'gold'   => (float) ($settings->gold_threshold ?? 85.0),
-            'silver' => (float) ($settings->silver_threshold ?? 70.0),
-            'bronze' => (float) ($settings->bronze_threshold ?? 50.0),
+            'gold'   => $weights['gold'],
+            'silver' => $weights['silver'],
+            'bronze' => $weights['bronze'],
         ];
 
         $staffRows = User::whereIn('department_id', $matchingDeptIds)
@@ -2352,7 +2469,7 @@ class FypController extends Controller
             ->orderBy('full_name', 'asc')
             ->get();
 
-        $members = $staffRows->map(function ($staff) use ($evalMonth, $evalYear) {
+        $members = $staffRows->map(function ($staff) use ($evalMonth, $evalYear, $weights) {
             $eval = DB::table('monthly_evaluations')
                 ->where('worker_id', $staff->worker_id)
                 ->where('evaluation_month', $evalMonth)
@@ -2364,7 +2481,7 @@ class FypController extends Controller
                 $attScore  = round((float) $eval->attendance_score, 1);
             } else {
                 $taskScore = round($this->calculateMonthlyTaskScore($staff->worker_id, $evalYear, $evalMonth), 1);
-                $attScore  = 20.0;
+                $attScore  = round($weights['attendance'], 1);
             }
 
             $isPending = !$eval || (strtoupper($eval->evaluation_status ?? 'PENDING') === 'PENDING' && empty($eval->submitted_by_leader));
@@ -2383,6 +2500,11 @@ class FypController extends Controller
             'deptLabel'  => $deptName,
             'evalMonth'  => $evalMonth,
             'evalYear'   => $evalYear,
+            'weights'    => [
+                'tasks'      => $weights['tasks'],
+                'attendance' => $weights['attendance'],
+                'leader'     => $weights['leader'],
+            ],
             'thresholds' => $thresholds,
             'members'    => $members,
         ];
@@ -2400,7 +2522,7 @@ class FypController extends Controller
     }
 
     // =========================================================================
-    // PAPARAN & API LEADER - REPORTS & PERFORMANCE SLIPS
+    // LEADER MODULE - REPORTS & PERFORMANCE SLIPS
     // =========================================================================
     private function buildLeaderReportsPayload()
     {
@@ -2436,11 +2558,11 @@ class FypController extends Controller
             }
         }
 
-        $settings = DB::table('kpi_settings')->first();
+        $weights = $this->getActiveKpiWeights();
         $thresholds = [
-            'gold'   => (float) ($settings->gold_threshold ?? 85.0),
-            'silver' => (float) ($settings->silver_threshold ?? 70.0),
-            'bronze' => (float) ($settings->bronze_threshold ?? 50.0),
+            'gold'   => $weights['gold'],
+            'silver' => $weights['silver'],
+            'bronze' => $weights['bronze'],
         ];
 
         $staffRows = User::whereIn('department_id', $matchingDeptIds)
@@ -2451,7 +2573,6 @@ class FypController extends Controller
 
         $staffWorkerIds = $staffRows->pluck('worker_id')->toArray();
 
-        // Kumpul 6 bulan terakhir + mana-mana bulan sejarah yang ada dalam monthly_evaluations
         $periods  = [];
         $cursor   = \Carbon\Carbon::now()->startOfMonth()->subMonths(5);
         $endMonth = \Carbon\Carbon::now()->startOfMonth();
@@ -2482,7 +2603,6 @@ class FypController extends Controller
         ksort($periods);
         $periods = array_slice($periods, -6, 6, true);
 
-        // Ambil semua rekod penghantaran HR bagi jabatan ini daripada hr_submissions
         $submissions = DB::table('hr_submissions')
             ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($deptName)))
             ->get();
@@ -2496,8 +2616,8 @@ class FypController extends Controller
             $y = $p['year'];
             $m = $p['month'];
             $dateObj     = \Carbon\Carbon::createFromDate($y, $m, 1);
-            $monthKey    = strtoupper($dateObj->format('F_Y')); // cth: NOVEMBER_2026
-            $monthTitle  = strtoupper($dateObj->format('F Y')); // cth: NOVEMBER 2026
+            $monthKey    = strtoupper($dateObj->format('F_Y'));
+            $monthTitle  = strtoupper($dateObj->format('F Y'));
             $monthKeys[] = $monthKey;
 
             $staffList   = [];
@@ -2510,22 +2630,29 @@ class FypController extends Controller
                     ->where('evaluation_year', $y)
                     ->first();
 
+                $remarkText = '';
                 if ($eval) {
                     $taskScore   = round((float) $eval->tasks_score, 1);
                     $attScore    = round((float) $eval->attendance_score, 1);
                     $isPending   = (strtoupper($eval->evaluation_status ?? 'PENDING') === 'PENDING' && empty($eval->submitted_by_leader));
                     $leaderScore = $isPending ? null : round((float) $eval->leader_score, 1);
+                    $remarkText  = $eval->remark ?? '';
+                    if (empty($remarkText) && Schema::hasTable('leader_rating_details')) {
+                        $remarkText = (string) (DB::table('leader_rating_details')
+                            ->where('evaluation_id', $eval->evaluation_id)
+                            ->value('remarks') ?? '');
+                    }
 
                     if (!empty($eval->submitted_at) && (!$latestDraft || $eval->submitted_at > $latestDraft)) {
                         $latestDraft = $eval->submitted_at;
                     }
                 } elseif ($y === $curYear && $m === $curMonth) {
                     $taskScore   = round($this->calculateMonthlyTaskScore($staff->worker_id, $y, $m), 1);
-                    $attScore    = 20.0;
+                    $attScore    = round($weights['attendance'], 1);
                     $leaderScore = null;
                 } else {
                     $taskScore   = 0.0;
-                    $attScore    = 20.0;
+                    $attScore    = round($weights['attendance'], 1);
                     $leaderScore = null;
                 }
 
@@ -2536,10 +2663,10 @@ class FypController extends Controller
                     'task'   => $taskScore,
                     'att'    => $attScore,
                     'leader' => $leaderScore,
+                    'remark' => $remarkText,
                 ];
             }
 
-            // Semak status penghantaran dalam jadual hr_submissions
             $subRow = $submissions->first(function ($row) use ($y, $m) {
                 return (int) $row->evaluation_year === $y && (int) $row->evaluation_month === $m;
             });
@@ -2573,6 +2700,11 @@ class FypController extends Controller
             'defaultMonth' => end($monthKeys) ?: '',
             'monthKeys'    => $monthKeys,
             'months'       => $months,
+            'weights'      => [
+                'tasks'      => $weights['tasks'],
+                'attendance' => $weights['attendance'],
+                'leader'     => $weights['leader'],
+            ],
             'thresholds'   => $thresholds,
         ];
     }
@@ -2657,7 +2789,7 @@ class FypController extends Controller
         ]);
     }
 
-   // =========================================================================
+    // =========================================================================
     // FORGOT PASSWORD & RESET PASSWORD (EMAIL + 6-DIGIT OTP)
     // =========================================================================
     private function maskEmail(string $email): string
@@ -2860,8 +2992,7 @@ class FypController extends Controller
         $role = strtoupper(trim($user->role ?? 'STAFF'));
         $items = [];
 
-        // 1. Notifikasi dari jadual `notifications` (jika ada dalam DB)
-        if (\Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+        if (Schema::hasTable('notifications')) {
             $dbNotifs = DB::table('notifications')
                 ->where('user_id', $user->worker_id ?? $user->id)
                 ->orderByDesc('created_at')
@@ -2881,52 +3012,42 @@ class FypController extends Controller
             }
         }
 
-        // 2. Notifikasi khusus ikut Role
         if ($role === 'HR') {
-            // Jika modul Emergency Leave diaktifkan, tarik permohonan pending
-            if (config('app.features.emergency_leave') && \Illuminate\Support\Facades\Schema::hasTable('emergency_leaves')) {
+            if (config('app.features.emergency_leave') && Schema::hasTable('emergency_leaves')) {
                 $elRequests = DB::table('emergency_leaves as el')
-                    ->leftJoin('workers as w', 'el.worker_id', '=', 'w.worker_id')
-                    ->where('el.status', 'Pending')
+                    ->leftJoin('users as u', 'el.worker_id', '=', 'u.worker_id')
+                    ->leftJoin('departments as d', 'u.department_id', '=', 'd.department_id')
+                    ->whereRaw("UPPER(TRIM(COALESCE(el.status, 'PENDING'))) = ?", ['PENDING'])
                     ->orderByDesc('el.created_at')
                     ->limit(10)
-                    ->select('el.*', 'w.full_name', 'w.department')
+                    ->select('el.*', 'u.full_name', 'd.department_name')
                     ->get();
 
                 foreach ($elRequests as $el) {
                     $items[] = [
-                        'id'      => 'el_' . $el->id,
+                        'id'      => 'el_' . ($el->leave_id ?? $el->id ?? 0),
                         'title'   => 'Emergency Leave: ' . ($el->full_name ?? $el->worker_id),
-                        'meta'    => ($el->department ?? 'Staff') . ' • ' . ($el->reason ?? 'Pending review'),
+                        'meta'    => ($el->department_name ?? 'Staff') . ' • ' . ($el->reason ?? 'Pending review'),
                         'timeAgo' => !empty($el->created_at) ? \Carbon\Carbon::parse($el->created_at)->diffForHumans() : 'Recently',
-                        'url'     => route('hr.emergency_leave') . '?review_id=' . $el->id,
+                        'url'     => route('hr.emergency_leave') . '?review_id=' . ($el->leave_id ?? $el->id ?? 0),
                         'unread'  => true,
                     ];
                 }
             }
         } elseif ($role === 'LEADER') {
-            // Semak staf dalam jabatan leader yang belum selesai dinilai
-            $dept = $user->department ?? '';
-            if (!empty($dept) && \Illuminate\Support\Facades\Schema::hasTable('workers')) {
-                $pendingStaff = DB::table('workers')
-                    ->where('department', $dept)
-                    ->where('role', 'Staff')
-                    ->where(function ($q) {
-                        $q->whereNull('leader_rating')->orWhere('leader_rating', 0);
-                    })
-                    ->get();
+            $payload = $this->buildLeaderDashboardPayload();
+            $pendingStaff = collect($payload['staffList'] ?? [])->whereNull('rating');
 
-                if ($pendingStaff->count() > 0) {
-                    $names = $pendingStaff->pluck('full_name')->take(3)->implode(', ');
-                    $items[] = [
-                        'id'      => 'ldr_pending_' . $dept,
-                        'title'   => 'Pending Team Evaluations (' . $pendingStaff->count() . ')',
-                        'meta'    => 'Awaiting rating input for ' . $names . ($pendingStaff->count() > 3 ? '...' : ''),
-                        'timeAgo' => 'Action required',
-                        'url'     => route('leader.input_rating'),
-                        'unread'  => true,
-                    ];
-                }
+            if ($pendingStaff->count() > 0) {
+                $names = $pendingStaff->pluck('name')->take(3)->implode(', ');
+                $items[] = [
+                    'id'      => 'ldr_pending_' . ($payload['deptName'] ?? 'TEAM'),
+                    'title'   => 'Pending Team Evaluations (' . $pendingStaff->count() . ')',
+                    'meta'    => 'Awaiting rating & justification for ' . $names . ($pendingStaff->count() > 3 ? '...' : ''),
+                    'timeAgo' => 'Action required',
+                    'url'     => route('leader.input_rating'),
+                    'unread'  => true,
+                ];
             }
         }
 
@@ -2939,7 +3060,7 @@ class FypController extends Controller
     public function markGlobalNotificationsRead(Request $request)
     {
         $user = Auth::user();
-        if ($user && \Illuminate\Support\Facades\Schema::hasTable('notifications')) {
+        if ($user && Schema::hasTable('notifications')) {
             DB::table('notifications')
                 ->where('user_id', $user->worker_id ?? $user->id)
                 ->update(['is_read' => 1]);

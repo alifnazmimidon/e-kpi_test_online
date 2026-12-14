@@ -5,6 +5,19 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/leader/dashboard.css') }}">
+    <style>
+        .receipt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
+        .receipt-cell { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
+        .receipt-cell span { display: block; font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 600; }
+        .receipt-cell strong { font-size: 0.95rem; color: #0f172a; }
+        .receipt-remark-box { background: #f1f5f9; border-left: 3px solid #2563eb; padding: 10px 12px; border-radius: 6px; font-size: 0.88rem; color: #1e293b; margin-top: 8px; white-space: pre-wrap; }
+        @media print {
+            body * { visibility: hidden; }
+            #dashSlipDialog, #dashSlipDialog * { visibility: visible; }
+            #dashSlipDialog { position: fixed; inset: 0; width: 100%; max-width: 100%; border: none; box-shadow: none; }
+            #dashSlipDialog .modal-footer, #dashSlipDialog .modal-close-btn { display: none !important; }
+        }
+    </style>
 @endpush
 
 @push('svg_symbols')
@@ -25,9 +38,16 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
     <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
     <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
 @endpush
 
 @section('content')
+    @php
+        $wTasks  = $seedData['weights']['tasks'] ?? 40;
+        $wAtt    = $seedData['weights']['attendance'] ?? 20;
+        $wLeader = $seedData['weights']['leader'] ?? 40;
+    @endphp
     <main class="dept-main-container" id="main">
 
         <!-- HEADER STRIP -->
@@ -120,9 +140,9 @@
                         <tr>
                             <th scope="col" style="width: 50px;">NO</th>
                             <th scope="col" style="width: 180px;" aria-sort="none"><button type="button" class="sort-btn left" data-sort="name">STAFF NAME<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-                            <th scope="col" style="width: 110px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="kpi">KPI (/40)<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-                            <th scope="col" style="width: 140px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="attendance">ATTENDANCE (/20)<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
-                            <th scope="col" style="width: 130px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="rating">RATING (/40)<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+                            <th scope="col" style="width: 110px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="kpi">KPI (/{{ $wTasks }})<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+                            <th scope="col" style="width: 140px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="attendance">ATTENDANCE (/{{ $wAtt }})<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+                            <th scope="col" style="width: 130px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="rating">RATING (/{{ $wLeader }})<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
                             <th scope="col" style="width: 120px;" aria-sort="none"><button type="button" class="sort-btn" data-sort="totalScore">TOTAL SCORE<svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg></button></th>
                             <th scope="col" style="width: 140px;">STATUS</th>
                             <th scope="col" style="width: 130px;">EOM BADGE</th>
@@ -209,12 +229,20 @@
                     </div>
                 </div>
 
+                <div style="margin-top:12px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <label for="modalRemark" style="font-size:0.8rem;font-weight:700;">5. Evaluation Justification / Remarks (Required for HR Audit) *</label>
+                        <span id="modalRemarkCounter" style="font-size:0.75rem;color:#64748b;">0 / 15 min chars</span>
+                    </div>
+                    <textarea id="modalRemark" rows="3" maxlength="1000" required placeholder="Specify why you gave these scores (min. 15 characters)..." style="width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:0.86rem;"></textarea>
+                </div>
+
                 <span class="field-error" id="ratingError" role="alert" hidden></span>
 
                 <div class="score-breakdown-box" aria-live="polite">
-                    <div class="breakdown-row"><span>Leader Rating (/40):</span> <strong id="modalLeaderTotalVal">0.0 / 40</strong></div>
-                    <div class="breakdown-row"><span>KPI Score (/40):</span> <strong id="modalKpiVal">0.0</strong></div>
-                    <div class="breakdown-row"><span>Attendance (/20):</span> <strong id="modalAttVal">0.0</strong></div>
+                    <div class="breakdown-row"><span>Weighted Leader (/{{ $wLeader }}%):</span> <strong id="modalLeaderTotalVal">0.0 / {{ $wLeader }}%</strong></div>
+                    <div class="breakdown-row"><span>KPI Score (/{{ $wTasks }}%):</span> <strong id="modalKpiVal">0.0</strong></div>
+                    <div class="breakdown-row"><span>Attendance (/{{ $wAtt }}%):</span> <strong id="modalAttVal">0.0</strong></div>
                     <div class="breakdown-row"><span>Projected Status:</span> <strong id="modalStatus">-</strong></div>
                     <div class="breakdown-row highlight"><span>Projected Total:</span> <strong id="modalProjectedTotal">0.0%</strong></div>
                 </div>
@@ -224,6 +252,23 @@
         <div class="modal-footer">
             <button type="button" class="btn-modal-secondary" id="ratingCancel">Cancel</button>
             <button type="submit" form="ratingForm" class="btn-modal-primary" id="ratingSave">Save Rating</button>
+        </div>
+    </dialog>
+
+    <!-- EVALUATION SLIP RECEIPT DIALOG -->
+    <dialog class="dept-dialog" id="dashSlipDialog" aria-labelledby="dashSlipTitle" style="max-width:580px;width:94%;">
+        <div class="modal-header">
+            <div class="modal-title-group">
+                <svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg>
+                <h3 id="dashSlipTitle">Evaluation Summary Report Slip</h3>
+            </div>
+            <button type="button" class="modal-close-btn" id="dashSlipCloseX" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="modal-body" id="dashSlipBody"></div>
+        <div class="modal-footer">
+            <a href="{{ route('leader.reports') }}" class="btn-modal-secondary" style="text-decoration:none;">Open Team Reports</a>
+            <button type="button" class="btn-modal-secondary" id="btnDashPrintSlip"><svg class="icon" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><use href="#i-printer"/></svg>Print / PDF</button>
+            <button type="button" class="btn-modal-primary" id="dashSlipDone">Done</button>
         </div>
     </dialog>
 
@@ -277,9 +322,6 @@
             });
         }
 
-        /* =====================================================
-           HELPERS
-        ===================================================== */
         const $ = id => document.getElementById(id);
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -329,11 +371,12 @@
             });
         }
 
-        /* =====================================================
-           STATE
-        ===================================================== */
         let DEPT_NAME = seed.deptName || 'WEBTECH';
-        const MAX = { kpi: 40, attendance: 20, rating: 40 };
+        const WEIGHTS = {
+            tasks: Number(seed.weights?.tasks ?? 40),
+            attendance: Number(seed.weights?.attendance ?? 20),
+            leader: Number(seed.weights?.leader ?? 40)
+        };
         let staffList = Array.isArray(seed.staffList) ? seed.staffList : [];
         let LAST_QUARTER_AVG = Number(seed.lastQuarterAvg || 85.9);
 
@@ -350,13 +393,12 @@
 
         let filterKey = 'all', sort = { key: null, dir: 'asc' }, activeEditId = null, flashId = null, animateRows = true;
 
-        /* =====================================================
-           SCORING
-        ===================================================== */
         function statusFor(total) {
+            const gold = Number(seed.goldThreshold || 85);
+            const silver = Number(seed.silverThreshold || 75);
             if (total === null) return { text: 'INCOMPLETE', cls: 'incomplete', icon: 'clock' };
-            if (total >= 90) return { text: 'EXCELLENCE', cls: 'complete', icon: 'check' };
-            if (total >= 80) return { text: 'GOOD', cls: 'complete', icon: 'check' };
+            if (total >= gold) return { text: 'EXCELLENCE', cls: 'complete', icon: 'check' };
+            if (total >= silver) return { text: 'GOOD', cls: 'complete', icon: 'check' };
             return { text: 'ATTENTION', cls: 'attention', icon: 'alert-circle' };
         }
 
@@ -373,9 +415,6 @@
             return { processed, qualified: ranked.length, q };
         }
 
-        /* =====================================================
-           RENDER
-        ===================================================== */
         function renderCutoff() {
             const cutoff = getCutoffDate();
             const days = Math.round((cutoff - todayStart()) / 86400000);
@@ -421,28 +460,10 @@
             $('warningIcon').querySelector('use').setAttribute('href', complete ? '#i-check' : '#i-alert');
             $('warningTitle').textContent = complete ? 'ALL CLEAR :' : 'SYSTEM WARNING :';
             $('warningMsgText').textContent = complete
-                ? 'ALL LEADER RATINGS HAVE BEEN SUBMITTED FOR THIS QUARTER.'
+                ? 'ALL LEADER RATINGS AND JUSTIFICATIONS HAVE BEEN SUBMITTED FOR THIS MONTH.'
                 : `${pending.length} STAFF MEMBER${pending.length > 1 ? 'S' : ''} (${pending.map(s => s.name.toUpperCase()).join(', ')}) ${pending.length > 1 ? 'ARE' : 'IS'} MISSING LEADER RATING INPUTS BEFORE CUT OFF DATE.`;
             btn.hidden = complete || pending.length === 0;
-
-            //renderNotifications(pending);
         }
-
-        // function renderNotifications(pending) {
-        //     const list = $('notificationList'), badge = $('notifBadge');
-        //     if (!list || !badge) return;
-        //     if (!pending.length) {
-        //         list.innerHTML = `<div class="no-notifications">${icon('check')}<p>No new notifications</p></div>`;
-        //         badge.style.display = 'none';
-        //         return;
-        //     }
-        //     list.innerHTML = `<div class="notification-item unread">
-        //             <h4 class="notif-title">Rating Input Pending</h4>
-        //             <p class="notif-desc">${pending.length} staff member${pending.length > 1 ? 's' : ''} (${esc(pending.map(s => s.name).join(', '))}) ${pending.length > 1 ? 'are' : 'is'} missing leader rating before cut-off date.</p>
-        //             <span class="notif-time">Action required</span>
-        //         </div>`;
-        //     badge.textContent = pending.length; badge.style.display = 'inline-block';
-        // }
 
         function renderStaffTable() {
             const data = processStaffData();
@@ -477,13 +498,16 @@
                 return `
                     <tr class="${animateRows ? 'enter' : ''} ${pending ? 'pending' : ''} ${String(s.id) === String(flashId) ? 'flash' : ''}" style="--i:${i}">
                         <td><strong>${i + 1}</strong></td>
-                        <td style="text-align:left;padding-left:16px"><span class="staff-name-text">${esc(s.name)}</span></td>
+                        <td style="text-align:left;padding-left:16px">
+                            <span class="staff-name-text">${esc(s.name)}</span>
+                            ${s.remark ? `<div style="font-size:0.74rem;color:#64748b;margin-top:2px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(s.remark)}">"${esc(s.remark)}"</div>` : ''}
+                        </td>
                         <td>${s.kpi.toFixed(1)}</td>
                         <td>${s.attendance.toFixed(1)}</td>
                         <td><span class="score-highlight ${pending ? 'empty' : ''}">${pending ? '-' : s.rating.toFixed(1)}</span></td>
                         <td>
                             <strong class="total-score-text">${pending ? 'PENDING' : s.totalScore.toFixed(1) + '%'}</strong>
-                            ${pending ? '' : `<div class="mini-bar ${s.totalScore < 80 ? 'low' : ''}"><i style="--p:${Math.min(s.totalScore, 100) / 100}"></i></div>`}
+                            ${pending ? '' : `<div class="mini-bar ${s.totalScore < qualifyScore() ? 'low' : ''}"><i style="--p:${Math.min(s.totalScore, 100) / 100}"></i></div>`}
                         </td>
                         <td><span class="status-pill ${s.status.cls}">${icon(s.status.icon)}${s.status.text}</span></td>
                         <td>${eom}</td>
@@ -502,9 +526,6 @@
             $('staffTableBody').innerHTML = Array.from({ length: 4 }, () => `<tr>${'<td><span class="skel"></span></td>'.repeat(9)}</tr>`).join('');
         }
 
-        /* =====================================================
-           RATING DIALOG (4 CRITERIA -> SAVES DIRECTLY TO MYSQL)
-        ===================================================== */
         function getCriteriaValues() {
             const ids = ['critQ1', 'critQ2', 'critQ3', 'critQ4'];
             const vals = {};
@@ -529,15 +550,23 @@
             const s = staffList.find(x => String(x.id) === String(activeEditId));
             if (!s) return { valid: false };
             const { valid, eval: evalObj, totalLeader } = getCriteriaValues();
+            const remarkText = ($('modalRemark')?.value || '').trim();
+            const remarkOk = remarkText.length >= 15;
 
-            $('modalLeaderTotalVal').textContent = valid ? `${totalLeader.toFixed(1)} / 40` : '0.0 / 40';
-            const total = valid ? round1(Number(s.kpi) + Number(s.attendance) + totalLeader) : null;
+            if ($('modalRemarkCounter')) {
+                $('modalRemarkCounter').textContent = remarkOk ? `${remarkText.length} chars (Ready)` : `${remarkText.length} / 15 min chars`;
+                $('modalRemarkCounter').style.color = remarkOk ? '#16a34a' : '#64748b';
+            }
+
+            const weightedLeader = valid ? round1((totalLeader / 40.0) * WEIGHTS.leader) : 0;
+            $('modalLeaderTotalVal').textContent = valid ? `${weightedLeader.toFixed(1)} / ${WEIGHTS.leader}% (Raw ${totalLeader.toFixed(1)}/40)` : `0.0 / ${WEIGHTS.leader}%`;
+            const total = valid ? round1(Number(s.kpi) + Number(s.attendance) + weightedLeader) : null;
             $('modalProjectedTotal').textContent = total === null ? '-' : total.toFixed(1) + '%';
             const st = statusFor(total);
             $('modalStatus').textContent = valid ? st.text : '-';
             $('modalStatus').style.color = !valid ? '' : st.cls === 'attention' ? '#e11d48' : '#16a34a';
-            $('ratingSave').disabled = !valid;
-            return { valid, eval: evalObj, totalLeader };
+            $('ratingSave').disabled = !valid || !remarkOk;
+            return { valid: valid && remarkOk, eval: evalObj, totalLeader: weightedLeader, remark: remarkText };
         }
 
         function setRatingError(msg) {
@@ -565,6 +594,7 @@
                 $(id).value = '';
                 $(`sliderQ${idx + 1}`).value = 0;
             });
+            if ($('modalRemark')) $('modalRemark').value = '';
 
             setRatingError('');
             previewTotals();
@@ -572,7 +602,35 @@
             $('critQ1').focus();
         }
 
-        async function applyRating(id, evalPayload) {
+        function showDashSlip(receipt) {
+            const c = receipt.criteria || {};
+            const w = receipt.weights || WEIGHTS;
+            $('dashSlipBody').innerHTML = `
+                <div class="modal-staff-info" style="margin-bottom:12px;">
+                    <strong>${esc(receipt.staffName)} (${esc(receipt.workerId)})</strong>
+                    <span>${esc(receipt.designation)} • Period: ${esc(receipt.period)}</span>
+                </div>
+                <div class="receipt-grid">
+                    <div class="receipt-cell"><span>1. Work Quality</span><strong>${Number(c.q1 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>2. Problem Solving</span><strong>${Number(c.q2 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>3. Teamwork</span><strong>${Number(c.q3 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>4. Initiative &amp; Discipline</span><strong>${Number(c.q4 ?? 0).toFixed(1)} / 10</strong></div>
+                    <div class="receipt-cell"><span>Task Score (/${w.tasks}%)</span><strong>${Number(receipt.tasksScore).toFixed(1)}%</strong></div>
+                    <div class="receipt-cell"><span>Attendance (/${w.attendance}%)</span><strong>${Number(receipt.attendanceScore).toFixed(1)}%</strong></div>
+                    <div class="receipt-cell"><span>Weighted Leader (/${w.leader}%)</span><strong>${Number(receipt.leaderScore).toFixed(1)}% (${Number(receipt.rawLeaderSum).toFixed(1)}/40)</strong></div>
+                    <div class="receipt-cell" style="background:#eff6ff;border-color:#bfdbfe;"><span>Final Total KPI Score</span><strong style="color:#1d4ed8;font-size:1.05rem;">${Number(receipt.totalScore).toFixed(1)}% (${esc(receipt.status)})</strong></div>
+                </div>
+                <div style="font-size:0.78rem;font-weight:700;color:#475569;text-transform:uppercase;">Leader Justification / Remarks:</div>
+                <div class="receipt-remark-box">${esc(receipt.remark || 'No justification provided.')}</div>
+                <div style="margin-top:12px;font-size:0.78rem;color:#64748b;display:flex;justify-content:space-between;">
+                    <span>Evaluated by: <strong>${esc(receipt.evaluatedBy)}</strong></span>
+                    <span>Submitted: ${esc(receipt.submittedAt)}</span>
+                </div>
+            `;
+            $('dashSlipDialog').showModal();
+        }
+
+        async function applyRating(id, evalPayload, remarkText) {
             const s = staffList.find(x => String(x.id) === String(id));
             if (!s) return;
 
@@ -586,7 +644,7 @@
                         'X-Requested-With': 'XMLHttpRequest',
                         'X-CSRF-TOKEN': csrfToken
                     },
-                    body: JSON.stringify({ worker_id: id, eval: evalPayload })
+                    body: JSON.stringify({ worker_id: id, eval: evalPayload, remark: remarkText })
                 });
 
                 const data = await res.json();
@@ -600,7 +658,10 @@
 
                 flashId = id;
                 renderStaffTable();
-                toast(`Final rating for ${s.name} saved. Use Revise on KPI Management page for any future changes.`, 'success', { duration: 5000 });
+                if (data.receipt) {
+                    showDashSlip(data.receipt);
+                }
+                toast(`Rating & justification for ${s.name} saved.`, 'success', { duration: 5000 });
             } catch (err) {
                 console.error('[Save Rating Error]:', err);
                 toast(err.message || 'Failed to save rating to database.', 'error');
@@ -609,19 +670,16 @@
 
         function saveRating(e) {
             e.preventDefault();
-            const { valid, eval: evalObj } = previewTotals();
+            const { valid, eval: evalObj, remark } = previewTotals();
             if (!valid) {
-                setRatingError('Please enter a valid score between 0 and 10 for all 4 criteria.');
+                setRatingError('Please enter valid scores (0-10) for all 4 criteria and a justification of at least 15 characters.');
                 return;
             }
             const id = activeEditId;
             $('ratingDialog').close();
-            applyRating(id, evalObj);
+            applyRating(id, evalObj, remark);
         }
 
-        /* =====================================================
-           EMAIL REMINDER
-        ===================================================== */
         let cooldownTimer = null;
 
         async function sendEmailReminder() {
@@ -667,9 +725,6 @@
             tick(); cooldownTimer = setInterval(tick, 1000);
         }
 
-        /* =====================================================
-           SYNC STATUS (FETCH LIVE MYSQL DATA)
-        ===================================================== */
         let lastSync = null, syncState = 'idle', firstLoad = true;
 
         function relTime(ts) {
@@ -712,9 +767,6 @@
             renderSync();
         }
 
-        /* =====================================================
-           INIT
-        ===================================================== */
         document.addEventListener('DOMContentLoaded', () => {
             $('deptName').textContent = `DEPARTMENT : ${DEPT_NAME}`;
 
@@ -759,10 +811,19 @@
                 });
             });
 
+            $('modalRemark')?.addEventListener('input', () => {
+                setRatingError('');
+                previewTotals();
+            });
+
             $('ratingCancel').addEventListener('click', () => dlg.close());
             $('ratingCloseX').addEventListener('click', () => dlg.close());
             dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
             dlg.addEventListener('close', () => { activeEditId = null; });
+
+            $('dashSlipCloseX')?.addEventListener('click', () => $('dashSlipDialog').close());
+            $('dashSlipDone')?.addEventListener('click', () => $('dashSlipDialog').close());
+            $('btnDashPrintSlip')?.addEventListener('click', () => window.print());
 
             $('btnReminder').addEventListener('click', sendEmailReminder);
 

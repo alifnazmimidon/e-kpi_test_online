@@ -109,6 +109,8 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
     <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></symbol>
 @endpush
 
 @section('content')
@@ -199,6 +201,9 @@
                         <svg class="icon btn-icon" aria-hidden="true"><use href="#i-send"/></svg>
                         <svg class="icon btn-spinner" aria-hidden="true"><use href="#i-loader"/></svg>
                         <span id="submitHrLabel">SUBMIT REPORT TO HR</span>
+                    </button>
+                    <button type="button" class="btn-action btn-export" id="btnRecalculate" title="Sync latest task & weightage scores">
+                        <span>RECALCULATE SCORES</span>
                     </button>
                 </div>
             </div>
@@ -687,6 +692,38 @@
                 firstLoad = false; renderSync();
             }
         }
+        async function recalculateMonthScores() {
+            const r = report();
+            const lockStatus = (r.lockStatus || 'OPEN').toUpperCase();
+            if (r.submittedAt && lockStatus !== 'UNLOCKED') {
+                toast('Report is locked. Request unlock from HR first.', 'error');
+                return;
+            }
+            const btn = $('btnRecalculate');
+            if (btn) btn.disabled = true;
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const res = await fetch(@json(route('leader.reports.recalculate')), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf
+                    },
+                    body: JSON.stringify({ month: state.month })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || 'Failed to recalculate.');
+                await fetchReportsFromBackend();
+                toast(data.message || 'All staff scores recalculated with latest weights.');
+            } catch (err) {
+                toast(err.message || 'Recalculation failed.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
 
         document.addEventListener('DOMContentLoaded', () => {
             render();
@@ -717,6 +754,7 @@
                 window.print();
             });
             $('btnSubmitHr')?.addEventListener('click', submitToHr);
+            $('btnRecalculate')?.addEventListener('click', recalculateMonthScores);
 
             // Request Unlock Modal handlers
             $('btnRequestUnlock')?.addEventListener('click', () => {

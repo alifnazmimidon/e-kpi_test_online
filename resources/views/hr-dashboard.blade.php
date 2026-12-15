@@ -402,11 +402,11 @@
                                     {{ strtoupper($dept->status) }} ({{ $dept->submitted }}/{{ $dept->total_staff }})
                                 </span>
                                 @if($lockStatus === 'REQUESTED')
-                                    <div><span class="lock-badge requested">🔓 Unlock Requested</span></div>
+                                    <div><span class="lock-badge requested">Unlock Requested</span></div>
                                 @elseif($lockStatus === 'LOCKED')
-                                    <div><span class="lock-badge locked">🔒 Locked</span></div>
+                                    <div><span class="lock-badge locked">Locked</span></div>
                                 @elseif($lockStatus === 'UNLOCKED')
-                                    <div><span class="lock-badge unlocked">✏️ Unlocked for Revision</span></div>
+                                    <div><span class="lock-badge unlocked">Unlocked for Revision</span></div>
                                 @endif
                             </td>
                             <td>

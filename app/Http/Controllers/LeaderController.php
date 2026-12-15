@@ -1160,6 +1160,51 @@ class LeaderController extends Controller
                     'lock_status'    => 'LOCKED',
                 ]);
         }
+        // Tetapkan lencana GOLD & SILVER akhir bagi jabatan untuk bulan ini
+        [$matchingDeptIds] = $this->resolveLeaderDepartment($user);
+        $weights   = $this->getActiveKpiWeights();
+        $deptStaff = User::whereIn('department_id', $matchingDeptIds)
+            ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER'])
+            ->pluck('worker_id')
+            ->toArray();
+
+        DB::table('monthly_evaluations')
+            ->whereIn('worker_id', $deptStaff)
+            ->where('evaluation_month', $evalMonth)
+            ->where('evaluation_year', $evalYear)
+            ->update(['eom_badge' => 'NONE']);
+
+        $topRanked = DB::table('monthly_evaluations')
+            ->whereIn('worker_id', $deptStaff)
+            ->where('evaluation_month', $evalMonth)
+            ->where('evaluation_year', $evalYear)
+            ->where('evaluation_status', '!=', 'PENDING')
+            ->where('total_score', '>=', $weights['silver'])
+            ->orderByDesc('total_score')
+            ->orderByDesc('leader_score')
+            ->limit(2)
+            ->get();
+
+        if (isset($topRanked[0])) {
+            DB::table('monthly_evaluations')->where('evaluation_id', $topRanked[0]->evaluation_id)->update(['eom_badge' => 'GOLD']);
+        }
+        if (isset($topRanked[1])) {
+            DB::table('monthly_evaluations')->where('evaluation_id', $topRanked[1]->evaluation_id)->update(['eom_badge' => 'SILVER']);
+        }
+
+        // Hantar notifikasi kepada HR jika jadual notifications wujud
+        if (Schema::hasTable('notifications')) {
+            $hrIds = User::whereIn(DB::raw('UPPER(role)'), ['HR', 'ADMIN'])->pluck('worker_id');
+            foreach ($hrIds as $hrId) {
+                DB::table('notifications')->insert([
+                    'worker_id'  => $hrId,
+                    'title'      => 'Department KPI Report Submitted',
+                    'message'    => "{$deptName} ({$monthData['title']}) submitted by {$user->full_name} with {$deptAvg}% average.",
+                    'is_read'    => false,
+                    'created_at' => $now,
+                ]);
+            }
+        }
 
         return response()->json([
             'success'     => true,
@@ -1214,6 +1259,85 @@ class LeaderController extends Controller
             'success'    => true,
             'lockStatus' => 'REQUESTED',
             'message'    => 'Permohonan buka kunci telah dihantar kepada HR untuk kelulusan.',
+        ]);
+    }
+    public function recalculateReportScores(Request $request)
+    {
+        $request->validate(['month' => 'required|string|max:30']);
+
+        $user = Auth::user();
+        [$matchingDeptIds, $deptName] = $this->resolveLeaderDepartment($user);
+
+        $monthKey   = strtoupper(trim($request->input('month')));
+        $parsedDate = Carbon::createFromFormat('F_Y', ucfirst(strtolower($monthKey)))->startOfMonth();
+        $evalYear   = (int) $parsedDate->year;
+        $evalMonth  = (int) $parsedDate->month;
+
+        $lockState = $this->getDepartmentSubmissionLockState($deptName, $evalYear, $evalMonth);
+        if ($lockState['isLocked']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Report is locked by HR. Cannot recalculate scores.',
+            ], 423);
+        }
+
+        $weights        = $this->getActiveKpiWeights();
+        $criteriaList   = $this->getActiveLeaderCriteria();
+        $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
+        $maxRawSum      = max(1, count($criteriaList)) * 10.0;
+
+        $staffRows = User::whereIn('department_id', $matchingDeptIds)
+            ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER'])
+            ->where('worker_id', '!=', $user->worker_id)
+            ->get();
+
+        foreach ($staffRows as $staff) {
+            $eval = DB::table('monthly_evaluations')
+                ->where('worker_id', $staff->worker_id)
+                ->where('evaluation_month', $evalMonth)
+                ->where('evaluation_year', $evalYear)
+                ->first();
+
+            $newTaskScore = round($this->calculateMonthlyTaskScore($staff->worker_id, $evalYear, $evalMonth), 2);
+            $newAttScore  = round($weights['attendance'], 2);
+
+            if ($eval) {
+                $newLeaderScore = (float) $eval->leader_score;
+                if (!empty($eval->criteria_scores)) {
+                    $decoded = json_decode($eval->criteria_scores, true);
+                    if (is_array($decoded)) {
+                        $rawSum = collect($decoded)->filter(fn($v) => $v !== null)->sum();
+                        $newLeaderScore = round(($rawSum / $maxRawSum) * $totalLeaderMax, 2);
+                    }
+                } elseif ($newLeaderScore > $totalLeaderMax) {
+                    $newLeaderScore = round(($newLeaderScore / 40.0) * $totalLeaderMax, 2);
+                }
+
+                $isPending = strtoupper((string) $eval->evaluation_status) === 'PENDING' && empty($eval->submitted_by_leader);
+                $newTotal  = round($newTaskScore + $newAttScore + ($isPending ? 0 : $newLeaderScore), 2);
+                $newStatus = $isPending
+                    ? 'PENDING'
+                    : ($newTotal >= $weights['gold'] ? 'EXCELLENCE' : ($newTotal >= $weights['silver'] ? 'GOOD' : 'ATTENTION'));
+
+                DB::table('monthly_evaluations')
+                    ->where('evaluation_id', $eval->evaluation_id)
+                    ->update([
+                        'tasks_score'       => $newTaskScore,
+                        'attendance_score'  => $newAttScore,
+                        'leader_score'      => $isPending ? 0 : $newLeaderScore,
+                        'total_score'       => $newTotal,
+                        'evaluation_status' => $newStatus,
+                    ]);
+
+                if (!$isPending) {
+                    User::where('worker_id', $staff->worker_id)->update(['kpi_score' => $newTotal]);
+                }
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'All staff KPI scores recalculated using latest weightages.',
         ]);
     }
 }

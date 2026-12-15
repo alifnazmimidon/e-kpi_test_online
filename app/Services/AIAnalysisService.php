@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class AIAnalysisService
 {
@@ -83,7 +84,7 @@ class AIAnalysisService
         });
 
         // 2. Beban tugasan tertunggak (PENDING / IN_PROGRESS) dari tasks_etracker
-        $backlogByStaff = \Illuminate\Support\Facades\Schema::hasTable('tasks_etracker')
+        $backlogByStaff = Schema::hasTable('tasks_etracker')
             ? DB::table('tasks_etracker as t')
                 ->join('users as u', 't.worker_id', '=', 'u.worker_id')
                 ->leftJoin('departments as d', 'u.department_id', '=', 'd.department_id')
@@ -99,22 +100,13 @@ class AIAnalysisService
                 ->get()
             : collect();
 
-        // 3. Permohonan Emergency Leave yang masih menunggu kelulusan HR
-        $pendingLeavesCount = 0;
-        if (\Illuminate\Support\Facades\Schema::hasTable('emergency_leaves')) {
-            $statusCol = \Illuminate\Support\Facades\Schema::hasColumn('emergency_leaves', 'status') ? 'status' : null;
-            $pendingLeavesCount = $statusCol
-                ? DB::table('emergency_leaves')->whereRaw("UPPER(TRIM(COALESCE(`{$statusCol}`, 'PENDING'))) = ?", ['PENDING'])->count()
-                : DB::table('emergency_leaves')->count();
-        }
-
-        // 4. Sasaran jabatan suku tahunan vs laporan yang sudah dihantar ke HR
+        // 3. Sasaran jabatan suku tahunan vs laporan yang sudah dihantar ke HR
         $deptTargets = DB::table('departments')
             ->where('quarter', $quarter)
             ->select('department_name', 'target_score', 'status')
             ->get();
 
-        $submittedDepts = \Illuminate\Support\Facades\Schema::hasTable('hr_submissions')
+        $submittedDepts = Schema::hasTable('hr_submissions')
             ? DB::table('hr_submissions')
                 ->where('evaluation_year', $evalYear)
                 ->where('evaluation_month', $evalMonth)
@@ -123,7 +115,14 @@ class AIAnalysisService
                 ->all()
             : [];
 
-        // Tapis hanya staf paling relevan (3 terendah, 3 tertinggi, dan semua PENDING) supaya prompt ringan & pantas
+        $unsubmittedDeptsCount = $deptTargets
+            ->pluck('department_name')
+            ->map(fn($n) => strtoupper(trim($n)))
+            ->unique()
+            ->reject(fn($n) => in_array($n, $submittedDepts, true))
+            ->count();
+
+        // Tapis hanya staf paling relevan (terendah, tertinggi, dan PENDING) supaya prompt ringan & pantas
         $relevantEvals = $evaluationsWithDelta->sortBy('current_kpi_score')->take(4)
             ->merge($evaluationsWithDelta->sortByDesc('current_kpi_score')->take(3))
             ->merge($evaluationsWithDelta->where('submission_status', 'PENDING'))
@@ -134,14 +133,14 @@ class AIAnalysisService
             'thresholds'               => $settings,
             'department_targets'       => $deptTargets,
             'departments_submitted_hr' => $submittedDepts,
-            'pending_emergency_leaves' => $pendingLeavesCount,
+            'unsubmitted_dept_reports' => $unsubmittedDeptsCount,
             'unfinished_tasks_backlog' => $backlogByStaff,
             'staff_evaluations'        => $relevantEvals,
         ];
 
         $focusAngles = [
-            1 => 'Highlight the sharpest score drops with root causes, heaviest task backlogs, pending approvals, department target gaps, and top EOM contenders.',
-            2 => 'Focus on preventative coaching for borderline staff, task completion bottlenecks, HR review queues, under-target teams, and month-over-month improvers.',
+            1 => 'Highlight the sharpest score drops with root causes, heaviest task backlogs, pending department submissions, department target gaps, and top EOM contenders.',
+            2 => 'Focus on preventative coaching for borderline staff, task completion bottlenecks, pending evaluation queues, under-target teams, and month-over-month improvers.',
             3 => 'Provide an executive HR briefing covering root-cause risk, workload distribution, submission compliance, target variance, and award-ready talent.',
         ];
         $selectedFocus = $focusAngles[(($variation - 1) % 3) + 1];
@@ -156,14 +155,15 @@ class AIAnalysisService
 
         STRICT LANGUAGE & CATEGORY RULES:
         1. Write ALL output strictly in clear, professional English. Do NOT use Malay.
-        2. NEVER use database column names or underscores like "leader_score", "tasks_score", "attendance_score", "total_score", or "evaluation_status". Use natural HR terms like "leader rating", "task completion", "attendance", and "overall KPI score".
-        3. Generate 5 distinct cards covering these exact 5 categories (one card per category):
+        2. NEVER mention emergency leave or leave requests anywhere in the output.
+        3. NEVER use database column names or underscores like "leader_score", "tasks_score", "attendance_score", "total_score", or "evaluation_status". Use natural HR terms like "leader rating", "task completion", "attendance", and "overall KPI score".
+        4. Generate 5 distinct cards covering these exact 5 categories (one card per category):
            - "ROOT-CAUSE ALERT": Identify a staff member with low/dropping score and state the specific weak component (task completion, attendance, or leader rating) plus month-over-month change if available.
            - "WORKLOAD & OVERLOAD": Highlight the staff/department carrying the highest unfinished task backlog.
-           - "COMPLIANCE & QUEUE": Highlight pending staff evaluations, unsubmitted department reports, or pending emergency leave reviews ({$pendingLeavesCount} pending).
+           - "COMPLIANCE & QUEUE": Highlight pending staff evaluations or unsubmitted department KPI reports ({$unsubmittedDeptsCount} departments pending submission).
            - "DEPT BENCHMARK": Compare a lagging department's performance against its quarterly target score.
            - "EOM & TOP MOMENTUM": Highlight the highest-scoring staff or strongest month-over-month improver eligible for Employee of the Month.
-        4. Keep text concise for the mini card ("summary"), and provide a richer 2-sentence explanation for the detailed modal ("details"):
+        5. Keep text concise for the mini card ("summary"), and provide a richer 2-sentence explanation for the detailed modal ("details"):
            - "title": Maximum 5 words.
            - "summary": 1 short sentence (maximum 18 words) with real names and numbers.
            - "details": 2 clear sentences explaining the root cause, metric comparison, and operational impact.
@@ -196,12 +196,12 @@ class AIAnalysisService
             $idx = max(0, $variation - 1);
             $fallbackInsights = [];
 
-            // 1. ROOT-CAUSE ALERT (Pusing ikut staf skor terendah ke-1, ke-2, ke-3...)
+            // 1. ROOT-CAUSE ALERT
             if ($sortedLow->isNotEmpty()) {
                 $targetEval = $sortedLow->get($idx % $sortedLow->count());
                 $weakArea = ((float) $targetEval->task_completion < 25)
                     ? 'low task completion'
-                    : (((float) $targetEval->attendance_rating < 18) ? 'attendance deductions' : 'low leader rating');
+                    : (((float) $targetEval->attendance_rating < 18) ? 'attendance shortfalls' : 'low leader rating');
                 $deltaText = $targetEval->score_change !== null
                     ? ' (' . ($targetEval->score_change >= 0 ? '+' : '') . $targetEval->score_change . '% vs last month)'
                     : '';
@@ -215,7 +215,7 @@ class AIAnalysisService
                 ];
             }
 
-            // 2. WORKLOAD & OVERLOAD (Pusing ikut senarai tugasan tertunggak)
+            // 2. WORKLOAD & OVERLOAD
             if ($sortedBacklog->isNotEmpty()) {
                 $topBacklog = $sortedBacklog->get($idx % $sortedBacklog->count());
                 $fallbackInsights[] = [
@@ -231,15 +231,15 @@ class AIAnalysisService
             $pendingEval = $pendingEvals->isNotEmpty() ? $pendingEvals->get($idx % $pendingEvals->count()) : null;
             $fallbackInsights[] = [
                 'tag'            => 'COMPLIANCE & QUEUE',
-                'title'          => $pendingEval ? "{$pendingEval->staff_name} Review Pending" : 'HR Approval Queue Status',
+                'title'          => $pendingEval ? "{$pendingEval->staff_name} Review Pending" : 'Department Submission Status',
                 'summary'        => $pendingEval
-                    ? "{$pendingEval->staff_name} ({$pendingEval->department}) has an incomplete evaluation alongside {$pendingLeavesCount} pending emergency leave requests."
-                    : "There are currently {$pendingLeavesCount} emergency leave requests awaiting HR verification across departments.",
-                'details'        => "Operational tracking shows {$pendingLeavesCount} emergency leave submissions awaiting HR verification alongside " . $pendingEvals->count() . " pending monthly evaluation records. Clearing these items ensures accurate monthly attendance and final KPI calculations.",
-                'recommendation' => 'Clear pending reviews and send reminders to incomplete departments.',
+                    ? "{$pendingEval->staff_name} ({$pendingEval->department}) still has an incomplete monthly KPI evaluation."
+                    : "{$unsubmittedDeptsCount} department(s) have not yet submitted their KPI report to HR.",
+                'details'        => "Operational tracking shows {$unsubmittedDeptsCount} department report(s) pending HR submission alongside " . $pendingEvals->count() . " incomplete staff evaluation records. Completing these reviews ensures accurate KPI and EOM calculations.",
+                'recommendation' => 'Send reminders to department leaders to finalize pending evaluations.',
             ];
 
-            // 4. DEPT BENCHMARK (Pusing ikut jabatan dalam quarter semasa)
+            // 4. DEPT BENCHMARK
             if ($sortedTargets->isNotEmpty()) {
                 $targetDept = $sortedTargets->get($idx % $sortedTargets->count());
                 $fallbackInsights[] = [
@@ -251,7 +251,7 @@ class AIAnalysisService
                 ];
             }
 
-            // 5. EOM & TOP MOMENTUM (Pusing ikut senarai top performer)
+            // 5. EOM & TOP MOMENTUM
             if ($sortedHigh->isNotEmpty()) {
                 $topEval = $sortedHigh->get($idx % $sortedHigh->count());
                 $fallbackInsights[] = [
@@ -330,7 +330,7 @@ class AIAnalysisService
         $selectedTone = $tones[(($variation - 1) % 3) + 1];
 
         $contextNote = $isLeader
-            ? "Penerima ialah Ketua Jabatan (Department Leader) bernama {$name}. Ingatkan beliau untuk melengkapkan dan menghantar penilaian KPI bulanan semua staf di bawah jabatan {$dept} sebelum hari ke-{$cutoffDay}."
+            ? "Penerima ialah Ketua Jabatan (Department Leader) bernama {$name}. Ingatkan beliau untuk melengkapkan dan menghantar penilaian KPI semua staf di bawah jabatan {$dept} sebelum hari ke-{$cutoffDay}."
             : "Penerima ialah Staf bernama {$name} dengan skor KPI terkini {$user->kpi_score}%. Ingatkan beliau untuk menyemak prestasi KPI dan berbincang dengan Ketua Jabatan {$dept}.";
 
         $prompt = <<<PROMPT
@@ -349,28 +349,27 @@ PROMPT;
 
         $result = $this->callGemini($prompt);
 
-        // 3 variasi templat peribadi jika API Gemini sesak (503) semasa klik Regenerate
         $idx = ($variation - 1) % 3;
 
         if ($isLeader) {
             $fallbackTemplates = [
                 [
-                    'subject' => "Action Required: Pending Monthly KPI Submissions ({$dept})",
-                    'body'    => "Dear {$name},\n\nThis is a friendly reminder from HR to complete and submit the pending monthly KPI evaluations for your team in {$dept} before the {$cutoffDay}th of this month.\n\nYour prompt action helps us finalize company-wide performance analytics on schedule.\n\nBest regards,\nHR Department\nInfinite Loop Media Sdn Bhd",
+                    'subject' => "Action Required: Pending KPI Submissions ({$dept})",
+                    'body'    => "Dear {$name},\n\nThis is a friendly reminder from HR to complete and submit the pending KPI evaluations for your team in {$dept} before the {$cutoffDay}th of this month.\n\nYour prompt action helps us finalize company-wide performance analytics on schedule.\n\nBest regards,\nHR Department\nInfinite Loop Media Sdn Bhd",
                 ],
                 [
-                    'subject' => "Follow-Up: {$dept} Monthly KPI Evaluation Deadline",
-                    'body'    => "Dear {$name},\n\nOur E-KPI system indicates that monthly staff evaluations for {$dept} are still pending submission. Kindly review and finalize all pending team assessments before the {$cutoffDay}th cutoff date.\n\nPlease reach out to HR if you require any assistance.\n\nWarm regards,\nHR Department\nInfinite Loop Media Sdn Bhd",
+                    'subject' => "Follow-Up: {$dept} KPI Evaluation Deadline",
+                    'body'    => "Dear {$name},\n\nOur E-KPI system indicates that staff evaluations for {$dept} are still pending submission. Kindly review and finalize all pending team assessments before the {$cutoffDay}th cutoff date.\n\nPlease reach out to HR if you require any assistance.\n\nWarm regards,\nHR Department\nInfinite Loop Media Sdn Bhd",
                 ],
                 [
                     'subject' => "Reminder: Finalize {$dept} Team KPI Assessments",
-                    'body'    => "Dear {$name},\n\nWe would like to remind you to submit the remaining monthly KPI ratings for {$dept} prior to the {$cutoffDay}th deadline so that monthly Employee of the Month (EOM) calculations can proceed smoothly.\n\nThank you for your leadership and cooperation.\n\nSincerely,\nHR Department\nInfinite Loop Media Sdn Bhd",
+                    'body'    => "Dear {$name},\n\nWe would like to remind you to submit the remaining KPI ratings for {$dept} prior to the {$cutoffDay}th deadline so that Employee of the Month (EOM) calculations can proceed smoothly.\n\nThank you for your leadership and cooperation.\n\nSincerely,\nHR Department\nInfinite Loop Media Sdn Bhd",
                 ],
             ];
         } else {
             $fallbackTemplates = [
                 [
-                    'subject' => "Performance Review Notice: Monthly KPI Follow-Up ({$dept})",
+                    'subject' => "Performance Review Notice: KPI Follow-Up ({$dept})",
                     'body'    => "Dear {$name},\n\nWe noticed your recent KPI performance requires attention. Please coordinate with your {$dept} department leader to review your targets and action plan for this quarter.\n\nBest regards,\nHR Department\nInfinite Loop Media Sdn Bhd",
                 ],
                 [
@@ -379,7 +378,7 @@ PROMPT;
                 ],
                 [
                     'subject' => "Action Plan: Upcoming KPI Target Alignment ({$dept})",
-                    'body'    => "Dear {$name},\n\nKindly review your latest monthly evaluation metrics on the E-KPI portal and align with your {$dept} leader on key deliverables ahead of the {$cutoffDay}th review cycle.\n\nSincerely,\nHR Department\nInfinite Loop Media Sdn Bhd",
+                    'body'    => "Dear {$name},\n\nKindly review your latest evaluation metrics on the E-KPI portal and align with your {$dept} leader on key deliverables ahead of the {$cutoffDay}th review cycle.\n\nSincerely,\nHR Department\nInfinite Loop Media Sdn Bhd",
                 ],
             ];
         }
@@ -412,7 +411,6 @@ PROMPT;
                 ->all();
         }
 
-        // Cari Leader jabatan tersebut
         $leader = DB::table('users')
             ->whereIn('department_id', $deptIds)
             ->whereRaw('UPPER(TRIM(role)) = ?', ['LEADER'])
@@ -422,7 +420,6 @@ PROMPT;
         $leaderName  = $leader->full_name ?? ($deptUpper . ' Department Leader');
         $leaderEmail = $leader->email ?? '';
 
-        // Ambil semua staf overload (< 75%) dalam jabatan tersebut
         $overloadedStaff = DB::table('users')
             ->whereIn('department_id', $deptIds)
             ->whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER'])
@@ -437,8 +434,8 @@ PROMPT;
         $attWeight    = (float) ($settings->attendance_weightage ?? 20);
         $leaderWeight = (float) ($settings->leader_weightage ?? 40);
 
-        $hasTasksTable = \Illuminate\Support\Facades\Schema::hasTable('tasks_etracker');
-        $taskCols      = $hasTasksTable ? \Illuminate\Support\Facades\Schema::getColumnListing('tasks_etracker') : [];
+        $hasTasksTable = Schema::hasTable('tasks_etracker');
+        $taskCols      = $hasTasksTable ? Schema::getColumnListing('tasks_etracker') : [];
         $taskNameCol   = in_array('project_name', $taskCols) ? 'project_name' : (in_array('task_name', $taskCols) ? 'task_name' : null);
 
         $staffDetails = $overloadedStaff->map(function ($s) use ($tasksWeight, $attWeight, $leaderWeight, $hasTasksTable, $taskNameCol) {
@@ -472,7 +469,7 @@ PROMPT;
                 $actions[] = "Reprioritize active deliverables and redistribute heavy workload to clear the {$unfinishedCount}-task backlog";
             }
             if ($aScore !== null && ($aScore / max(1, $attWeight)) < 0.85) {
-                $issues[]  = "attendance/leave deductions ({$aScore}/{$attWeight})";
+                $issues[]  = "attendance score shortfall ({$aScore}/{$attWeight})";
                 $actions[] = "Review attendance records and reinforce daily check-in consistency";
             }
             if ($lScore !== null && $lScore > 0 && ($lScore / max(1, $leaderWeight)) < 0.70) {
@@ -517,12 +514,13 @@ Overloaded Staff Data in {$deptUpper}:
 
 STRICT RULES:
 1. Write strictly in clear, professional English.
-2. NEVER use database column names with underscores (such as "tasks_score", "leader_score", "attendance_score", or "kpi_score"). Use natural HR terms.
-3. Structure the email body cleanly with a numbered list covering EVERY staff member in the dataset. For each person, clearly state:
+2. NEVER mention emergency leave anywhere in the output.
+3. NEVER use database column names with underscores (such as "tasks_score", "leader_score", "attendance_score", or "kpi_score"). Use natural HR terms.
+4. Structure the email body cleanly with a numbered list covering EVERY staff member in the dataset. For each person, clearly state:
    - Full Name & Current KPI (%)
    - Key Issue / Bottleneck (mentioning their specific weak metric or pending tasks)
    - Recommended Action for Leader
-4. Start with "Dear {$leaderName}," and end with a professional sign-off from "HR Department, Infinite Loop Media Sdn Bhd".
+5. Start with "Dear {$leaderName}," and end with a professional sign-off from "HR Department, Infinite Loop Media Sdn Bhd".
 
 Return ONLY valid JSON:
 {
@@ -533,7 +531,6 @@ PROMPT;
 
         $result = $this->callGemini($prompt, $variation > 1 ? 0.55 : 0.3);
 
-        // Fallback terstruktur sekiranya Gemini API sesak (429/503)
         $staffLines = [];
         foreach ($staffDetails as $idx => $st) {
             $num = $idx + 1;
@@ -566,10 +563,8 @@ PROMPT;
         ];
     }
 
-
     /**
      * Fungsi teras menghantar permintaan HTTP ke Google Gemini API
-     * dengan tukar ganti model automatik jika pelayan utama sesak (503/429) atau bermasalah
      */
     protected function callGemini(string $prompt, float $temperature = 0.3): array
     {

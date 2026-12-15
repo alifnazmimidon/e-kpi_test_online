@@ -456,7 +456,24 @@ button { touch-action: manipulation; }
 .dept-dialog[open] { animation: dialog-in 0.35s var(--ease-out); }
 .dept-dialog::backdrop { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); animation: fade 0.3s ease; }
 .confirm-body { padding: 24px; display: flex; gap: 16px; }
-.confirm-icon { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #e0f2fe; color: #0284c7; }
+.confirm-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #e0f2fe;
+    color: #0284c7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.confirm-icon .icon {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+}
 .confirm-icon.warn { background: #fffbeb; color: #d97706; }
 .confirm-body h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
 .confirm-body p { font-size: 13.5px; color: #475569; line-height: 1.55; }
@@ -485,6 +502,125 @@ button { touch-action: manipulation; }
     .member-dropdown { flex: 1; }
     .footer-buttons { width: 100%; }
     .footer-buttons .btn-action { flex: 1; justify-content: center; }
+}
+
+
+/* BAHAGIAN INPUT TASK */
+
+.ux-task-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.ux-task-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+.ux-tier-box {
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.ux-tier-box.easy {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+.ux-tier-box.hard {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+}
+.ux-tier-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+.ux-tier-box.easy .ux-tier-header { color: #166534; }
+.ux-tier-box.hard .ux-tier-header { color: #1e40af; }
+.ux-tier-pill {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+}
+.ux-tier-box.easy .ux-tier-pill { background: #dcfce7; color: #15803d; }
+.ux-tier-box.hard .ux-tier-pill { background: #dbeafe; color: #1d4ed8; }
+.ux-pair-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.ux-input-group label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 5px;
+}
+.ux-num-input {
+    width: 100%;
+    height: 40px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ux-num-input:focus {
+    outline: none;
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+.ux-task-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed #e2e8f0;
+}
+.ux-pts-hint {
+    font-size: 0.8rem;
+    color: #64748b;
+    font-weight: 600;
+}
+.ux-pts-hint strong {
+    color: #0f172a;
+}
+.ux-btn-update {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #0f172a;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+.ux-btn-update:hover {
+    background: #dc2626;
+}
+.ux-btn-update:active {
+    transform: scale(0.98);
 }
 
 /* =====================================================

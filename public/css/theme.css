@@ -635,3 +635,332 @@ html[data-theme="dark"] .worker-grid-line.g-0 {
 html[data-theme="dark"] .worker-trend-svg #workerTrendPolyline {
     stroke: #e11d48 !important;
 }
+
+/* =====================================================
+   UNIFIED DESIGN TOKENS & INPUT RATING / BUTTON SYSTEM
+===================================================== */
+:root {
+    --ekpi-surface: #ffffff;
+    --ekpi-subtle: #f8fafc;
+    --ekpi-muted: #f1f5f9;
+    --ekpi-hover: #f1f5f9;
+    --ekpi-active-tint: #fff1f2;
+    --ekpi-scorecard: linear-gradient(180deg, #fff1f2 0%, #ffffff 45%);
+    --ekpi-border: #e2e8f0;
+    --ekpi-border-strong: #cbd5e1;
+    --ekpi-border-accent: #fecdd3;
+    --ekpi-text: #0f172a;
+    --ekpi-text-muted: #64748b;
+    --ekpi-brand: #dc2626;
+    --ekpi-brand-hover: #b91c1c;
+    --ekpi-brand-soft: #fee2e2;
+    --ekpi-brand-text: #b91c1c;
+}
+
+html[data-theme="dark"] {
+    --ekpi-surface: #1e293b;
+    --ekpi-subtle: #0f172a;
+    --ekpi-muted: #1e293b;
+    --ekpi-hover: #334155;
+    --ekpi-active-tint: rgba(225, 29, 72, 0.18);
+    --ekpi-scorecard: linear-gradient(180deg, rgba(225, 29, 72, 0.22) 0%, #0f172a 55%);
+    --ekpi-border: #334155;
+    --ekpi-border-strong: #475569;
+    --ekpi-border-accent: rgba(225, 29, 72, 0.45);
+    --ekpi-text: #f8fafc;
+    --ekpi-text-muted: #94a3b8;
+    --ekpi-brand: #dc2626;
+    --ekpi-brand-hover: #ef4444;
+    --ekpi-brand-soft: rgba(225, 29, 72, 0.22);
+    --ekpi-brand-text: #fda4af;
+}
+
+/* Permukaan Kad & Sub-kad Input Rating (Selaras dengan #1e293b & #0f172a theme.css) */
+.team-sidebar,
+.rating-panel {
+    background-color: var(--ekpi-surface) !important;
+    border-color: var(--ekpi-border) !important;
+    color: var(--ekpi-text);
+}
+
+.metric-box,
+.ux-task-editor,
+.criterion-row,
+.scorecard-line,
+.ux-task-field,
+.remarks-box textarea,
+.member-search input {
+    background-color: var(--ekpi-subtle) !important;
+    border-color: var(--ekpi-border) !important;
+    color: var(--ekpi-text) !important;
+}
+
+.ux-task-field input {
+    background: transparent !important;
+    color: var(--ekpi-text) !important;
+}
+
+.member-item {
+    background-color: var(--ekpi-subtle) !important;
+    border-color: var(--ekpi-border) !important;
+    color: var(--ekpi-text) !important;
+    transition: border-color 0.15s ease, transform 0.12s ease !important;
+}
+
+.member-item:hover:not(.active) {
+    background-color: var(--ekpi-hover) !important;
+    border-color: var(--ekpi-border-strong) !important;
+}
+
+.member-item.active {
+    background-color: var(--ekpi-active-tint) !important;
+    border-color: var(--ekpi-brand) !important;
+}
+
+.live-scorecard-box {
+    background: var(--ekpi-scorecard) !important;
+    border-color: var(--ekpi-border-accent) !important;
+}
+
+.scorecard-total-hero {
+    border-bottom-color: var(--ekpi-border-accent) !important;
+}
+
+.score-pill {
+    background-color: var(--ekpi-brand-soft) !important;
+    color: var(--ekpi-brand-text) !important;
+}
+
+.score-pill.empty,
+.progress-badge,
+.status-badge.pending,
+.status-tag.pending {
+    background-color: var(--ekpi-muted) !important;
+    color: var(--ekpi-text-muted) !important;
+}
+
+/* Unified Buttons (Tiada kilatan putih semasa klik/hover) */
+.btn-primary,
+.ux-task-save-btn,
+.btn-modal-primary {
+    background-color: var(--ekpi-brand) !important;
+    border-color: var(--ekpi-brand) !important;
+    color: #ffffff !important;
+    transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease !important;
+}
+
+.btn-primary:hover:not(:disabled),
+.ux-task-save-btn:hover:not(:disabled),
+.btn-modal-primary:hover:not(:disabled) {
+    background-color: var(--ekpi-brand-hover) !important;
+    border-color: var(--ekpi-brand-hover) !important;
+}
+
+.btn-secondary,
+.btn-modal-secondary {
+    background-color: var(--ekpi-subtle) !important;
+    border-color: var(--ekpi-border-strong) !important;
+    color: var(--ekpi-text) !important;
+    transition: border-color 0.15s ease, transform 0.12s ease !important;
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-modal-secondary:hover:not(:disabled) {
+    background-color: var(--ekpi-hover) !important;
+}
+
+/* =====================================================
+   UNIFIED PAGE HEADER & SUMMARY CHIPS (ALL PAGES)
+===================================================== */
+.kpi-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding: 18px 24px;
+    background: var(--ekpi-surface, #ffffff);
+    border: 1px solid var(--ekpi-border, #e2e8f0);
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.kpi-page-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.kpi-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ekpi-brand, #dc2626);
+}
+
+.kpi-page-title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ekpi-text, #0f172a);
+    line-height: 1.2;
+}
+
+.kpi-page-subtitle {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ekpi-text-muted, #64748b);
+}
+
+.kpi-summary-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.summary-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 10px;
+    background: var(--ekpi-subtle, #f8fafc);
+    border: 1px solid var(--ekpi-border, #e2e8f0);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ekpi-text-muted, #64748b);
+}
+
+.summary-chip strong {
+    font-weight: 800;
+    color: var(--ekpi-text, #0f172a);
+    font-variant-numeric: tabular-nums;
+}
+
+.chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ekpi-brand, #dc2626);
+}
+
+.chip-dot.ok {
+    background: #16a34a;
+}
+
+html[data-theme="dark"] .kpi-page-header {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+@media (max-width: 700px) {
+    .kpi-page-header {
+        padding: 16px;
+    }
+
+    .kpi-page-title {
+        font-size: 1.2rem;
+    }
+}
+
+/* =====================================================
+   UNIFIED PAGE HEADER & SUMMARY CHIPS (ALL PAGES)
+===================================================== */
+.kpi-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding: 18px 24px;
+    background: var(--ekpi-surface, #ffffff);
+    border: 1px solid var(--ekpi-border, #e2e8f0);
+    border-radius: 16px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+}
+
+.kpi-page-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.kpi-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ekpi-brand, #dc2626);
+}
+
+.kpi-page-title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ekpi-text, #0f172a);
+    line-height: 1.2;
+}
+
+.kpi-page-subtitle {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ekpi-text-muted, #64748b);
+}
+
+.kpi-summary-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.summary-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 10px;
+    background: var(--ekpi-subtle, #f8fafc);
+    border: 1px solid var(--ekpi-border, #e2e8f0);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ekpi-text-muted, #64748b);
+}
+
+.summary-chip strong {
+    font-weight: 800;
+    color: var(--ekpi-text, #0f172a);
+    font-variant-numeric: tabular-nums;
+}
+
+.chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ekpi-brand, #dc2626);
+}
+
+.chip-dot.ok {
+    background: #16a34a;
+}
+
+html[data-theme="dark"] .kpi-page-header {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+@media (max-width: 700px) {
+    .kpi-page-header {
+        padding: 16px;
+    }
+
+    .kpi-page-title {
+        font-size: 1.2rem;
+    }
+}

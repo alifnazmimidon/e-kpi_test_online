@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Traits\KPISharedHelpers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Schema;
 
 class NotificationController extends Controller
 {
+    use KPISharedHelpers;
+
     public function getGlobalNotifications(Request $request)
     {
         $user = Auth::user();
@@ -42,6 +45,29 @@ class NotificationController extends Controller
         }
 
         if ($role === 'HR') {
+            $this->ensureSubmissionLockColumns();
+
+            if (Schema::hasTable('hr_submissions')) {
+                $unlockRequests = DB::table('hr_submissions')
+                    ->whereRaw("UPPER(TRIM(COALESCE(lock_status, ''))) = ?", ['REQUESTED'])
+                    ->orderByDesc('unlock_requested_at')
+                    ->limit(10)
+                    ->get();
+
+                foreach ($unlockRequests as $req) {
+                    $subId = $req->submission_id ?? $req->id ?? 0;
+                    $periodLabel = Carbon::createFromDate($req->evaluation_year, $req->evaluation_month, 1)->format('F Y');
+                    $items[] = [
+                        'id'      => 'unlock_' . $subId,
+                        'title'   => 'Unlock Request: ' . strtoupper($req->department_name),
+                        'meta'    => $periodLabel . ' • ' . ($req->unlock_reason ?? 'Leader requested edit access'),
+                        'timeAgo' => !empty($req->unlock_requested_at) ? Carbon::parse($req->unlock_requested_at)->diffForHumans() : 'Just now',
+                        'url'     => route('hr.dashboard') . '?unlock_id=' . $subId,
+                        'unread'  => true,
+                    ];
+                }
+            }
+
             if (config('app.features.emergency_leave') && Schema::hasTable('emergency_leaves')) {
                 $elRequests = DB::table('emergency_leaves as el')
                     ->leftJoin('users as u', 'el.worker_id', '=', 'u.worker_id')
@@ -83,6 +109,7 @@ class NotificationController extends Controller
 
             $evalYear  = (int) date('Y');
             $evalMonth = (int) date('n');
+            $qMeta     = $this->getQuarterMetaForDate($evalYear, $evalMonth);
 
             $staffRows = User::whereIn('department_id', $matchingDeptIds)
                 ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER'])
@@ -108,9 +135,9 @@ class NotificationController extends Controller
                 $names = implode(', ', array_slice($pendingNames, 0, 3));
                 $items[] = [
                     'id'      => 'ldr_pending_' . strtoupper($deptName),
-                    'title'   => 'Pending Team Evaluations (' . count($pendingNames) . ')',
+                    'title'   => "{$qMeta['quarter']} Due {$qMeta['dueDateLabel']} (" . count($pendingNames) . ' Pending)',
                     'meta'    => 'Awaiting rating & justification for ' . $names . (count($pendingNames) > 3 ? '...' : ''),
-                    'timeAgo' => 'Action required',
+                    'timeAgo' => $qMeta['daysLeft'] >= 0 ? "{$qMeta['daysLeft']} days left" : 'Overdue',
                     'url'     => route('leader.input_rating'),
                     'unread'  => true,
                 ];

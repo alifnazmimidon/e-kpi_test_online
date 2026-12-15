@@ -38,9 +38,20 @@
     </div>
 
     <div class="header-right">
+        <!-- MOBILE HAMBURGER BUTTON -->
+        @if(!View::hasSection('hide_nav'))
+            <button type="button" class="header-icon mobile-menu-btn" id="mobileMenuBtn"
+                    aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mainNavigation">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        @endif
         <!-- NOTIFICATIONS -->
         @if(!View::hasSection('hide_notifications'))
-            {{-- <div class="notification-wrapper">
+            <div class="notification-wrapper">
                 <button type="button" class="header-icon" id="notificationBtn" aria-label="Notifications"
                         aria-haspopup="true" aria-expanded="false" aria-controls="notificationDropdown">
                     <div class="bellIcon">
@@ -65,7 +76,7 @@
                         </div>
                     </div>
                 </div>
-            </div> --}}
+            </div>
         @endif
 
         <!-- PROFILE -->

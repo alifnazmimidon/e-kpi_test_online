@@ -60,6 +60,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/leader/input-rating', [LeaderController::class, 'inputRating'])->name('leader.input_rating');
     Route::get('/leader/input-rating/data', [LeaderController::class, 'inputRatingData'])->name('leader.kpi.data');
     Route::post('/leader/input-rating/save', [LeaderController::class, 'saveInputRating'])->name('leader.kpi.save');
+    Route::post('/leader/input-rating/tasks', [LeaderController::class, 'saveMemberTasks'])->name('leader.kpi.tasks');
 
     Route::get('/leader/team-status', [LeaderController::class, 'teamStatus'])->name('leader.team_status');
     Route::get('/leader/team-status/data', [LeaderController::class, 'teamStatusData'])->name('leader.team_status.data');
@@ -67,6 +68,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/leader/reports', [LeaderController::class, 'reports'])->name('leader.reports');
     Route::get('/leader/reports/data', [LeaderController::class, 'reportsData'])->name('leader.reports.data');
     Route::post('/leader/reports/submit-hr', [LeaderController::class, 'submitReportToHr'])->name('leader.reports.submit');
+    Route::post('/leader/reports/unlock-request', [LeaderController::class, 'requestUnlockReport'])->name('leader.reports.unlock_request');
 
     // ---------------------------------------------------------------------
     // HR MODULE
@@ -74,6 +76,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/hr/dashboard', [HRController::class, 'dashboard'])->name('hr.dashboard');
     Route::post('/hr/ai/refresh', [HRController::class, 'refreshAiInsights'])->name('hr.ai.refresh');
     Route::post('/hr/ai/reminder-draft', [HRController::class, 'generateAiReminderDraft'])->name('hr.ai.reminder');
+    Route::post('/hr/submission/unlock-decision', [HRController::class, 'decideUnlockRequest'])->name('hr.submission.unlock');
 
     Route::get('/hr/kpi-management', [HRController::class, 'kpiManagement'])->name('hr.kpi_management');
     Route::post('/hr/kpi-management/formula', [HRController::class, 'updateFormula'])->name('hr.updateFormula');
@@ -81,6 +84,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('/hr/kpi-management/component/{id}', [HRController::class, 'deleteKpiComponent'])->name('hr.kpi.component.delete');
     Route::post('/hr/kpi-management/thresholds', [HRController::class, 'updateThresholds'])->name('hr.updateThresholds');
     Route::post('/hr/kpi-management/target', [HRController::class, 'updateTarget'])->name('hr.updateTarget');
+    Route::post('/hr/kpi-management/quarter-deadline', [HRController::class, 'updateQuarterDeadline'])->name('hr.quarter.deadline');
+    Route::post('/hr/kpi-management/tasks', [HRController::class, 'updateStaffTasks'])->name('hr.updateStaffTasks');
 
     Route::get('/hr/report', [HRController::class, 'report'])->name('hr.report');
     Route::post('/hr/report/generate', [HRController::class, 'generateReport'])->name('hr.report.generate');

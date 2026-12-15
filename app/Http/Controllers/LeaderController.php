@@ -14,9 +14,6 @@ class LeaderController extends Controller
 {
     use KPISharedHelpers;
 
-    /**
-     * Dapatkan maklumat jabatan & senarai ID jabatan yang sepadan dengan ketua pasukan.
-     */
     private function resolveLeaderDepartment($user): array
     {
         $matchingDeptIds = [];
@@ -68,6 +65,52 @@ class LeaderController extends Controller
             : asset('storage/' . $clean);
     }
 
+    private function getActiveLeaderCriteria(): array
+    {
+        $defaults = [
+            ['key' => 'q1', 'label' => 'Work Quality & Output Accuracy', 'description' => '', 'weightage' => 0, 'is_custom' => false],
+            ['key' => 'q2', 'label' => 'Problem Solving & Technical Skill', 'description' => '', 'weightage' => 0, 'is_custom' => false],
+            ['key' => 'q3', 'label' => 'Teamwork & Communication', 'description' => '', 'weightage' => 0, 'is_custom' => false],
+            ['key' => 'q4', 'label' => 'Initiative & Discipline', 'description' => '', 'weightage' => 0, 'is_custom' => false],
+        ];
+
+        if (!Schema::hasTable('kpi_components')) {
+            return $defaults;
+        }
+
+        $customRows = DB::table('kpi_components')
+            ->where('is_active', true)
+            ->where('is_system', false)
+            ->orderBy('component_id')
+            ->get();
+
+        $criteria = $defaults;
+        foreach ($customRows as $row) {
+            $criteria[] = [
+                'key'         => 'c_' . $row->component_id,
+                'label'       => $row->component_name,
+                'description' => $row->description ?? '',
+                'weightage'   => (float) ($row->weightage ?? 0),
+                'is_custom'   => true,
+            ];
+        }
+
+        return $criteria;
+    }
+
+    private function getTotalLeaderWeightage(array $weights): float
+    {
+        $customWeight = 0.0;
+        if (Schema::hasTable('kpi_components')) {
+            $customWeight = (float) DB::table('kpi_components')
+                ->where('is_active', true)
+                ->where('is_system', false)
+                ->sum('weightage');
+        }
+
+        return round((float) ($weights['leader'] ?? 40) + $customWeight, 2);
+    }
+
     // =========================================================================
     // LEADER MODULE - DASHBOARD
     // =========================================================================
@@ -76,9 +119,12 @@ class LeaderController extends Controller
         $user = Auth::user();
         [$matchingDeptIds, $deptName] = $this->resolveLeaderDepartment($user);
 
-        $evalYear  = (int) date('Y');
-        $evalMonth = (int) date('n');
-        $weights   = $this->getActiveKpiWeights();
+        $evalYear       = (int) date('Y');
+        $evalMonth      = (int) date('n');
+        $weights        = $this->getActiveKpiWeights();
+        $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
+        $qMeta          = $this->getQuarterMetaForDate($evalYear, $evalMonth);
+        $lockState      = $this->getDepartmentSubmissionLockState($deptName, $evalYear, $evalMonth);
 
         $staffRows = User::whereIn('department_id', $matchingDeptIds)
             ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER'])
@@ -139,14 +185,16 @@ class LeaderController extends Controller
             'deptLabel'       => $deptName,
             'evalMonth'       => $evalMonth,
             'evalYear'        => $evalYear,
-            'cutoffDay'       => $weights['cutoffDay'],
+            'quarterMeta'     => $qMeta,
+            'hrLockState'     => $lockState,
+            'cutoffDay'       => (int) Carbon::parse($qMeta['dueDate'])->day,
             'goldThreshold'   => $weights['gold'],
             'silverThreshold' => $weights['silver'],
             'bronzeThreshold' => $weights['bronze'],
             'weights'         => [
                 'tasks'      => $weights['tasks'],
                 'attendance' => $weights['attendance'],
-                'leader'     => $weights['leader'],
+                'leader'     => $totalLeaderMax,
             ],
             'lastQuarterAvg'  => $prevAvg ? round((float) $prevAvg, 1) : 85.9,
             'staffList'       => $staffList,
@@ -186,12 +234,22 @@ class LeaderController extends Controller
         ]);
 
         $leader   = Auth::user();
-        $workerId = $validated['worker_id'];
-        $remark   = trim($validated['remark']);
-        $weights  = $this->getActiveKpiWeights();
-
-        $evalYear  = (int) date('Y');
+        $evalYear = (int) date('Y');
         $evalMonth = (int) date('n');
+        [, $deptName] = $this->resolveLeaderDepartment($leader);
+        $lockState = $this->getDepartmentSubmissionLockState($deptName, $evalYear, $evalMonth);
+
+        if ($lockState['isLocked']) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => "Laporan {$lockState['quarter']} telah dihantar kepada HR dan dikunci. Sila mohon buka kunci daripada HR untuk menyunting.",
+            ], 423);
+        }
+
+        $workerId       = $validated['worker_id'];
+        $remark         = trim($validated['remark']);
+        $weights        = $this->getActiveKpiWeights();
+        $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
 
         $existing = DB::table('monthly_evaluations')
             ->where('worker_id', $workerId)
@@ -202,7 +260,7 @@ class LeaderController extends Controller
         if ($existing && strtoupper((string) $existing->evaluation_status) !== 'PENDING' && (float) $existing->leader_score > 0) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'This staff evaluation is already submitted. Please use the Revise button to edit on the KPI Management page.',
+                'message' => 'This staff evaluation is already submitted. Please use the Revise button to edit on the Input Rating page.',
             ], 422);
         }
 
@@ -222,7 +280,7 @@ class LeaderController extends Controller
         ];
 
         $rawLeaderSum = array_sum($criteria);
-        $rating       = round(($rawLeaderSum / 40.0) * $weights['leader'], 2);
+        $rating       = round(($rawLeaderSum / 40.0) * $totalLeaderMax, 2);
         $totalScore   = round($tasksScore + $attScore + $rating, 2);
         $status       = $totalScore >= $weights['gold'] ? 'EXCELLENCE' : ($totalScore >= $weights['silver'] ? 'GOOD' : 'ATTENTION');
         $submittedAt  = now();
@@ -317,6 +375,7 @@ class LeaderController extends Controller
                 'period'          => date('F Y', mktime(0, 0, 0, $evalMonth, 1, $evalYear)),
                 'criteria'        => $criteria,
                 'rawLeaderSum'    => round($rawLeaderSum, 1),
+                'maxRawSum'       => 40,
                 'tasksScore'      => round($tasksScore, 1),
                 'attendanceScore' => round($attScore, 1),
                 'leaderScore'     => round($rating, 1),
@@ -324,7 +383,7 @@ class LeaderController extends Controller
                 'weights'         => [
                     'tasks'      => $weights['tasks'],
                     'attendance' => $weights['attendance'],
-                    'leader'     => $weights['leader'],
+                    'leader'     => $totalLeaderMax,
                 ],
                 'status'          => $status,
                 'badge'           => $assignedBadge,
@@ -348,7 +407,7 @@ class LeaderController extends Controller
     }
 
     // =========================================================================
-    // LEADER MODULE - INPUT RATING
+    // LEADER MODULE - INPUT RATING (DYNAMIC CRITERIA FROM HR + HR LOCK GUARD)
     // =========================================================================
     private function buildInputRatingPayload(): array
     {
@@ -362,9 +421,13 @@ class LeaderController extends Controller
 
         [$matchingDeptIds, $deptName] = $this->resolveLeaderDepartment($user);
 
-        $evalYear  = (int) date('Y');
-        $evalMonth = (int) date('n');
-        $weights   = $this->getActiveKpiWeights();
+        $evalYear       = (int) date('Y');
+        $evalMonth      = (int) date('n');
+        $weights        = $this->getActiveKpiWeights();
+        $criteriaList   = $this->getActiveLeaderCriteria();
+        $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
+        $qMeta          = $this->getQuarterMetaForDate($evalYear, $evalMonth);
+        $lockState      = $this->getDepartmentSubmissionLockState($deptName, $evalYear, $evalMonth);
 
         $thresholds = [
             'gold'   => $weights['gold'],
@@ -378,18 +441,20 @@ class LeaderController extends Controller
             ->orderBy('full_name', 'asc')
             ->get();
 
-        $members = $staffRows->map(function ($staff) use ($evalMonth, $evalYear, $weights) {
+        $members = $staffRows->map(function ($staff) use ($evalMonth, $evalYear, $weights, $criteriaList, $totalLeaderMax) {
             $eval = DB::table('monthly_evaluations')
                 ->where('worker_id', $staff->worker_id)
                 ->where('evaluation_month', $evalMonth)
                 ->where('evaluation_year', $evalYear)
                 ->first();
 
+            $taskBreakdown = $this->getWorkerMonthlyTaskBreakdown($staff->worker_id, $evalYear, $evalMonth);
+
             if ($eval) {
                 $taskScore = round((float) $eval->tasks_score, 1);
                 $attScore  = round((float) $eval->attendance_score, 1);
             } else {
-                $taskScore = round($this->calculateMonthlyTaskScore($staff->worker_id, $evalYear, $evalMonth), 1);
+                $taskScore = round($taskBreakdown['score'], 1);
                 $attScore  = round($weights['attendance'], 1);
             }
 
@@ -405,20 +470,27 @@ class LeaderController extends Controller
                 }
             }
 
-            $criteria = ['q1' => null, 'q2' => null, 'q3' => null, 'q4' => null];
+            $criteria = [];
+            foreach ($criteriaList as $c) {
+                $criteria[$c['key']] = null;
+            }
+
             if ($eval && !empty($eval->criteria_scores)) {
                 $decoded = json_decode($eval->criteria_scores, true);
                 if (is_array($decoded)) {
-                    foreach (['q1', 'q2', 'q3', 'q4'] as $k) {
+                    foreach ($criteriaList as $c) {
+                        $k = $c['key'];
                         $criteria[$k] = isset($decoded[$k]) && $decoded[$k] !== null ? (float) $decoded[$k] : null;
                     }
                 }
             } elseif ($eval && (float) $eval->leader_score > 0 && $uiStatus !== 'PENDING') {
-                $scaledBack = min(40.0, ((float) $eval->leader_score / max(1, $weights['leader'])) * 40.0);
-                $base = min(10.0, floor(($scaledBack / 4) * 2) / 2);
-                $remSteps = (int) round(($scaledBack - ($base * 4)) / 0.5);
-                foreach (['q1', 'q2', 'q3', 'q4'] as $idx => $k) {
-                    $criteria[$k] = min(10.0, $base + ($idx < $remSteps ? 0.5 : 0.0));
+                $count = max(1, count($criteriaList));
+                $maxRaw = $count * 10.0;
+                $scaledBack = min($maxRaw, ((float) $eval->leader_score / max(1, $totalLeaderMax)) * $maxRaw);
+                $base = min(10.0, floor(($scaledBack / $count) * 2) / 2);
+                $remSteps = (int) round(($scaledBack - ($base * $count)) / 0.5);
+                foreach ($criteriaList as $idx => $c) {
+                    $criteria[$c['key']] = min(10.0, $base + ($idx < $remSteps ? 0.5 : 0.0));
                 }
             }
 
@@ -434,6 +506,7 @@ class LeaderController extends Controller
                 'name'            => $staff->full_name,
                 'designation'     => $staff->designation ?? 'Staff',
                 'taskScore'       => $taskScore,
+                'taskBreakdown'   => $taskBreakdown,
                 'attendanceScore' => $attScore,
                 'leaderScore'     => $eval ? round((float) $eval->leader_score, 1) : 0.0,
                 'totalScore'      => $eval ? round((float) $eval->total_score, 1) : round($taskScore + $attScore, 1),
@@ -448,18 +521,22 @@ class LeaderController extends Controller
         })->values()->all();
 
         return [
-            'deptName'   => strtoupper($deptName),
-            'deptLabel'  => $deptName,
-            'evalMonth'  => $evalMonth,
-            'evalYear'   => $evalYear,
-            'weights'    => [
+            'deptName'      => strtoupper($deptName),
+            'deptLabel'     => $deptName,
+            'evalMonth'     => $evalMonth,
+            'evalYear'      => $evalYear,
+            'quarterMeta'   => $qMeta,
+            'hrLockState'   => $lockState,
+            'taskBenchmark' => $weights['taskBenchmark'],
+            'criteriaList'  => $criteriaList,
+            'weights'       => [
                 'tasks'      => $weights['tasks'],
                 'attendance' => $weights['attendance'],
-                'leader'     => $weights['leader'],
+                'leader'     => $totalLeaderMax,
             ],
-            'thresholds' => $thresholds,
-            'members'    => $members,
-            'leader'     => [
+            'thresholds'    => $thresholds,
+            'members'       => $members,
+            'leader'        => [
                 'id'    => $user->worker_id,
                 'name'  => $user->full_name,
                 'title' => $user->designation ?: ($deptName . ' Team Lead'),
@@ -481,18 +558,73 @@ class LeaderController extends Controller
         return response()->json($this->buildInputRatingPayload());
     }
 
-    public function saveInputRating(Request $request)
+    public function saveMemberTasks(Request $request)
     {
         $validated = $request->validate([
+            'worker_id'    => 'required|string|exists:users,worker_id',
+            'easy_done'    => 'required|integer|min:0|max:100',
+            'easy_pending' => 'required|integer|min:0|max:100',
+            'hard_done'    => 'required|integer|min:0|max:100',
+            'hard_pending' => 'required|integer|min:0|max:100',
+        ]);
+
+        $leader    = Auth::user();
+        $evalYear  = (int) date('Y');
+        $evalMonth = (int) date('n');
+        [, $deptName] = $this->resolveLeaderDepartment($leader);
+        $lockState = $this->getDepartmentSubmissionLockState($deptName, $evalYear, $evalMonth);
+
+        if ($lockState['isLocked']) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => "Rekod tugasan untuk {$lockState['quarter']} telah dikunci selepas penyerahan kepada HR. Mohon buka kunci daripada HR untuk menyunting.",
+            ], 423);
+        }
+
+        $breakdown = $this->syncWorkerMonthlyTasks(
+            $validated['worker_id'],
+            $evalYear,
+            $evalMonth,
+            (int) $validated['easy_done'],
+            (int) $validated['easy_pending'],
+            (int) $validated['hard_done'],
+            (int) $validated['hard_pending']
+        );
+
+        return response()->json([
+            'status'    => 'success',
+            'breakdown' => $breakdown,
+            'payload'   => $this->buildInputRatingPayload(),
+        ]);
+    }
+
+    public function saveInputRating(Request $request)
+    {
+        $criteriaList = $this->getActiveLeaderCriteria();
+        $rules = [
             'worker_id' => 'required|string|exists:users,worker_id',
             'action'    => 'required|in:draft,submit,revise',
             'eval'      => 'required|array',
-            'eval.q1'   => 'nullable|numeric|min:0|max:10',
-            'eval.q2'   => 'nullable|numeric|min:0|max:10',
-            'eval.q3'   => 'nullable|numeric|min:0|max:10',
-            'eval.q4'   => 'nullable|numeric|min:0|max:10',
             'remark'    => 'nullable|string|max:1000',
-        ]);
+        ];
+        foreach ($criteriaList as $c) {
+            $rules['eval.' . $c['key']] = 'nullable|numeric|min:0|max:10';
+        }
+
+        $validated = $request->validate($rules);
+
+        $leader    = Auth::user();
+        $evalYear  = (int) date('Y');
+        $evalMonth = (int) date('n');
+        [, $deptName] = $this->resolveLeaderDepartment($leader);
+        $lockState = $this->getDepartmentSubmissionLockState($deptName, $evalYear, $evalMonth);
+
+        if ($lockState['isLocked']) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => "Laporan {$lockState['quarter']} telah diserahkan kepada HR dan dikunci ({$lockState['lockStatus']}). Sila mohon kelulusan buka kunci daripada HR terlebih dahulu.",
+            ], 423);
+        }
 
         if (!Schema::hasColumn('monthly_evaluations', 'criteria_scores')) {
             Schema::table('monthly_evaluations', function ($table) {
@@ -500,32 +632,39 @@ class LeaderController extends Controller
             });
         }
 
-        $leader   = Auth::user();
-        $workerId = $validated['worker_id'];
-        $action   = $validated['action'];
-        $remark   = trim((string) ($validated['remark'] ?? ''));
-        $weights  = $this->getActiveKpiWeights();
+        $workerId       = $validated['worker_id'];
+        $action         = $validated['action'];
+        $remark         = trim((string) ($validated['remark'] ?? ''));
+        $weights        = $this->getActiveKpiWeights();
+        $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
 
-        $evalVals = [
-            'q1' => isset($validated['eval']['q1']) ? round((float) $validated['eval']['q1'], 1) : null,
-            'q2' => isset($validated['eval']['q2']) ? round((float) $validated['eval']['q2'], 1) : null,
-            'q3' => isset($validated['eval']['q3']) ? round((float) $validated['eval']['q3'], 1) : null,
-            'q4' => isset($validated['eval']['q4']) ? round((float) $validated['eval']['q4'], 1) : null,
-        ];
+        $evalVals = [];
+        foreach ($criteriaList as $c) {
+            $k = $c['key'];
+            $evalVals[$k] = isset($validated['eval'][$k]) && $validated['eval'][$k] !== ''
+                ? round((float) $validated['eval'][$k], 1)
+                : null;
+        }
+
+        $criteriaCount = max(1, count($criteriaList));
+        $maxRawSum     = $criteriaCount * 10.0;
 
         if ($action === 'submit') {
-            foreach (['q1', 'q2', 'q3', 'q4'] as $k) {
-                if ($evalVals[$k] === null) {
-                    return response()->json(['status' => 'error', 'message' => 'Please fill in all 4 criteria before submitting.'], 422);
+            foreach ($criteriaList as $c) {
+                if ($evalVals[$c['key']] === null) {
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => "Please fill in all {$criteriaCount} criteria before submitting.",
+                    ], 422);
                 }
             }
             if (mb_strlen($remark) < 15) {
-                return response()->json(['status' => 'error', 'message' => 'Please provide an evaluation justification (minimum 15 characters) explaining why this rating was given.'], 422);
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Please provide an evaluation justification (minimum 15 characters) explaining why this rating was given.',
+                ], 422);
             }
         }
-
-        $evalYear  = (int) date('Y');
-        $evalMonth = (int) date('n');
 
         $existing = DB::table('monthly_evaluations')
             ->where('worker_id', $workerId)
@@ -543,7 +682,7 @@ class LeaderController extends Controller
 
         $allNull      = collect($evalVals)->every(fn($v) => $v === null);
         $rawLeaderSum = collect($evalVals)->filter(fn($v) => $v !== null)->sum();
-        $leaderScore  = round(($rawLeaderSum / 40.0) * $weights['leader'], 2);
+        $leaderScore  = round(($rawLeaderSum / $maxRawSum) * $totalLeaderMax, 2);
         $totalScore   = round($tasksScore + $attScore + $leaderScore, 2);
         $submittedAt  = now();
 
@@ -648,7 +787,9 @@ class LeaderController extends Controller
                     'designation'     => $staffUser->designation ?? 'Staff',
                     'period'          => date('F Y', mktime(0, 0, 0, $evalMonth, 1, $evalYear)),
                     'criteria'        => $evalVals,
+                    'criteriaList'    => $criteriaList,
                     'rawLeaderSum'    => round($rawLeaderSum, 1),
+                    'maxRawSum'       => (int) $maxRawSum,
                     'tasksScore'      => round($tasksScore, 1),
                     'attendanceScore' => round($attScore, 1),
                     'leaderScore'     => round($leaderScore, 1),
@@ -656,7 +797,7 @@ class LeaderController extends Controller
                     'weights'         => [
                         'tasks'      => $weights['tasks'],
                         'attendance' => $weights['attendance'],
-                        'leader'     => $weights['leader'],
+                        'leader'     => $totalLeaderMax,
                     ],
                     'status'          => $dbStatus,
                     'badge'           => $assignedBadge,
@@ -682,9 +823,10 @@ class LeaderController extends Controller
         $user = Auth::user();
         [$matchingDeptIds, $deptName] = $this->resolveLeaderDepartment($user);
 
-        $evalYear  = (int) date('Y');
-        $evalMonth = (int) date('n');
-        $weights   = $this->getActiveKpiWeights();
+        $evalYear       = (int) date('Y');
+        $evalMonth      = (int) date('n');
+        $weights        = $this->getActiveKpiWeights();
+        $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
 
         $thresholds = [
             'gold'   => $weights['gold'],
@@ -740,7 +882,7 @@ class LeaderController extends Controller
             'weights'    => [
                 'tasks'      => $weights['tasks'],
                 'attendance' => $weights['attendance'],
-                'leader'     => $weights['leader'],
+                'leader'     => $totalLeaderMax,
             ],
             'thresholds' => $thresholds,
             'members'    => $members,
@@ -759,15 +901,18 @@ class LeaderController extends Controller
     }
 
     // =========================================================================
-    // LEADER MODULE - REPORTS & PERFORMANCE SLIPS
+    // LEADER MODULE - REPORTS, QUARTER DEADLINES & HR LOCK/UNLOCK
     // =========================================================================
     private function buildReportsPayload(): array
     {
+        $this->ensureSubmissionLockColumns();
+
         $user = Auth::user();
         [$matchingDeptIds, $deptName] = $this->resolveLeaderDepartment($user);
 
-        $weights = $this->getActiveKpiWeights();
-        $thresholds = [
+        $weights        = $this->getActiveKpiWeights();
+        $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
+        $thresholds     = [
             'gold'   => $weights['gold'],
             'silver' => $weights['silver'],
             'bronze' => $weights['bronze'],
@@ -828,6 +973,8 @@ class LeaderController extends Controller
             $monthTitle  = strtoupper($dateObj->format('F Y'));
             $monthKeys[] = $monthKey;
 
+            $qMeta = $this->getQuarterMetaForDate($y, $m);
+
             $staffList   = [];
             $latestDraft = null;
 
@@ -879,10 +1026,15 @@ class LeaderController extends Controller
                 return (int) $row->evaluation_year === $y && (int) $row->evaluation_month === $m;
             });
 
-            $submittedAt = null;
-            $submittedBy = $user->full_name;
+            $submittedAt  = null;
+            $submittedBy  = $user->full_name;
+            $lockStatus   = 'OPEN';
+            $unlockReason = null;
+
             if ($subRow) {
                 $submittedAt   = Carbon::parse($subRow->submitted_at)->toIso8601String();
+                $lockStatus    = strtoupper(trim((string) ($subRow->lock_status ?? 'LOCKED')));
+                $unlockReason  = $subRow->unlock_reason ?? null;
                 $submitterUser = User::where('worker_id', $subRow->submitted_by)->first();
                 if ($submitterUser) {
                     $submittedBy = $submitterUser->full_name;
@@ -892,12 +1044,19 @@ class LeaderController extends Controller
             $fallbackEnd = $dateObj->copy()->endOfMonth()->setTime(16, 0)->toIso8601String();
 
             $months[$monthKey] = [
-                'title'       => $monthTitle,
-                'submittedAt' => $submittedAt,
-                'submittedBy' => $submittedBy,
-                'draftAt'     => $latestDraft ? Carbon::parse($latestDraft)->toIso8601String() : $fallbackEnd,
-                'syncAt'      => $fallbackEnd,
-                'staff'       => $staffList,
+                'title'        => $monthTitle,
+                'quarter'      => $qMeta['quarter'],
+                'dueDate'      => $qMeta['dueDate'],
+                'dueDateLabel' => $qMeta['dueDateLabel'],
+                'daysLeft'     => $qMeta['daysLeft'],
+                'isOverdue'    => $qMeta['isOverdue'],
+                'submittedAt'  => $submittedAt,
+                'submittedBy'  => $submittedBy,
+                'lockStatus'   => $lockStatus, // OPEN | LOCKED | REQUESTED | UNLOCKED
+                'unlockReason' => $unlockReason,
+                'draftAt'      => $latestDraft ? Carbon::parse($latestDraft)->toIso8601String() : $fallbackEnd,
+                'syncAt'       => $fallbackEnd,
+                'staff'        => $staffList,
             ];
         }
 
@@ -911,7 +1070,7 @@ class LeaderController extends Controller
             'weights'      => [
                 'tasks'      => $weights['tasks'],
                 'attendance' => $weights['attendance'],
-                'leader'     => $weights['leader'],
+                'leader'     => $totalLeaderMax,
             ],
             'thresholds'   => $thresholds,
         ];
@@ -930,6 +1089,8 @@ class LeaderController extends Controller
 
     public function submitReportToHr(Request $request)
     {
+        $this->ensureSubmissionLockColumns();
+
         $request->validate([
             'month' => 'required|string|max:30',
         ]);
@@ -985,15 +1146,74 @@ class LeaderController extends Controller
                 'total_staff'      => $totalStaff,
                 'submitted_by'     => $user->worker_id,
                 'submitted_at'     => $now,
+                'lock_status'      => 'LOCKED',
             ]);
         } else {
-            $now = Carbon::parse($existing->submitted_at);
+            $pk = property_exists($existing, 'submission_id') ? 'submission_id' : 'id';
+            DB::table('hr_submissions')
+                ->where($pk, $existing->$pk)
+                ->update([
+                    'dept_avg_score' => $deptAvg,
+                    'total_staff'    => $totalStaff,
+                    'submitted_by'   => $user->worker_id,
+                    'submitted_at'   => $now,
+                    'lock_status'    => 'LOCKED',
+                ]);
         }
 
         return response()->json([
             'success'     => true,
             'submittedAt' => $now->toIso8601String(),
             'submittedBy' => $user->full_name,
+            'lockStatus'  => 'LOCKED',
+        ]);
+    }
+
+    public function requestUnlockReport(Request $request)
+    {
+        $this->ensureSubmissionLockColumns();
+
+        $validated = $request->validate([
+            'month'  => 'required|string|max:30',
+            'reason' => 'required|string|min:10|max:500',
+        ], [
+            'reason.required' => 'Sila nyatakan sebab permohonan buka kunci laporan.',
+            'reason.min'      => 'Sebab permohonan mestilah sekurang-kurangnya 10 aksara.',
+        ]);
+
+        $user       = Auth::user();
+        [, $deptName] = $this->resolveLeaderDepartment($user);
+        $monthKey   = strtoupper(trim($validated['month']));
+        $parsedDate = Carbon::createFromFormat('F_Y', ucfirst(strtolower($monthKey)))->startOfMonth();
+        $evalYear   = (int) $parsedDate->year;
+        $evalMonth  = (int) $parsedDate->month;
+
+        $sub = DB::table('hr_submissions')
+            ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($deptName)))
+            ->where('evaluation_year', $evalYear)
+            ->where('evaluation_month', $evalMonth)
+            ->first();
+
+        if (!$sub) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan bagi tempoh ini belum diserahkan kepada HR.',
+            ], 404);
+        }
+
+        $pk = property_exists($sub, 'submission_id') ? 'submission_id' : 'id';
+        DB::table('hr_submissions')
+            ->where($pk, $sub->$pk)
+            ->update([
+                'lock_status'         => 'REQUESTED',
+                'unlock_reason'       => trim($validated['reason']),
+                'unlock_requested_at' => now(),
+            ]);
+
+        return response()->json([
+            'success'    => true,
+            'lockStatus' => 'REQUESTED',
+            'message'    => 'Permohonan buka kunci telah dihantar kepada HR untuk kelulusan.',
         ]);
     }
 }

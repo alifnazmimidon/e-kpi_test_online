@@ -6,7 +6,7 @@ use App\Models\Department;
 use App\Models\KpiSetting;
 use App\Models\User;
 use App\Services\AIAnalysisService;
-use App\Traits\KPISharedHelpers;
+use App\Traits\KpiSharedHelpers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,15 +14,17 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-class HrController extends Controller
+class HRController extends Controller
 {
-    use KPISharedHelpers;
+    use KpiSharedHelpers;
 
     // =========================================================================
-    // HR - DASHBOARD & AI INSIGHTS
+    // HR - DASHBOARD, AI INSIGHTS & UNLOCK APPROVAL
     // =========================================================================
     public function dashboard(Request $request)
     {
+        $this->ensureSubmissionLockColumns();
+
         $avgKpiScore = round(User::avg('kpi_score') ?? 0, 1);
 
         $allDepts = Department::all();
@@ -41,50 +43,67 @@ class HrController extends Controller
         $attWeight    = (float) ($kpiSetting->attendance_weightage ?? 20);
         $leaderWeight = (float) ($kpiSetting->leader_weightage ?? 40);
 
-        $rawOverloaded = User::whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER'])
-            ->where('kpi_score', '<', 75)
+        $evalYear  = (int) date('Y');
+        $evalMonth = (int) date('n');
+        $qMeta     = $this->getQuarterMetaForDate($evalYear, $evalMonth);
+
+        $allStaff = User::whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER'])
             ->orderBy('kpi_score', 'asc')
-            ->get()
-            ->map(function ($u) use ($deptNamesById, $unfinishedTasksByWorker, $tasksWeight, $attWeight, $leaderWeight) {
-                $raw = $u->profile_photo;
-                $photoUrl = null;
-                if (!empty($raw)) {
-                    $clean = ltrim($raw, '/');
-                    $photoUrl = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/'))
-                        ? $raw
-                        : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
-                            ? asset($clean)
-                            : asset('storage/' . $clean));
-                }
+            ->get();
 
-                $deptName  = strtoupper(trim($deptNamesById[$u->department_id] ?? 'GENERAL'));
-                $pending   = (int) ($unfinishedTasksByWorker[$u->worker_id] ?? 0);
+        $rawOverloaded = $allStaff->map(function ($u) use ($deptNamesById, $unfinishedTasksByWorker, $tasksWeight, $attWeight, $leaderWeight, $evalYear, $evalMonth) {
+            $breakdown = $this->getWorkerMonthlyTaskBreakdown($u->worker_id, $evalYear, $evalMonth);
+            $isLowKpi  = (float) ($u->kpi_score ?? 0) < 75;
+            $isOverload = $breakdown['is_overloaded'];
 
-                $latestEval = DB::table('monthly_evaluations')
-                    ->where('worker_id', $u->worker_id)
-                    ->orderByDesc('evaluation_year')
-                    ->orderByDesc('evaluation_month')
-                    ->first();
+            if (!$isLowKpi && !$isOverload) {
+                return null;
+            }
 
-                $issueTag = 'KPI Below 75%';
-                if ($pending >= 3 || ($latestEval && ((float) $latestEval->tasks_score / max(1, $tasksWeight)) < 0.70)) {
-                    $issueTag = 'Low Task Completion';
-                } elseif ($latestEval && ((float) $latestEval->attendance_score / max(1, $attWeight)) < 0.85) {
-                    $issueTag = 'Attendance Deduction';
-                } elseif ($latestEval && (float) $latestEval->leader_score > 0 && ((float) $latestEval->leader_score / max(1, $leaderWeight)) < 0.70) {
-                    $issueTag = 'Low Leader Rating';
-                }
+            $raw = $u->profile_photo;
+            $photoUrl = null;
+            if (!empty($raw)) {
+                $clean = ltrim($raw, '/');
+                $photoUrl = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/'))
+                    ? $raw
+                    : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
+                        ? asset($clean)
+                        : asset('storage/' . $clean));
+            }
 
-                return [
-                    'worker_id'        => $u->worker_id,
-                    'full_name'        => $u->full_name,
-                    'department'       => $deptName,
-                    'kpi_score'        => round((float) ($u->kpi_score ?? 0), 1),
-                    'unfinished_tasks' => $pending,
-                    'issue_tag'        => $issueTag,
-                    'profile_photo'    => $photoUrl,
-                ];
-            });
+            $deptName  = strtoupper(trim($deptNamesById[$u->department_id] ?? 'GENERAL'));
+            $pending   = (int) ($unfinishedTasksByWorker[$u->worker_id] ?? 0);
+
+            $latestEval = DB::table('monthly_evaluations')
+                ->where('worker_id', $u->worker_id)
+                ->orderByDesc('evaluation_year')
+                ->orderByDesc('evaluation_month')
+                ->first();
+
+            if ($isOverload && !$isLowKpi) {
+                $issueTag = "Overload ({$breakdown['assigned_points']} pts • +{$breakdown['overload_bonus']}% Bonus)";
+            } elseif ($isOverload && $isLowKpi) {
+                $issueTag = "Overload & Low Completion ({$breakdown['hard_pending']}H, {$breakdown['easy_pending']}E left)";
+            } elseif ($pending >= 3 || ($latestEval && ((float) $latestEval->tasks_score / max(1, $tasksWeight)) < 0.70)) {
+                $issueTag = "Unhealthy: Low Task Completion ({$breakdown['hard_pending']}H, {$breakdown['easy_pending']}E left)";
+            } elseif ($latestEval && ((float) $latestEval->attendance_score / max(1, $attWeight)) < 0.85) {
+                $issueTag = 'Unhealthy: Attendance Shortfall';
+            } elseif ($latestEval && (float) $latestEval->leader_score > 0 && ((float) $latestEval->leader_score / max(1, $leaderWeight)) < 0.70) {
+                $issueTag = 'Unhealthy: Low Leader Rating';
+            } else {
+                $issueTag = 'Unhealthy: KPI Below 75%';
+            }
+
+            return [
+                'worker_id'        => $u->worker_id,
+                'full_name'        => $u->full_name,
+                'department'       => $deptName,
+                'kpi_score'        => round((float) ($u->kpi_score ?? 0), 1),
+                'unfinished_tasks' => $pending,
+                'issue_tag'        => $issueTag,
+                'profile_photo'    => $photoUrl,
+            ];
+        })->filter()->values();
 
         $unhealthyStaffCount = $rawOverloaded->count();
 
@@ -108,8 +127,6 @@ class HrController extends Controller
             ];
         })->values()->all();
 
-        $evalYear       = (int) date('Y');
-        $evalMonth      = (int) date('n');
         $qNum           = (int) ceil($evalMonth / 3);
         $currentQuarter = 'Q' . $qNum;
         $prevQuarter    = 'Q' . ($qNum === 1 ? 4 : $qNum - 1);
@@ -139,6 +156,7 @@ class HrController extends Controller
                 ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($dept->department_name)))
                 ->where('evaluation_year', $evalYear)
                 ->whereIn('evaluation_month', $quarterMonths)
+                ->orderByDesc('submitted_at')
                 ->get();
 
             $quarterEvals = DB::table('monthly_evaluations')
@@ -150,7 +168,8 @@ class HrController extends Controller
                 ->get();
 
             $currentMonthEvals = $quarterEvals->where('evaluation_month', $evalMonth);
-            $hasCurrentSub     = $deptSubmissions->where('evaluation_month', $evalMonth)->isNotEmpty();
+            $latestSub         = $deptSubmissions->first();
+            $hasCurrentSub     = $deptSubmissions->isNotEmpty();
 
             $submittedCount = $hasCurrentSub
                 ? $staffCount
@@ -168,9 +187,11 @@ class HrController extends Controller
             $goldCount   = $quarterEvals->where('eom_badge', 'GOLD')->count();
             $silverCount = $quarterEvals->where('eom_badge', 'SILVER')->count();
 
-            $deptLeaderId = User::whereIn('department_id', $allDeptIdsWithSameName)
+            $deptLeader = User::whereIn('department_id', $allDeptIdsWithSameName)
                 ->whereRaw('UPPER(role) = ?', ['LEADER'])
-                ->value('worker_id');
+                ->first();
+
+            $deptLeaderId = $deptLeader->worker_id ?? null;
 
             $lowestStaffId = (clone $staffQuery)
                 ->orderBy('kpi_score', 'asc')
@@ -180,6 +201,13 @@ class HrController extends Controller
                 ? ($deptLeaderId ?? $lowestStaffId)
                 : ($lowestStaffId ?? $deptLeaderId);
 
+            $lockStatus    = $latestSub ? strtoupper(trim((string) ($latestSub->lock_status ?? 'LOCKED'))) : 'OPEN';
+            $submissionId  = $latestSub ? ($latestSub->submission_id ?? $latestSub->id ?? null) : null;
+            $unlockReason  = $latestSub->unlock_reason ?? null;
+            $subPeriod     = $latestSub
+                ? Carbon::createFromDate($latestSub->evaluation_year, $latestSub->evaluation_month, 1)->format('F Y')
+                : '';
+
             return (object) [
                 'department_name'   => $dept->department_name,
                 'avg_kpi'           => round($avgKpi, 1),
@@ -187,11 +215,18 @@ class HrController extends Controller
                 'submitted'         => $submittedCount,
                 'total_submissions' => $staffCount,
                 'status'            => $isComplete ? 'COMPLETE' : 'PENDING',
+                'lock_status'       => $lockStatus,
+                'submission_id'     => $submissionId,
+                'unlock_reason'     => $unlockReason,
+                'submission_period' => $subPeriod,
+                'leader_name'       => $deptLeader->full_name ?? 'Team Leader',
                 'gold_badges'       => $goldCount,
                 'silver_badges'     => $silverCount,
                 'target_worker_id'  => $targetWorkerId,
             ];
         });
+
+        $pendingUnlockCount = $departmentsPerformance->where('lock_status', 'REQUESTED')->count();
 
         $selectedDeptName = $request->get('dept_filter', 'WEBTECH');
         $matchingDeptIds = Department::where('department_name', 'LIKE', '%' . $selectedDeptName . '%')
@@ -264,12 +299,70 @@ class HrController extends Controller
             'targetAchievement',
             'kpiTrendDiff',
             'departmentsPerformance',
+            'pendingUnlockCount',
+            'qMeta',
             'badgeRankings',
             'selectedDeptName',
             'kpiTrend',
             'aiInsights',
             'aiSource'
         ));
+    }
+
+    public function decideUnlockRequest(Request $request)
+    {
+        $this->ensureSubmissionLockColumns();
+
+        $validated = $request->validate([
+            'submission_id' => 'required|integer',
+            'decision'      => 'required|in:approve,reject',
+        ]);
+
+        $pkCol = Schema::hasColumn('hr_submissions', 'submission_id') ? 'submission_id' : 'id';
+        $sub   = DB::table('hr_submissions')->where($pkCol, (int) $validated['submission_id'])->first();
+
+        if (!$sub) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Rekod penyerahan tidak dijumpai.',
+            ], 404);
+        }
+
+        $newStatus = $validated['decision'] === 'approve' ? 'UNLOCKED' : 'LOCKED';
+        $hrUser    = Auth::user();
+
+        DB::table('hr_submissions')
+            ->where($pkCol, (int) $validated['submission_id'])
+            ->update([
+                'lock_status'        => $newStatus,
+                'unlock_reviewed_by' => $hrUser->worker_id ?? 'HR',
+                'unlock_reviewed_at' => now(),
+            ]);
+
+        // Hantar notifikasi kepada Leader jabatan tersebut jika jadual notifications wujud
+        if (Schema::hasTable('notifications') && !empty($sub->submitted_by)) {
+            $periodLabel = Carbon::createFromDate($sub->evaluation_year, $sub->evaluation_month, 1)->format('F Y');
+            DB::table('notifications')->insert([
+                'user_id'    => $sub->submitted_by,
+                'title'      => $validated['decision'] === 'approve'
+                    ? "Unlock Approved: {$sub->department_name}"
+                    : "Unlock Request Declined: {$sub->department_name}",
+                'message'    => $validated['decision'] === 'approve'
+                    ? "HR approved your request to edit {$periodLabel} KPI records. Remember to re-submit once updated."
+                    : "HR declined your unlock request for {$periodLabel}. The report remains locked.",
+                'action_url' => route('leader.input_rating'),
+                'is_read'    => 0,
+                'created_at' => now(),
+            ]);
+        }
+
+        return response()->json([
+            'status'     => 'success',
+            'lockStatus' => $newStatus,
+            'message'    => $validated['decision'] === 'approve'
+                ? "Laporan {$sub->department_name} telah dibuka kunci (UNLOCKED) untuk suntingan Leader."
+                : "Permohonan buka kunci {$sub->department_name} telah ditolak. Laporan kekal dikunci.",
+        ]);
     }
 
     public function refreshAiInsights(Request $request, AIAnalysisService $aiService)
@@ -352,11 +445,13 @@ class HrController extends Controller
     }
 
     // =========================================================================
-    // HR - KPI MANAGEMENT
+    // HR - KPI MANAGEMENT, QUARTER DEADLINES & MANUAL STAFF TASK ENTRY
     // =========================================================================
     public function kpiManagement(Request $request)
     {
+        $evalYear        = (int) date('Y');
         $selectedQuarter = $request->get('quarter', 'Q' . (int) ceil(date('n') / 3));
+        $quarterDeadlines = $this->getQuarterDeadlines($evalYear);
 
         $masterDepartments = [
             'WebTech',
@@ -396,12 +491,119 @@ class HrController extends Controller
                 ->get()
             : collect();
 
-        return view('hr-kpi_management', compact('departments', 'setting', 'selectedQuarter', 'components'));
+        $evalMonth = (int) date('n');
+        $deptNamesById = Department::pluck('department_name', 'department_id');
+
+        $staffTaskList = User::whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER'])
+            ->orderBy('full_name')
+            ->get()
+            ->map(function ($u) use ($deptNamesById, $evalYear, $evalMonth) {
+                $breakdown = $this->getWorkerMonthlyTaskBreakdown($u->worker_id, $evalYear, $evalMonth);
+                return [
+                    'worker_id'       => $u->worker_id,
+                    'full_name'       => $u->full_name,
+                    'department'      => $deptNamesById[$u->department_id] ?? 'General',
+                    'easy_done'       => $breakdown['easy_done'],
+                    'easy_pending'    => $breakdown['easy_pending'],
+                    'hard_done'       => $breakdown['hard_done'],
+                    'hard_pending'    => $breakdown['hard_pending'],
+                    'done_points'     => $breakdown['done_points'],
+                    'assigned_points' => $breakdown['assigned_points'],
+                    'is_overloaded'   => $breakdown['is_overloaded'],
+                    'overload_bonus'  => $breakdown['overload_bonus'],
+                    'score'           => $breakdown['score'],
+                ];
+            })->values()->all();
+
+        return view('hr-kpi_management', compact(
+            'departments',
+            'setting',
+            'selectedQuarter',
+            'quarterDeadlines',
+            'evalYear',
+            'components',
+            'staffTaskList'
+        ));
+    }
+
+    public function updateQuarterDeadline(Request $request)
+    {
+        $validated = $request->validate([
+            'quarter'  => 'required|in:Q1,Q2,Q3,Q4',
+            'due_date' => 'required|date',
+        ]);
+
+        $year    = (int) date('Y');
+        $quarter = strtoupper($validated['quarter']);
+        $dueDate = Carbon::parse($validated['due_date'])->format('Y-m-d');
+
+        // Pastikan jadual wujud sebelum simpan
+        $this->getQuarterDeadlines($year);
+
+        DB::table('quarter_deadlines')->updateOrInsert(
+            [
+                'eval_year' => $year,
+                'quarter'   => $quarter,
+            ],
+            [
+                'due_date'   => $dueDate,
+                'updated_by' => Auth::user()->worker_id ?? 'HR',
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
+
+        // Segerakkan cutoff_day bagi suku tahun semasa supaya semua servis lama terus selari
+        $curQuarter = 'Q' . (int) ceil(date('n') / 3);
+        if ($quarter === $curQuarter) {
+            KpiSetting::where('setting_id', 1)->update([
+                'cutoff_day' => (int) Carbon::parse($dueDate)->day,
+            ]);
+        }
+
+        $formatted = Carbon::parse($dueDate)->format('d M Y');
+
+        return back()->with('success', "Tarikh akhir penghantaran laporan bagi {$quarter} ({$year}) telah ditetapkan kepada {$formatted}.");
+    }
+
+    public function updateStaffTasks(Request $request)
+    {
+        $validated = $request->validate([
+            'worker_id'    => 'required|string|exists:users,worker_id',
+            'easy_done'    => 'required|integer|min:0|max:100',
+            'easy_pending' => 'required|integer|min:0|max:100',
+            'hard_done'    => 'required|integer|min:0|max:100',
+            'hard_pending' => 'required|integer|min:0|max:100',
+        ]);
+
+        $evalYear  = (int) date('Y');
+        $evalMonth = (int) date('n');
+
+        $breakdown = $this->syncWorkerMonthlyTasks(
+            $validated['worker_id'],
+            $evalYear,
+            $evalMonth,
+            (int) $validated['easy_done'],
+            (int) $validated['easy_pending'],
+            (int) $validated['hard_done'],
+            (int) $validated['hard_pending']
+        );
+
+        $staff = User::where('worker_id', $validated['worker_id'])->first();
+        $name  = $staff->full_name ?? $validated['worker_id'];
+
+        return back()->with('success', "Task workload updated for {$name}: {$breakdown['score']}% Task Score ({$breakdown['done_points']}/{$breakdown['assigned_points']} pts).");
     }
 
     public function updateFormula(Request $request)
     {
-        $weights = $request->input('weights', []);
+        $weights   = $request->input('weights', []);
+        $benchmark = max(1, min(100, (int) $request->input('monthly_task_benchmark', 8)));
+
+        $extraUpdate = [];
+        if (Schema::hasColumn('kpi_settings', 'monthly_task_benchmark')) {
+            $extraUpdate['monthly_task_benchmark'] = $benchmark;
+        }
 
         if (!empty($weights) && Schema::hasTable('kpi_components')) {
             $total = round(collect($weights)->sum(fn ($v) => (float) $v), 2);
@@ -422,21 +624,21 @@ class HrController extends Controller
                 ->whereIn('component_code', ['TASKS', 'ATTENDANCE', 'LEADER'])
                 ->pluck('weightage', 'component_code');
 
-            KpiSetting::where('setting_id', 1)->update([
+            KpiSetting::where('setting_id', 1)->update(array_merge([
                 'tasks_weightage'      => $coreMap['TASKS'] ?? 40,
                 'attendance_weightage' => $coreMap['ATTENDANCE'] ?? 20,
                 'leader_weightage'     => $coreMap['LEADER'] ?? 40,
                 'updated_by'           => Auth::user()->worker_id ?? 'ILM1001',
-            ]);
+            ], $extraUpdate));
         } else {
-            KpiSetting::where('setting_id', 1)->update([
+            KpiSetting::where('setting_id', 1)->update(array_merge([
                 'tasks_weightage'      => $request->input('tasks_weightage'),
                 'attendance_weightage' => $request->input('attendance_weightage'),
                 'leader_weightage'     => $request->input('leader_weightage'),
-            ]);
+            ], $extraUpdate));
         }
 
-        return back()->with('success', 'Weightage Formula & Evaluation Components updated successfully!');
+        return back()->with('success', 'Weightage Formula & Workload Benchmark updated successfully!');
     }
 
     public function addKpiComponent(Request $request)
@@ -494,26 +696,28 @@ class HrController extends Controller
 
     public function updateTarget(Request $request)
     {
-        $deptName        = $request->input('department_name');
         $selectedQuarter = $request->input('quarter', 'Q' . (int) ceil(date('n') / 3));
-        $targets         = $request->input('targets');
-        $newScore        = $targets[$deptName] ?? null;
+        $targets         = $request->input('targets', []);
 
-        if ($deptName && $newScore !== null) {
-            Department::updateOrCreate(
-                [
-                    'department_name' => $deptName,
-                    'quarter'         => $selectedQuarter
-                ],
-                [
-                    'target_score' => $newScore,
-                    'assigned_by'  => 'HR Manager',
-                    'status'       => 'Assigned'
-                ]
-            );
+        if (is_array($targets) && !empty($targets)) {
+            foreach ($targets as $deptName => $newScore) {
+                if ($deptName && $newScore !== null) {
+                    Department::updateOrCreate(
+                        [
+                            'department_name' => $deptName,
+                            'quarter'         => $selectedQuarter
+                        ],
+                        [
+                            'target_score' => $newScore,
+                            'assigned_by'  => 'HR Manager',
+                            'status'       => 'Assigned'
+                        ]
+                    );
+                }
+            }
         }
 
-        return back()->with('success', 'Target score updated successfully!');
+        return back()->with('success', "All target scores for {$selectedQuarter} updated successfully!");
     }
 
     // =========================================================================
@@ -528,7 +732,7 @@ class HrController extends Controller
         $typeReverseMap = [
             'DEPT_SUMMARY'      => ['type' => 'dept_summary',      'label' => 'Quarterly Department Performance Summary'],
             'EOM_WINNERS'       => ['type' => 'individual_audit',  'label' => 'Employee Individual KPI Evaluation Audit'],
-            'LEAVE_AUDIT'       => ['type' => 'attendance_impact', 'label' => 'Emergency Leave & Attendance Impact'],
+            'LEAVE_AUDIT'       => ['type' => 'attendance_impact', 'label' => 'Attendance Performance Impact'],
             'EXECUTIVE_SUMMARY' => ['type' => 'workload_health',   'label' => 'Overload & Workload Health Analysis'],
         ];
 
@@ -598,7 +802,7 @@ class HrController extends Controller
         $typeLabels = [
             'dept_summary'      => 'Quarterly Department Performance Summary',
             'individual_audit'  => 'Employee Individual KPI Evaluation Audit',
-            'attendance_impact' => 'Emergency Leave & Attendance Impact',
+            'attendance_impact' => 'Attendance Performance Impact',
             'workload_health'   => 'Overload & Workload Health Analysis',
         ];
 
@@ -663,57 +867,30 @@ class HrController extends Controller
                 ];
             }
         } elseif ($type === 'attendance_impact') {
-            $headers = ['Employee', 'Department', 'Leave / Reason', 'KPI Impact', 'Status'];
+            $headers = ['Employee', 'Department', 'Attendance Record', 'KPI Impact', 'Status'];
 
-            if (Schema::hasTable('emergency_leaves')) {
-                $leaves = DB::table('emergency_leaves')
-                    ->whereRaw('YEAR(COALESCE(leave_date, created_at)) = ?', [$reportYear])
-                    ->whereRaw('MONTH(COALESCE(leave_date, created_at)) IN (' . implode(',', $qMonths) . ')')
-                    ->get();
-                foreach ($leaves as $lv) {
-                    $u = User::where('worker_id', $lv->worker_id ?? '')->first();
-                    $deptObj = $u ? Department::where('department_id', $u->department_id)->first() : null;
-                    $deptName = $deptObj->department_name ?? 'General';
-
-                    if ($deptCode !== 'ALL' && isset($deptMap[$deptCode]) && stripos($deptName, $deptMap[$deptCode]) === false) {
-                        continue;
-                    }
-
-                    $st = strtoupper($lv->status ?? 'PENDING');
-                    $rows[] = [
-                        $u->full_name ?? ($lv->worker_id ?? 'Staff'),
-                        $deptName,
-                        $lv->reason ?? 'Emergency Leave',
-                        $st === 'APPROVED' ? 'No deduction' : '-5%',
-                        $st === 'APPROVED' ? 'APPROVED' : ($st === 'REJECTED' ? 'DEDUCTED' : 'WATCH')
-                    ];
-                }
+            $userQuery = User::where('role', '!=', 'HR');
+            if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
+                $matchingIds = Department::where('department_name', 'LIKE', '%' . $deptMap[$deptCode] . '%')
+                    ->pluck('department_id');
+                $userQuery->whereIn('department_id', $matchingIds);
             }
 
-            if (empty($rows)) {
-                $userQuery = User::where('role', '!=', 'HR');
-                if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
-                    $matchingIds = Department::where('department_name', 'LIKE', '%' . $deptMap[$deptCode] . '%')
-                        ->pluck('department_id');
-                    $userQuery->whereIn('department_id', $matchingIds);
-                }
-
-                foreach ($userQuery->get() as $u) {
-                    $deptObj = Department::where('department_id', $u->department_id)->first();
-                    $qAtt = DB::table('monthly_evaluations')
-                        ->where('worker_id', $u->worker_id)
-                        ->where('evaluation_year', $reportYear)
-                        ->whereIn('evaluation_month', $qMonths)
-                        ->avg('attendance_score');
-                    $attScore = $qAtt !== null ? round((float) $qAtt, 1) : 20.0;
-                    $rows[] = [
-                        $u->full_name,
-                        $deptObj->department_name ?? 'General',
-                        'Quarter Attendance (' . $attScore . '/20)',
-                        $attScore >= 18 ? 'No deduction' : '-5%',
-                        $attScore >= 18 ? 'APPROVED' : 'WATCH'
-                    ];
-                }
+            foreach ($userQuery->orderBy('full_name', 'asc')->get() as $u) {
+                $deptObj = Department::where('department_id', $u->department_id)->first();
+                $qAtt = DB::table('monthly_evaluations')
+                    ->where('worker_id', $u->worker_id)
+                    ->where('evaluation_year', $reportYear)
+                    ->whereIn('evaluation_month', $qMonths)
+                    ->avg('attendance_score');
+                $attScore = $qAtt !== null ? round((float) $qAtt, 1) : 20.0;
+                $rows[] = [
+                    $u->full_name,
+                    $deptObj->department_name ?? 'General',
+                    'Quarter Attendance (' . $attScore . '/20)',
+                    $attScore >= 18 ? 'Full Score' : 'Below Target',
+                    $attScore >= 18 ? 'OPTIMAL' : 'WATCH'
+                ];
             }
         } elseif ($type === 'workload_health') {
             $headers = ['Department', 'Total Staff', 'Quarter Tasks', 'Overloaded Staff', 'Status'];
@@ -877,256 +1054,6 @@ class HrController extends Controller
         return response()->json([
             'status'       => 'success',
             'storageBytes' => $totalBytes,
-        ]);
-    }
-
-    // =========================================================================
-    // HR - EMERGENCY LEAVE MODULE
-    // =========================================================================
-    public function getNotifications()
-    {
-        $meta      = $this->getEmergencyLeaveMeta();
-        $pk        = $meta['pk'];
-        $dateCol   = $meta['dateCol'];
-        $statusCol = $meta['statusCol'];
-        $notesCol  = $meta['notesCol'];
-
-        $items = [];
-        $pendingRows = DB::table('emergency_leaves')
-            ->whereRaw("UPPER(TRIM(COALESCE(`{$statusCol}`, 'PENDING'))) = ?", ['PENDING'])
-            ->orderByDesc($pk)
-            ->get();
-
-        foreach ($pendingRows as $lv) {
-            $user = User::where('worker_id', $lv->worker_id ?? '')->first();
-            $dept = $user ? Department::where('department_id', $user->department_id)->first() : null;
-
-            $rawDate   = ($dateCol && !empty($lv->$dateCol)) ? $lv->$dateCol : date('Y-m-d');
-            $isoDate   = substr((string) $rawDate, 0, 10);
-            $fmtDate   = Carbon::parse($isoDate)->format('d/m/Y');
-            $createdAt = !empty($lv->created_at)
-                ? Carbon::parse($lv->created_at)->diffForHumans()
-                : 'Just now';
-
-            $items[] = [
-                'id'         => (int) ($lv->$pk ?? 0),
-                'worker_id'  => $lv->worker_id ?? '',
-                'staff'      => $user->full_name ?? ($lv->staff_name ?? $lv->worker_id ?? 'Staff'),
-                'department' => $dept->department_name ?? ($lv->department ?? 'General'),
-                'leaveDate'  => $isoDate,
-                'leaveLabel' => $fmtDate,
-                'reason'     => $lv->reason ?? 'Emergency Leave',
-                'notes'      => $notesCol ? ($lv->$notesCol ?? '') : '',
-                'timeAgo'    => $createdAt,
-            ];
-        }
-
-        return response()->json([
-            'status' => 'success',
-            'count'  => count($items),
-            'items'  => $items,
-        ]);
-    }
-
-    public function emerLeave()
-    {
-        $meta      = $this->getEmergencyLeaveMeta();
-        $pk        = $meta['pk'];
-        $dateCol   = $meta['dateCol'];
-        $statusCol = $meta['statusCol'];
-        $notesCol  = $meta['notesCol'];
-
-        $staffList = User::where('role', '!=', 'HR')
-            ->orderBy('full_name', 'asc')
-            ->get()
-            ->map(function ($u) {
-                $dept = Department::where('department_id', $u->department_id)->first();
-                return (object) [
-                    'worker_id'       => $u->worker_id,
-                    'full_name'       => $u->full_name,
-                    'department_name' => $dept->department_name ?? 'General',
-                ];
-            });
-
-        $pendingRequests = [];
-        $auditLogs       = [];
-
-        $leaves = DB::table('emergency_leaves')->orderBy($pk, 'desc')->get();
-
-        foreach ($leaves as $index => $lv) {
-            $user = User::where('worker_id', $lv->worker_id ?? '')->first();
-            $dept = $user ? Department::where('department_id', $user->department_id)->first() : null;
-
-            $rawDate       = ($dateCol && !empty($lv->$dateCol)) ? $lv->$dateCol : date('Y-m-d');
-            $formattedDate = substr((string) $rawDate, 0, 10);
-            $rawStatus     = trim((string) ($lv->$statusCol ?? ''));
-            $statusLower   = $rawStatus === '' ? 'pending' : strtolower($rawStatus);
-
-            $entry = [
-                'id'          => (int) ($lv->$pk ?? ($index + 1)),
-                'worker_id'   => $lv->worker_id ?? '',
-                'staff'       => $user->full_name ?? ($lv->staff_name ?? $lv->worker_id ?? 'Staff'),
-                'department'  => $dept->department_name ?? ($lv->department ?? 'General'),
-                'leaveDate'   => $formattedDate,
-                'reason'      => $lv->reason ?? 'Emergency Leave',
-                'notes'       => $notesCol ? ($lv->$notesCol ?? '') : '',
-                'status'      => $statusLower,
-                'submittedAt' => !empty($lv->created_at)
-                    ? Carbon::parse($lv->created_at)->diffForHumans()
-                    : 'Recently',
-            ];
-
-            if ($statusLower === 'pending') {
-                $pendingRequests[] = $entry;
-            } else {
-                $auditLogs[] = $entry;
-            }
-        }
-
-        return view('hr-emergency_leave', compact('staffList', 'auditLogs', 'pendingRequests'));
-    }
-
-    public function storeEmerLeave(Request $request)
-    {
-        $validated = $request->validate([
-            'leave_id'  => 'nullable|integer',
-            'worker_id' => 'required|string',
-            'leaveDate' => 'required|date',
-            'reason'    => 'required|string|max:100',
-            'notes'     => 'nullable|string|max:200',
-            'status'    => 'required|in:approved,rejected',
-        ]);
-
-        $meta      = $this->getEmergencyLeaveMeta();
-        $columns   = $meta['columns'];
-        $pk        = $meta['pk'];
-        $dateCol   = $meta['dateCol'];
-        $statusCol = $meta['statusCol'];
-        $notesCol  = $meta['notesCol'];
-        $impactCol = $meta['impactCol'];
-
-        $user        = User::where('worker_id', $validated['worker_id'])->first();
-        $dept        = $user ? DB::table('departments')->where('department_id', $user->department_id)->first() : null;
-        $statusLower = strtolower($validated['status']);
-        $impactText  = $statusLower === 'approved' ? 'No Deduct' : '-5% Deducted';
-
-        $pendingRow = null;
-        if (!empty($validated['leave_id'])) {
-            $pendingRow = DB::table('emergency_leaves')
-                ->where($pk, $validated['leave_id'])
-                ->whereRaw("UPPER(TRIM(COALESCE(`{$statusCol}`, 'PENDING'))) = ?", ['PENDING'])
-                ->first();
-        }
-        if (!$pendingRow && $dateCol) {
-            $pendingRow = DB::table('emergency_leaves')
-                ->where('worker_id', $validated['worker_id'])
-                ->where($dateCol, $validated['leaveDate'])
-                ->whereRaw("UPPER(TRIM(COALESCE(`{$statusCol}`, 'PENDING'))) = ?", ['PENDING'])
-                ->first();
-        }
-
-        if (!$pendingRow && $dateCol) {
-            $finalizedExists = DB::table('emergency_leaves')
-                ->where('worker_id', $validated['worker_id'])
-                ->where($dateCol, $validated['leaveDate'])
-                ->whereRaw("UPPER(TRIM(COALESCE(`{$statusCol}`, ''))) != ?", ['PENDING'])
-                ->exists();
-
-            if ($finalizedExists) {
-                return response()->json([
-                    'status'  => 'error',
-                    'message' => 'This staff member already has a finalized emergency leave record on the selected date.'
-                ], 422);
-            }
-        }
-
-        $payload = [];
-        if (in_array('worker_id', $columns))  $payload['worker_id']  = $validated['worker_id'];
-        if ($dateCol)                         $payload[$dateCol]     = $validated['leaveDate'];
-        if (in_array('reason', $columns))     $payload['reason']     = $validated['reason'];
-        if ($notesCol)                        $payload[$notesCol]    = $validated['notes'] ?? '';
-        $payload[$statusCol] = strtoupper($statusLower);
-        if ($impactCol)                       $payload[$impactCol]   = $impactText;
-        if (in_array('updated_at', $columns)) $payload['updated_at'] = now();
-
-        if ($pendingRow) {
-            DB::table('emergency_leaves')
-                ->where($pk, $pendingRow->$pk)
-                ->update($payload);
-            $recordId = (int) $pendingRow->$pk;
-        } else {
-            if (in_array('created_at', $columns)) $payload['created_at'] = now();
-            $recordId = (int) DB::table('emergency_leaves')->insertGetId($payload);
-        }
-
-        if ($statusLower === 'rejected' && $user) {
-            $setting   = KpiSetting::first();
-            $attWeight = (float) ($setting->attendance_weightage ?? 20);
-            $deduction = round(5 * ($attWeight / 100), 2);
-
-            $evalYear  = (int) date('Y');
-            $evalMonth = (int) date('n');
-
-            $evalRow = DB::table('monthly_evaluations')
-                ->where('worker_id', $user->worker_id)
-                ->where('evaluation_month', $evalMonth)
-                ->where('evaluation_year', $evalYear)
-                ->first();
-
-            if ($evalRow) {
-                $newEvalAtt = max(0, round(((float) $evalRow->attendance_score) - $deduction, 2));
-                $newTotal   = round(((float) $evalRow->tasks_score) + $newEvalAtt + ((float) $evalRow->leader_score), 2);
-
-                DB::table('monthly_evaluations')
-                    ->where('evaluation_id', $evalRow->evaluation_id)
-                    ->update([
-                        'attendance_score' => $newEvalAtt,
-                        'total_score'      => $newTotal,
-                    ]);
-            } else {
-                $tasksScore = $this->calculateMonthlyTaskScore($user->worker_id, $evalYear, $evalMonth);
-                $newEvalAtt = max(0, round($attWeight - $deduction, 2));
-
-                DB::table('monthly_evaluations')->insert([
-                    'worker_id'         => $user->worker_id,
-                    'evaluation_month'  => $evalMonth,
-                    'evaluation_year'   => $evalYear,
-                    'tasks_score'       => $tasksScore,
-                    'attendance_score'  => $newEvalAtt,
-                    'leader_score'      => 0.00,
-                    'total_score'       => round($tasksScore + $newEvalAtt, 2),
-                    'eom_badge'         => 'NONE',
-                    'evaluation_status' => 'PENDING',
-                ]);
-            }
-
-            $userCols = Schema::getColumnListing('users');
-            if (in_array('attendance_score', $userCols)) {
-                $newAtt = max(0, ((float) ($user->attendance_score ?? 100)) - 5);
-                DB::table('users')->where('worker_id', $user->worker_id)->update(['attendance_score' => $newAtt]);
-            } elseif (in_array('kpi_score', $userCols) && $user->kpi_score !== null) {
-                $newKpi = max(0, round(((float) $user->kpi_score) - $deduction, 1));
-                DB::table('users')->where('worker_id', $user->worker_id)->update(['kpi_score' => $newKpi]);
-            }
-        }
-
-        $remainingPending = DB::table('emergency_leaves')
-            ->whereRaw("UPPER(TRIM(COALESCE(`{$statusCol}`, 'PENDING'))) = ?", ['PENDING'])
-            ->count();
-
-        return response()->json([
-            'status'       => 'success',
-            'pendingCount' => $remainingPending,
-            'record'       => [
-                'id'         => $recordId,
-                'worker_id'  => $validated['worker_id'],
-                'staff'      => $user->full_name ?? $validated['worker_id'],
-                'department' => $dept->department_name ?? 'General',
-                'leaveDate'  => $validated['leaveDate'],
-                'reason'     => $validated['reason'],
-                'notes'      => $validated['notes'] ?? '',
-                'status'     => $statusLower,
-            ],
         ]);
     }
 }

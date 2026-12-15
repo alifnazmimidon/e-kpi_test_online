@@ -2,7 +2,7 @@
     $navRole = strtoupper(trim(Auth::user()->role ?? 'STAFF'));
 @endphp
 
-<nav class="navigation reveal" style="--i:1" aria-label="Main navigation">
+<nav class="navigation reveal" id="mainNavigation" style="--i:1" aria-label="Main navigation">
     @if($navRole === 'HR')
         <a href="{{ route('hr.dashboard') }}" class="nav-link {{ request()->routeIs('hr.dashboard') ? 'active' : '' }}" @if(request()->routeIs('hr.dashboard')) aria-current="page" @endif>Dashboard</a>
         <a href="{{ route('hr.kpi_management') }}" class="nav-link {{ request()->routeIs('hr.kpi_management') ? 'active' : '' }}" @if(request()->routeIs('hr.kpi_management')) aria-current="page" @endif>KPI Management</a>

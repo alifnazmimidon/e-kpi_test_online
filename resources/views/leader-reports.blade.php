@@ -1,264 +1,295 @@
 @extends('layouts.app')
 
-@section('title', 'Department Reports & Performance Slips - E-KPI System')
+@section('title', 'Department Reports - E-KPI System')
+
 @php($sync = true)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/leader/reports.css') }}">
+    <style>
+        .rpt-quarter-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 14px;
+            font-size: 0.84rem;
+        }
+        .rpt-quarter-banner.overdue {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+        .rpt-quarter-banner.unlocked {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+        .rpt-quarter-banner.requested {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+        .rpt-q-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            background: #0f172a;
+            color: #fff;
+        }
+        .btn-unlock-req {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fffbeb;
+            color: #b45309;
+            border: 1.5px solid #f59e0b;
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-unlock-req:hover {
+            background: #fef3c7;
+        }
+        .btn-unlock-req:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        .confirm-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .confirm-summary-cell {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+        .confirm-summary-cell span {
+            display: block;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            color: #64748b;
+            font-weight: 700;
+        }
+        .confirm-summary-cell strong {
+            font-size: 0.9rem;
+            color: #0f172a;
+        }
+    </style>
 @endpush
 
 @push('svg_symbols')
-    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
-    <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="m17 11 2 2 4-4"/></symbol>
-    <symbol id="i-trending-up" viewBox="0 0 24 24"><path d="m23 6-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
-    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 17v-5M12 17v-7M16 17v-3"/></symbol>
     <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
-    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-    <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-    <symbol id="i-spreadsheet" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M12 9v10"/></symbol>
-    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 17v-4M13 17V8M18 17v-7"/></symbol>
-    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
-    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
-    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
-    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
-    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
 @endpush
 
 @section('content')
-    <main class="reports-container" id="main">
+    <main class="reports-page" id="main">
 
-        <!-- TITLE BAR & MONTH FILTER -->
-        <section class="page-title-card reveal" style="--i:2">
-            <div class="title-meta-group">
-                <h1 class="main-page-title">DEPARTMENT REPORTS &amp; PERFORMANCE SLIPS</h1>
-                <p class="title-subtext">{{ $seedData['deptLabel'] ?? 'Webtech' }} Department - Monthly Performance Slips, Aggregate Reports &amp; HR Submissions</p>
-            </div>
+        <section class="report-card reveal" style="--i:2">
 
-            <div class="month-filter-wrap">
-                <label for="monthSelect"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>FILTER MONTH :</label>
-                <div class="month-switch">
-                    <button type="button" class="month-nav" id="monthPrev" aria-label="Previous month"><svg class="icon" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
-                    <select id="monthSelect" class="month-dropdown"></select>
-                    <button type="button" class="month-nav" id="monthNext" aria-label="Next month"><svg class="icon" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+            <!-- HEADER -->
+            <div class="card-header">
+                <div class="title-group">
+                    <svg class="icon" aria-hidden="true"><use href="#i-report"/></svg>
+                    <h2>DEPARTMENT REPORTS</h2>
+                </div>
+                <div class="month-selector">
+                    <label for="monthSelect">SELECT REPORT MONTH :</label>
+                    <select id="monthSelect" class="month-dropdown">
+                        @foreach(($seedData['monthKeys'] ?? []) as $mk)
+                            <option value="{{ $mk }}" {{ ($seedData['defaultMonth'] ?? '') === $mk ? 'selected' : '' }}>{{ str_replace('_', ' ', $mk) }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
-        </section>
 
-        <!-- 3 CORE REPORT CARDS -->
-        <section class="cards-grid reveal" style="--i:3">
+            <!-- QUARTER DEADLINE & HR LOCK STATUS BANNER -->
+            <div class="rpt-quarter-banner" id="quarterBanner">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span class="rpt-q-pill" id="bannerQuarterPill">Q1</span>
+                    <span id="bannerDeadlineText">HR Submission Due Date: <strong>-</strong></span>
+                </div>
+                <div id="bannerLockStateText" style="font-weight:700;"></div>
+            </div>
 
-            <!-- CARD 1 -->
-            <article class="report-card primary-accent">
-                <div>
-                    <div class="card-badge-row">
-                        <span class="card-chip chip-red"><svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg>Executive Report</span>
-                        <span class="status-pill green" id="kpiReportStatus"></span>
-                    </div>
-                    <div class="card-header">
-                        <h2>DEPARTMENT KPI PERFORMANCE REPORT</h2>
-                        <p class="card-desc">Comprehensive monthly evaluation summary covering overall department average score, top performer, and evaluation completion rate.</p>
-                    </div>
-                    <div class="metrics-stack" id="card1Metrics">
-                        <div class="metric-item"><span class="metric-label">Dept Average Score</span><strong class="metric-val text-red" id="valDeptAvg">--</strong></div>
-                        <div class="metric-item"><span class="metric-label">Evaluation Rate</span><strong class="metric-val" id="valEvalRate">--</strong></div>
-                        <div class="rate-bar" id="evalRateBar" aria-hidden="true"><i></i></div>
-                        <div class="metric-item"><span class="metric-label">Top Performer</span><strong class="metric-val" id="valTopPerformer">--</strong></div>
-                    </div>
-                </div>
-                <div class="card-actions">
-                    <button type="button" class="btn-primary" id="btnDownloadDeptPdf">
-                        <svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg><span>Print / Save PDF Report</span>
-                    </button>
-                    <button type="button" class="btn-secondary" id="btnPreviewDeptAnalytics">
-                        <svg class="icon" aria-hidden="true"><use href="#i-bar-chart"/></svg><span>Preview Analytics</span>
-                    </button>
-                </div>
-            </article>
+            <!-- STATS BAR -->
+            <div class="stats-bar">
+                <div class="stat-pill"><span class="stat-label">DEPARTMENT AVERAGE</span><strong class="stat-value" id="statAvg">-</strong></div>
+                <div class="stat-pill"><span class="stat-label">COMPLETED EVALUATIONS</span><strong class="stat-value" id="statComp">0 of 0</strong><div class="stat-bar" aria-hidden="true"><i id="statBar"></i></div></div>
+                <div class="stat-pill"><span class="stat-label">GOLD QUALIFIERS</span><strong class="stat-value" id="statGold">0</strong></div>
+                <div class="stat-pill"><span class="stat-label">HR SUBMISSION</span><strong class="stat-value" id="statHr">Pending</strong></div>
+            </div>
 
-            <!-- CARD 2 -->
-            <article class="report-card dark-accent">
-                <div>
-                    <div class="card-badge-row">
-                        <span class="card-chip chip-dark"><svg class="icon" aria-hidden="true"><use href="#i-user-check"/></svg>Confidential Slips</span>
-                        <span class="status-pill green" id="slipsReadyStatus"></span>
-                    </div>
-                    <div class="card-header">
-                        <h2>INDIVIDUAL PERFORMANCE SLIPS (STAFF SLIPS)</h2>
-                        <p class="card-desc">Generate, inspect, and print official performance slips for team members containing full score breakdown and final tier.</p>
-                    </div>
-                    <div class="staff-slip-selector-box">
-                        <label for="staffSlipSelect">SELECT TEAM MEMBER :</label>
-                        <select id="staffSlipSelect" class="staff-dropdown"></select>
-                    </div>
+            <!-- FILTER + SEARCH BAR -->
+            <div class="controls-bar">
+                <div class="seg" role="group" aria-label="Filter by status">
+                    <button type="button" class="seg-btn active" data-filter="all">All <span class="seg-count" id="cAll">0</span></button>
+                    <button type="button" class="seg-btn" data-filter="pending">Pending <span class="seg-count" id="cPending">0</span></button>
+                    <button type="button" class="seg-btn" data-filter="complete">Completed <span class="seg-count" id="cComplete">0</span></button>
                 </div>
-                <div class="card-actions duo-actions">
-                    <button type="button" class="btn-primary" id="btnInspectSlip">
-                        <svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span>Inspect &amp; Print Slip</span>
-                    </button>
-                    <button type="button" class="btn-secondary" id="btnDownloadAllSlips">
-                        <svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg><span>Print / Save All Slips (PDF)</span>
-                    </button>
+                <div class="search-box">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input type="search" id="searchInput" placeholder="Search staff or ID..." aria-label="Search staff">
                 </div>
-            </article>
+            </div>
 
-            <!-- CARD 3 -->
-            <article class="report-card success-accent">
-                <div>
-                    <div class="card-badge-row">
-                        <span class="card-chip chip-green"><svg class="icon" aria-hidden="true"><use href="#i-trending-up"/></svg>Audit &amp; Data</span>
-                        <span class="status-pill dark" id="hrSubmittedPill"></span>
-                    </div>
-                    <div class="card-header">
-                        <h2>HISTORICAL TREND &amp; HR AUDIT LOG</h2>
-                        <p class="card-desc">Month-on-month comparative analytics, historical performance tracking, and the official HR compliance audit trail.</p>
-                    </div>
-                    <div class="metrics-stack" id="card3Metrics">
-                        <div class="metric-item"><span class="metric-label">MoM Growth Rate</span><strong class="metric-val" id="valMomGrowth">--</strong></div>
-                        <div class="metric-item"><span class="metric-label">HR Compliance Status</span><strong class="metric-val" id="valCompliance">--</strong></div>
-                        <div class="metric-item"><span class="metric-label">Submission Timestamp</span><strong class="metric-val" id="valSubmissionTime">--</strong></div>
-                    </div>
-                </div>
-                <div class="card-actions">
-                    <button type="button" class="btn-primary" id="btnSubmitHR" hidden>
+            <!-- REPORT TABLE -->
+            <div class="table-container" tabindex="0" role="region" aria-label="Department KPI report">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="sortable" data-sort="name"><button type="button" class="sort-btn">STAFF NAME <span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable" data-sort="task"><button type="button" class="sort-btn">TASK (/<span id="thTaskMax">{{ $seedData['weights']['tasks'] ?? 40 }}</span>) <span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable" data-sort="att"><button type="button" class="sort-btn">ATTENDANCE (/<span id="thAttMax">{{ $seedData['weights']['attendance'] ?? 20 }}</span>) <span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable" data-sort="leader"><button type="button" class="sort-btn">LEADER (/<span id="thLeaderMax">{{ $seedData['weights']['leader'] ?? 40 }}</span>) <span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable" data-sort="total"><button type="button" class="sort-btn">TOTAL KPI <span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable" data-sort="status"><button type="button" class="sort-btn">STATUS <span class="sort-ind" aria-hidden="true"></span></button></th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- ACTION FOOTER -->
+            <div class="report-footer">
+                <span class="submit-hint" id="submitHint" aria-live="polite"></span>
+                <div class="footer-actions">
+                    <button type="button" class="btn-unlock-req" id="btnRequestUnlock" hidden>
+                        <svg class="icon" aria-hidden="true" style="width:15px;height:15px;"><use href="#i-unlock"/></svg>
+                        <span id="btnUnlockText">REQUEST UNLOCK FROM HR</span>
+                    </button>
+                    <button type="button" class="btn-action btn-export" id="btnExportCsv">
+                        <svg class="icon btn-icon" aria-hidden="true"><use href="#i-download"/></svg>
+                        <span>EXPORT CSV</span>
+                    </button>
+                    <button type="button" class="btn-action btn-print" id="btnPrintReport">
+                        <svg class="icon btn-icon" aria-hidden="true"><use href="#i-printer"/></svg>
+                        <span>PRINT REPORT</span>
+                    </button>
+                    <button type="button" class="btn-action btn-submit-hr" id="btnSubmitHr">
                         <svg class="icon btn-icon" aria-hidden="true"><use href="#i-send"/></svg>
                         <svg class="icon btn-spinner" aria-hidden="true"><use href="#i-loader"/></svg>
-                        <span>Submit to HR</span>
-                    </button>
-                    <button type="button" class="btn-primary" id="btnExportExcel">
-                        <svg class="icon" aria-hidden="true"><use href="#i-spreadsheet"/></svg><span>Export for Excel (.CSV)</span>
-                    </button>
-                    <button type="button" class="btn-secondary" id="btnViewAuditLog">
-                        <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>View HR Audit Log</span>
+                        <span id="submitHrLabel">SUBMIT REPORT TO HR</span>
                     </button>
                 </div>
-            </article>
+            </div>
 
         </section>
+
     </main>
 @endsection
 
 @push('modals')
-    <!-- PERFORMANCE SLIP MODAL -->
-    <dialog class="slip-dialog" id="slipModal" aria-labelledby="slipTitle">
-        <div class="slip-modal-header">
-            <div class="modal-title-wrap"><svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg><h3 id="slipTitle">OFFICIAL PERFORMANCE SLIP</h3></div>
-            <button type="button" class="dialog-close" id="closeSlipModal" aria-label="Close modal"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-        </div>
-        <div class="slip-printable-area" id="printableSlipArea"></div>
-        <div class="slip-modal-footer">
-            <div class="slip-nav">
-                <button type="button" id="slipPrev" aria-label="Previous team member"><svg class="icon" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
-                <span class="pos" id="slipPos"></span>
-                <button type="button" id="slipNext" aria-label="Next team member"><svg class="icon" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
-            </div>
-            <button type="button" class="btn-secondary" id="btnPrintSlipModal"><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg><span>Print Slip</span></button>
-            <button type="button" class="btn-primary" id="btnDownloadSinglePdf"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Save as PDF</span></button>
-        </div>
-    </dialog>
-
-    <!-- HR AUDIT TRAIL MODAL -->
-    <dialog class="audit-dialog" id="auditModal" aria-labelledby="auditTitle">
-        <div class="slip-modal-header">
-            <div class="modal-title-wrap"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><h3 id="auditTitle">HR SUBMISSION AUDIT TRAIL - <span id="auditMonth"></span></h3></div>
-            <button type="button" class="dialog-close" id="closeAuditModal" aria-label="Close modal"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-        </div>
-        <div class="audit-body"><ul class="audit-timeline" id="auditTimeline"></ul></div>
-        <div class="slip-modal-footer">
-            <button type="button" class="btn-secondary" id="btnExportAudit"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Export log (.CSV)</span></button>
-        </div>
-    </dialog>
-
-    <!-- ANALYTICS MODAL -->
-    <dialog class="analytics-dialog" id="analyticsModal" aria-labelledby="analyticsTitle">
-        <div class="slip-modal-header">
-            <div class="modal-title-wrap"><svg class="icon" aria-hidden="true"><use href="#i-bar-chart"/></svg><h3 id="analyticsTitle">DEPARTMENT ANALYTICS - <span id="anMonthLabel"></span></h3></div>
-            <button type="button" class="dialog-close" id="closeAnalytics" aria-label="Close modal"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
-        </div>
-        <div class="analytics-body">
-            <div class="chart-card">
-                <h4><svg class="icon" aria-hidden="true"><use href="#i-trending-up"/></svg>Department average by month</h4>
-                <div id="trendHost"></div>
-            </div>
-            <div class="chart-card">
-                <h4><svg class="icon" aria-hidden="true"><use href="#i-user-check"/></svg>Score composition per staff</h4>
-                <div class="stack-rows" id="stackRows"></div>
-                <div class="legend" id="stackLegend"></div>
-            </div>
-        </div>
-    </dialog>
-
-    <!-- CONFIRM DIALOG -->
-    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <!-- CONFIRMATION MODAL BEFORE SUBMITTING TO HR -->
+    <dialog class="dept-dialog" id="hrConfirmDialog" aria-labelledby="hrConfirmTitle" aria-describedby="hrConfirmDesc" style="max-width:500px;width:94%;">
         <form method="dialog">
-            <div class="confirm-body">
+            <div class="confirm-body" style="align-items:flex-start;">
                 <div class="confirm-icon"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></div>
-                <div><h3 id="confirmTitle"></h3><p id="confirmDesc"></p></div>
+                <div style="flex:1;">
+                    <h3 id="hrConfirmTitle">Confirm Quarterly / Monthly Submission to HR?</h3>
+                    <p id="hrConfirmDesc" style="margin-top:4px;"></p>
+                    <div class="confirm-summary-grid" id="hrConfirmGrid"></div>
+                    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:9px 11px; font-size:0.78rem; color:#991b1b; margin-top:8px;">
+                        <strong>Important:</strong> Once submitted to HR, all ratings and task counts for this period will be <strong>locked</strong>. Any future edits require HR unlock approval.
+                    </div>
+                </div>
             </div>
-            <div class="slip-modal-footer">
-                <button type="submit" value="cancel" class="btn-modal-secondary">Cancel</button>
-                <button type="submit" value="confirm" class="btn-modal-primary" id="confirmOk">Confirm</button>
+            <div class="modal-footer">
+                <button type="submit" value="cancel" class="btn-modal-secondary">Cancel &amp; Review</button>
+                <button type="submit" value="confirm" class="btn-modal-primary">Yes, Submit &amp; Lock Report</button>
             </div>
         </form>
     </dialog>
 
-    <!-- printed content is injected here (slip / all slips / department report) -->
-    <div id="printSheet" aria-hidden="true"></div>
+    <!-- REQUEST UNLOCK FROM HR MODAL -->
+    <dialog class="dept-dialog" id="unlockRequestDialog" aria-labelledby="unlockReqTitle" style="max-width:480px;width:94%;">
+        <form id="unlockRequestForm">
+            <div class="confirm-body" style="align-items:flex-start;">
+                <div class="confirm-icon" style="background:#fef3c7; color:#b45309;"><svg class="icon" aria-hidden="true"><use href="#i-unlock"/></svg></div>
+                <div style="flex:1;">
+                    <h3 id="unlockReqTitle">Request Report Unlock from HR</h3>
+                    <p style="font-size:0.82rem; color:#64748b; margin-top:4px;">
+                        Explain why you need to revise ratings or task counts after HR submission. HR will be notified immediately.
+                    </p>
+                    <div style="margin-top:10px;">
+                        <label for="unlockReasonInput" style="display:block; font-size:0.75rem; font-weight:700; color:#334155; text-transform:uppercase; margin-bottom:5px;">
+                            Reason for Revision (min. 10 characters) *
+                        </label>
+                        <textarea id="unlockReasonInput" rows="4" required minlength="10" maxlength="500"
+                                  placeholder="e.g., Need to update hard task completion count for staff after late client sign-off..."
+                                  style="width:100%; border:1.5px solid #cbd5e1; border-radius:8px; padding:10px; font-family:inherit; font-size:0.86rem;"></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-modal-secondary" id="btnCancelUnlockReq">Cancel</button>
+                <button type="submit" class="btn-modal-primary" id="btnSendUnlockReq" style="background:#d97706;">Send Unlock Request</button>
+            </div>
+        </form>
+    </dialog>
 @endpush
 
 @push('scripts')
+    <script type="application/json" id="laravelReportsSeed">
+        @json($seedData)
+    </script>
+
     <script>
     (function () {
-        const SEED_PAYLOAD       = {{ \Illuminate\Support\Js::from($seedData ?? []) }};
-        const DATA_ENDPOINT      = {{ \Illuminate\Support\Js::from(
-            \Illuminate\Support\Facades\Route::has('leader.reports.data')
-                ? route('leader.reports.data')
-                : url('/leader/reports/data')
-        ) }};
-        const SUBMIT_HR_ENDPOINT = {{ \Illuminate\Support\Js::from(
-            \Illuminate\Support\Facades\Route::has('leader.reports.submit')
-                ? route('leader.reports.submit')
-                : url('/leader/reports/submit')
-        ) }};
-        const CSRF_TOKEN         = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-
         const $ = id => document.getElementById(id);
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[c]));
         const round1 = n => Math.round(n * 10) / 10;
         const pad = n => String(n).padStart(2, '0');
-        const fmtDate = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-        const fmtTime = d => { const h = d.getHours(); return `${pad(h % 12 || 12)}:${pad(d.getMinutes())} ${h < 12 ? 'AM' : 'PM'}`; };
-        const fmtStamp = d => `${fmtDate(d)} - ${fmtTime(d)}`;
-        const swap = el => { if (!el) return; el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); };
+        const fmtDateTime = d => {
+            if (!d) return '-';
+            const dt = d instanceof Date ? d : new Date(d);
+            if (isNaN(dt.getTime())) return '-';
+            return `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()}, ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+        };
 
-        function esc(s) {
-            if (s === null || s === undefined) return '';
-            const d = document.createElement('div');
-            d.textContent = String(s);
-            return d.innerHTML
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function animateNumber(el, to, fmt) {
-            if (!el) return;
-            const from = parseFloat(el.dataset.val);
-            el.dataset.val = to;
-            if (prefersReduced || !Number.isFinite(from) || from === to) { el.textContent = fmt(to); return; }
-            const start = performance.now(), dur = 800;
-            const step = now => {
-                const p = Math.min((now - start) / dur, 1);
-                el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - p, 3)));
-                if (p < 1) requestAnimationFrame(step);
-            };
-            requestAnimationFrame(step);
-        }
+        const ROUTES = {
+            data: @json(route('leader.reports.data')),
+            submit: @json(route('leader.reports.submit')),
+            unlockRequest: @json(route('leader.reports.unlock_request')),
+            inputRating: @json(route('leader.input_rating'))
+        };
 
         function getToastRegion() {
             let region = $('toastRegion');
@@ -272,7 +303,7 @@
             return region;
         }
 
-        function toast(text, type = 'info', duration = 3500) {
+        function toast(text, type = 'success', { duration = 3500 } = {}) {
             const el = document.createElement('div');
             el.className = 'toast ' + type;
             el.innerHTML = `${icon(type === 'success' ? 'check' : type === 'error' ? 'alert-circle' : 'info')}<span>${esc(text)}</span>
@@ -283,12 +314,267 @@
             setTimeout(close, duration);
         }
 
-        function confirmDialog({ title, desc, ok = 'Confirm' }) {
-            const dlg = $('confirmDialog');
-            if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
-            $('confirmTitle').textContent = title;
-            $('confirmDesc').textContent = desc;
-            $('confirmOk').textContent = ok;
+        let seedPayload = {};
+        try {
+            seedPayload = JSON.parse($('laravelReportsSeed')?.textContent || '{}');
+        } catch (e) {
+            console.error('Seed parse error:', e);
+        }
+
+        function getWeights() {
+            const w = seedPayload.weights || {};
+            return {
+                tasks: Number(w.tasks ?? 40),
+                attendance: Number(w.attendance ?? 20),
+                leader: Number(w.leader ?? 40)
+            };
+        }
+
+        const state = {
+            month: seedPayload.defaultMonth || 'MARCH_2026',
+            filter: 'all',
+            search: '',
+            sort: { key: 'name', dir: 'asc' },
+            expanded: new Set(),
+            reports: seedPayload.months || {},
+            thresholds: seedPayload.thresholds || { gold: 85, silver: 75, bronze: 65 }
+        };
+
+        const report = () => state.reports[state.month] || {
+            title: state.month.replace(/_/g, ' '),
+            quarter: 'Q1',
+            dueDateLabel: '-',
+            daysLeft: 0,
+            isOverdue: false,
+            submittedAt: null,
+            submittedBy: seedPayload.leaderName || 'Team Leader',
+            lockStatus: 'OPEN',
+            unlockReason: null,
+            draftAt: null,
+            syncAt: null,
+            staff: []
+        };
+
+        const totalOf = s => s.leader === null ? null : round1((Number(s.task) || 0) + (Number(s.att) || 0) + (Number(s.leader) || 0));
+
+        function tierOf(total) {
+            if (total === null) return { key: 'pending', label: 'PENDING', icon: 'clock', rank: 4 };
+            const t = state.thresholds;
+            if (total >= t.gold)   return { key: 'gold',   label: 'GOLD QUALIFIER',   icon: 'award', rank: 1 };
+            if (total >= t.silver) return { key: 'silver', label: 'SILVER QUALIFIER', icon: 'award', rank: 2 };
+            if (total >= t.bronze) return { key: 'bronze', label: 'BRONZE QUALIFIER', icon: 'award', rank: 3 };
+            return { key: 'below', label: 'BELOW TARGET', icon: 'alert-circle', rank: 5 };
+        }
+
+        function visibleStaff() {
+            const q = state.search.trim().toLowerCase();
+            return (report().staff || [])
+                .map(s => ({ ...s, total: totalOf(s), tier: tierOf(totalOf(s)) }))
+                .filter(s => {
+                    if (state.filter === 'pending' && s.leader !== null) return false;
+                    if (state.filter === 'complete' && s.leader === null) return false;
+                    if (q && !s.name.toLowerCase().includes(q) && !(s.empId || '').toLowerCase().includes(q)) return false;
+                    return true;
+                })
+                .sort((a, b) => {
+                    const { key, dir } = state.sort, sign = dir === 'asc' ? 1 : -1;
+                    if (key === 'name') return sign * a.name.localeCompare(b.name);
+                    if (key === 'status') return sign * (a.tier.rank - b.tier.rank || a.name.localeCompare(b.name));
+                    const va = a[key], vb = b[key];
+                    if (va === null && vb === null) return a.name.localeCompare(b.name);
+                    if (va === null) return 1;
+                    if (vb === null) return -1;
+                    return sign * (va - vb);
+                });
+        }
+
+        function renderQuarterBanner(r) {
+            const banner = $('quarterBanner');
+            const pill = $('bannerQuarterPill');
+            const dueText = $('bannerDeadlineText');
+            const lockText = $('bannerLockStateText');
+            if (!banner) return;
+
+            const lockStatus = (r.lockStatus || 'OPEN').toUpperCase();
+            banner.className = 'rpt-quarter-banner ' + (
+                lockStatus === 'UNLOCKED' ? 'unlocked' :
+                lockStatus === 'REQUESTED' ? 'requested' :
+                r.isOverdue && !r.submittedAt ? 'overdue' : ''
+            );
+
+            if (pill) pill.textContent = r.quarter || 'Q1';
+            if (dueText) {
+                const daysStr = r.daysLeft >= 0 ? `(${r.daysLeft} days remaining)` : `(Overdue by ${Math.abs(r.daysLeft)} days)`;
+                dueText.innerHTML = `HR Submission Due Date: <strong>${esc(r.dueDateLabel || '-')}</strong> ${r.submittedAt ? '' : daysStr}`;
+            }
+
+            if (lockText) {
+                if (lockStatus === 'LOCKED') {
+                    lockText.innerHTML = `🔒 Locked (Submitted to HR)`;
+                } else if (lockStatus === 'REQUESTED') {
+                    lockText.innerHTML = `⏳ Unlock Requested — Awaiting HR Approval`;
+                } else if (lockStatus === 'UNLOCKED') {
+                    lockText.innerHTML = `✏️ Unlocked by HR — Ready for Revision & Re-submission`;
+                } else {
+                    lockText.innerHTML = `🟢 Open for Evaluation`;
+                }
+            }
+        }
+
+        function renderStats() {
+            const r = report(), all = r.staff || [];
+            renderQuarterBanner(r);
+
+            const done = all.filter(s => s.leader !== null), pend = all.length - done.length;
+            const totals = done.map(totalOf);
+            const avg = totals.length ? round1(totals.reduce((a, b) => a + b, 0) / totals.length) : null;
+            const gold = totals.filter(t => t >= state.thresholds.gold).length;
+
+            if ($('statAvg')) $('statAvg').textContent = avg === null ? '—' : avg.toFixed(1) + '%';
+            if ($('statComp')) $('statComp').textContent = `${done.length} of ${all.length}`;
+            if ($('statBar')) $('statBar').style.setProperty('--p', all.length ? done.length / all.length : 0);
+            if ($('statGold')) $('statGold').textContent = gold;
+            if ($('statHr')) {
+                const lockStatus = (r.lockStatus || 'OPEN').toUpperCase();
+                $('statHr').textContent = r.submittedAt
+                    ? (lockStatus === 'UNLOCKED' ? 'Unlocked' : (lockStatus === 'REQUESTED' ? 'Unlock Req.' : 'Locked'))
+                    : (pend ? 'Pending' : 'Ready');
+            }
+
+            if ($('cAll')) $('cAll').textContent = all.length;
+            if ($('cPending')) $('cPending').textContent = pend;
+            if ($('cComplete')) $('cComplete').textContent = done.length;
+
+            const btn = $('btnSubmitHr'), hint = $('submitHint'), unlockBtn = $('btnRequestUnlock');
+            const lockStatus = (r.lockStatus || 'OPEN').toUpperCase();
+            const isLocked = r.submittedAt && (lockStatus === 'LOCKED' || lockStatus === 'REQUESTED');
+            const isUnlocked = r.submittedAt && lockStatus === 'UNLOCKED';
+
+            if (unlockBtn) {
+                unlockBtn.hidden = !r.submittedAt || isUnlocked;
+                unlockBtn.disabled = lockStatus === 'REQUESTED';
+                if ($('btnUnlockText')) {
+                    $('btnUnlockText').textContent = lockStatus === 'REQUESTED' ? 'UNLOCK REQUEST PENDING' : 'REQUEST UNLOCK FROM HR';
+                }
+            }
+
+            if (btn) {
+                btn.classList.toggle('done', !!isLocked);
+                btn.disabled = isLocked || pend > 0 || all.length === 0;
+            }
+            if ($('submitHrLabel')) {
+                $('submitHrLabel').textContent = isLocked ? 'SUBMITTED & LOCKED' : (isUnlocked ? 'RE-SUBMIT TO HR' : 'SUBMIT REPORT TO HR');
+            }
+            if (hint) {
+                hint.classList.toggle('ready', !isLocked && pend === 0 && all.length > 0);
+                hint.innerHTML = all.length === 0 ? icon('info') + 'No staff found in this department'
+                    : lockStatus === 'REQUESTED' ? icon('clock') + 'Unlock request sent to HR — waiting for approval'
+                    : isLocked ? icon('lock') + `Submitted to HR on ${fmtDateTime(r.submittedAt)} (Locked)`
+                    : isUnlocked ? icon('unlock') + 'Unlocked by HR — update scores in Input Rating, then click Re-submit to HR'
+                    : pend > 0 ? icon('info') + `${pend} evaluation${pend > 1 ? 's' : ''} still pending — complete all to submit`
+                    : icon('check') + 'All evaluations complete — ready to submit to HR';
+            }
+        }
+
+        function detailHtml(s) {
+            const w = getWeights();
+            const r = report();
+            const rateUrl = `${ROUTES.inputRating}?worker_id=${encodeURIComponent(s.empId || s.id)}`;
+            const remarkBlock = s.remark
+                ? `<div style="width:100%;margin-top:8px;padding:8px 12px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:6px;font-size:0.84rem;color:#1e293b;"><strong>Leader Justification:</strong> ${esc(s.remark)}</div>`
+                : '';
+            const actionBlock = s.leader === null
+                ? `<a class="row-cta" href="${rateUrl}">Complete evaluation ${icon('arrow-right')}</a>`
+                : `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;"><span class="detail-note">Evaluated by <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong> • Last saved ${fmtDateTime(r.draftAt)}</span><a class="row-cta" href="${rateUrl}" style="font-size:0.78rem;">View / Edit Rating ${icon('arrow-right')}</a></div>`;
+            return `<div class="detail-inner">
+                <div class="detail-grid">
+                    <div class="detail-item"><span>Employee ID</span><strong>${esc(s.empId || s.id)}</strong></div>
+                    <div class="detail-item"><span>Tasks completed</span><strong>${s.task} / ${w.tasks} pts</strong></div>
+                    <div class="detail-item"><span>Attendance record</span><strong>${s.att} / ${w.attendance} pts</strong></div>
+                    <div class="detail-item"><span>Leader evaluation</span><strong>${s.leader === null ? 'Not submitted' : `${s.leader} / ${w.leader} pts`}</strong></div>
+                </div>
+                ${actionBlock}
+                ${remarkBlock}
+            </div>`;
+        }
+
+        function renderTable() {
+            const rows = visibleStaff(), tbody = $('reportTableBody'), total = (report().staff || []).length;
+            if (!tbody) return;
+            if (!rows.length) {
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${total ? 'No staff match the current filter.' : 'No staff records found for this department.'}</td></tr>`;
+                return;
+            }
+            const col = v => v === null ? `<span class="pending-val">—</span>` : `<span class="num-val">${Number(v).toFixed(1)}</span>`;
+            tbody.innerHTML = rows.map(s => {
+                const open = state.expanded.has(s.id);
+                return `<tr class="data-row ${open ? 'expanded' : ''}" data-id="${esc(s.id)}" tabindex="0" aria-expanded="${open}">
+                    <td class="staff-cell"><button type="button" class="exp-btn" tabindex="-1" aria-hidden="true">${icon('chev-d')}</button><span class="staff-name">${esc(s.name)}</span></td>
+                    <td>${col(s.task)}</td>
+                    <td>${col(s.att)}</td>
+                    <td>${col(s.leader)}</td>
+                    <td>${s.total === null ? `<span class="pending-val">—</span>` : `<span class="total-val">${s.total.toFixed(1)}%</span>`}</td>
+                    <td><span class="status-pill ${s.tier.key}">${icon(s.tier.icon)}${s.tier.label}</span></td>
+                </tr>
+                <tr class="detail-row" data-detail="${esc(s.id)}" ${open ? '' : 'hidden'}><td colspan="6">${open ? detailHtml(s) : ''}</td></tr>`;
+            }).join('');
+        }
+
+        function renderSortHeaders() {
+            document.querySelectorAll('.report-table th.sortable').forEach(th => {
+                const active = th.dataset.sort === state.sort.key;
+                th.setAttribute('aria-sort', active ? (state.sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+            });
+        }
+
+        function render() {
+            const w = getWeights();
+            if ($('thTaskMax')) $('thTaskMax').textContent = w.tasks;
+            if ($('thAttMax')) $('thAttMax').textContent = w.attendance;
+            if ($('thLeaderMax')) $('thLeaderMax').textContent = w.leader;
+
+            renderStats();
+            renderSortHeaders();
+            renderTable();
+            document.title = `Department Reports (${report().title}) - E-KPI System`;
+        }
+
+        function toggleRow(id) {
+            const tr = document.querySelector(`tr.data-row[data-id="${CSS.escape(id)}"]`);
+            const detail = document.querySelector(`tr.detail-row[data-detail="${CSS.escape(id)}"]`);
+            if (!tr || !detail) return;
+            const open = !state.expanded.has(id);
+            open ? state.expanded.add(id) : state.expanded.delete(id);
+            tr.classList.toggle('expanded', open);
+            tr.setAttribute('aria-expanded', String(open));
+            if (open) {
+                const s = (report().staff || []).find(x => x.id === id);
+                detail.firstElementChild.innerHTML = detailHtml(s);
+            }
+            detail.hidden = !open;
+        }
+
+        function confirmHrSubmission(r) {
+            const dlg = $('hrConfirmDialog');
+            const done = (r.staff || []).filter(s => s.leader !== null);
+            const avg = done.length ? round1(done.map(totalOf).reduce((a, b) => a + b, 0) / done.length) : 0;
+            const gold = done.filter(s => totalOf(s) >= state.thresholds.gold).length;
+
+            if ($('hrConfirmDesc')) {
+                $('hrConfirmDesc').textContent = `Please verify the summary below before submitting ${r.title} (${r.quarter}) to Human Resources:`;
+            }
+            if ($('hrConfirmGrid')) {
+                $('hrConfirmGrid').innerHTML = `
+                    <div class="confirm-summary-cell"><span>Department</span><strong>${esc(seedPayload.deptName || 'DEPT')}</strong></div>
+                    <div class="confirm-summary-cell"><span>Reporting Period</span><strong>${esc(r.title)} (${esc(r.quarter)})</strong></div>
+                    <div class="confirm-summary-cell"><span>Department Avg KPI</span><strong>${avg.toFixed(1)}%</strong></div>
+                    <div class="confirm-summary-cell"><span>Evaluated Staff</span><strong>${done.length} / ${(r.staff || []).length} (${gold} Gold)</strong></div>
+                `;
+            }
+
+            if (!dlg || typeof dlg.showModal !== 'function') {
+                return Promise.resolve(window.confirm(`Submit ${r.title} (${avg.toFixed(1)}% Avg KPI) to HR? This will lock all records.`));
+            }
             return new Promise(resolve => {
                 dlg.returnValue = '';
                 dlg.addEventListener('close', () => resolve(dlg.returnValue === 'confirm'), { once: true });
@@ -296,501 +582,192 @@
             });
         }
 
-        function downloadFile(filename, text, type = 'text/csv;charset=utf-8') {
-            const url = URL.createObjectURL(new Blob(['\ufeff' + text], { type }));
-            const a = document.createElement('a');
-            a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
-        const csvLine = arr => arr.map(v => `"${String(v ?? '').split('"').join('""')}"`).join(',');
+        async function submitToHr() {
+            const r = report();
+            const lockStatus = (r.lockStatus || 'OPEN').toUpperCase();
+            if (r.submittedAt && lockStatus !== 'UNLOCKED') return;
+            if ((r.staff || []).some(s => s.leader === null)) return;
 
-        /* =====================================================
-           DATA STATE FROM BACKEND
-        ===================================================== */
-        let MONTHS        = (SEED_PAYLOAD.months && typeof SEED_PAYLOAD.months === 'object') ? SEED_PAYLOAD.months : {};
-        let MONTH_KEYS    = Array.isArray(SEED_PAYLOAD.monthKeys) && SEED_PAYLOAD.monthKeys.length
-            ? SEED_PAYLOAD.monthKeys
-            : Object.keys(MONTHS);
-        const DEPT        = SEED_PAYLOAD.deptName || 'WEBTECH';
-        const LEADER_NAME = SEED_PAYLOAD.leaderName || 'Team Leader';
-        let DB_THRESHOLDS = SEED_PAYLOAD.thresholds || { gold: 90, silver: 85, bronze: 80 };
-        let WEIGHTS       = SEED_PAYLOAD.weights || { tasks: 40, attendance: 20, leader: 40 };
-
-        function getWeights() {
-            return {
-                tasks: Number(WEIGHTS.tasks ?? 40),
-                attendance: Number(WEIGHTS.attendance ?? 20),
-                leader: Number(WEIGHTS.leader ?? 40)
-            };
-        }
-
-        function resolveInitialMonth() {
-            if (SEED_PAYLOAD.defaultMonth && MONTHS[SEED_PAYLOAD.defaultMonth]) {
-                return SEED_PAYLOAD.defaultMonth;
-            }
-            const withData = [...MONTH_KEYS].reverse().find(k => Array.isArray(MONTHS[k]?.staff) && MONTHS[k].staff.length > 0);
-            if (withData) return withData;
-            return MONTH_KEYS[MONTH_KEYS.length - 1] || '';
-        }
-
-        let monthKey = resolveInitialMonth();
-        let slipStaffId = '', slipOrder = [];
-
-        function getThresholds() {
-            const t = DB_THRESHOLDS;
-            if (t && t.gold > t.silver && t.silver > t.bronze && t.bronze >= 0 && t.gold <= 100) return t;
-            return { gold: 90, silver: 85, bronze: 80 };
-        }
-
-        function tierOf(total) {
-            if (total === null) return { cls: 'pending', label: 'PENDING', short: 'Pending' };
-            const t = getThresholds();
-            return total >= t.gold ? { cls: 'gold', label: 'GOLD QUALIFIER', short: 'Gold' }
-                 : total >= t.silver ? { cls: 'silver', label: 'SILVER QUALIFIER', short: 'Silver' }
-                 : total >= t.bronze ? { cls: 'bronze', label: 'BRONZE QUALIFIER', short: 'Bronze' }
-                 : { cls: 'none', label: 'BELOW TARGET', short: 'Below target' };
-        }
-
-        function stats(key) {
-            const m = MONTHS[key] || { title: key, staff: [], submittedAt: null };
-            const rows = (m.staff || []).map(s => {
-                const pending = s.leader === null || s.leader === undefined;
-                const task = Number(s.task || 0);
-                const att = Number(s.att || 0);
-                const leader = pending ? null : Number(s.leader);
-                const total = pending ? null : round1(task + att + leader);
-                return { ...s, id: String(s.id), task, att, leader, pending, total, tier: tierOf(total), remark: s.remark || '' };
-            });
-            const done = rows.filter(r => !r.pending);
-            const avg = done.length ? round1(done.reduce((a, r) => a + r.total, 0) / done.length) : null;
-            const complete = rows.length > 0 && done.length === rows.length;
-            const top = [...done].sort((a, b) => b.total - a.total)[0] || null;
-            const idx = MONTH_KEYS.indexOf(key), prevKey = idx > 0 ? MONTH_KEYS[idx - 1] : null;
-            const prevAvg = prevKey ? stats0(prevKey) : null;
-            const mom = complete && avg !== null && prevAvg ? round1((avg - prevAvg) / prevAvg * 100) : null;
-            return { m, rows, done, avg, complete, top, mom, submitted: m.submittedAt ? new Date(m.submittedAt) : null };
-        }
-
-        function stats0(key) {
-            const m = MONTHS[key];
-            if (!m || !Array.isArray(m.staff)) return null;
-            const done = m.staff.filter(s => s.leader !== null && s.leader !== undefined);
-            return done.length ? done.reduce((a, s) => a + Number(s.task || 0) + Number(s.att || 0) + Number(s.leader), 0) / done.length : null;
-        }
-
-        /* =====================================================
-           RENDER: month, cards, selectors
-        ===================================================== */
-        function setPill(el, cls, iconName, text) {
-            if (!el) return;
-            el.className = 'status-pill ' + cls;
-            el.innerHTML = icon(iconName) + esc(text);
-        }
-
-        function populateMonthSelect() {
-            const sel = $('monthSelect');
-            if (!sel) return;
-            sel.innerHTML = MONTH_KEYS.map(k => `<option value="${esc(k)}">${esc(MONTHS[k]?.title || k)}</option>`).join('');
-            if (!monthKey || !MONTHS[monthKey]) {
-                monthKey = resolveInitialMonth();
-            }
-            if (monthKey) sel.value = monthKey;
-        }
-
-        function renderMonth() {
-            const selMonth = $('monthSelect');
-            if ((!monthKey || !MONTHS[monthKey]) && selMonth && selMonth.value) {
-                monthKey = selMonth.value;
-            }
-            if (!monthKey || !MONTHS[monthKey]) return;
-
-            const S = stats(monthKey), n = S.rows.length, idx = MONTH_KEYS.indexOf(monthKey);
-            if (selMonth) selMonth.value = monthKey;
-            $('monthPrev').disabled = idx <= 0;
-            $('monthNext').disabled = idx >= MONTH_KEYS.length - 1;
-
-            animateNumber($('valDeptAvg'), S.avg ?? 0, v => S.avg === null ? '--' : `${v.toFixed(1)}%${S.complete ? '' : ' (partial)'}`);
-            $('valEvalRate').textContent = n > 0 ? `${Math.round(S.done.length / n * 100)}% (${S.done.length}/${n})` : '0% (0/0)';
-            $('evalRateBar').classList.toggle('partial', !S.complete);
-            $('evalRateBar').firstElementChild.style.setProperty('--p', n > 0 ? S.done.length / n : 0);
-            $('valTopPerformer').textContent = S.top ? `${S.top.name} (${S.top.total.toFixed(1)}%)` : '--';
-            S.complete ? setPill($('kpiReportStatus'), 'green', 'check', 'READY') : setPill($('kpiReportStatus'), 'amber', 'clock', 'IN PROGRESS');
-
-            S.complete ? setPill($('slipsReadyStatus'), 'green', 'check', `${S.done.length} SLIPS READY`) : setPill($('slipsReadyStatus'), 'amber', 'clock', `${S.done.length} OF ${n} READY`);
-            const sel = $('staffSlipSelect'), keep = String(sel.value || '');
-            sel.innerHTML = S.rows.length
-                ? S.rows.map(r => `<option value="${esc(r.id)}">${esc(r.name)} (${r.pending ? 'rating pending' : `${r.total.toFixed(1)}% - ${r.tier.short}`})</option>`).join('')
-                : '<option value="">No team members found</option>';
-            if (keep && S.rows.some(r => String(r.id) === keep)) sel.value = keep;
-            $('btnInspectSlip').disabled = S.rows.length === 0;
-
-            const mom = $('valMomGrowth');
-            mom.textContent = S.mom === null ? (idx === 0 ? 'N/A' : 'Pending') : `${S.mom > 0 ? '+' : S.mom < 0 ? '−' : ''}${Math.abs(S.mom).toFixed(1)}%`;
-            mom.className = 'metric-val ' + (S.mom === null ? '' : S.mom >= 0 ? 'text-green' : 'text-red');
-            const comp = $('valCompliance');
-            comp.textContent = S.submitted ? 'Compliant' : S.complete ? 'Ready to submit' : 'In Review';
-            comp.className = 'metric-val ' + (S.submitted ? 'text-green' : 'text-amber');
-            $('valSubmissionTime').textContent = S.submitted ? fmtStamp(S.submitted) : 'Pending Final Submission';
-            S.submitted ? setPill($('hrSubmittedPill'), 'dark', 'check', 'SUBMITTED TO HR') : setPill($('hrSubmittedPill'), 'amber', 'clock', 'NOT SUBMITTED');
-            $('btnSubmitHR').hidden = !(S.complete && !S.submitted);
-
-            $('btnDownloadAllSlips').disabled = S.done.length === 0;
-            ['card1Metrics', 'card3Metrics'].forEach(id => swap($(id)));
-        }
-
-        /* =====================================================
-           SLIP (modal + print share one template)
-        ===================================================== */
-        function slipHTML(S, r) {
-            const w = getWeights();
-            const ref = `SLP-${S.m.title.slice(0, 3)}${S.m.title.slice(-2)}-${String(r.empId).slice(-4)}`;
-            const row = (label, wPct, v, max) => `<tr><td>${label}${v === null ? '' : `<span class="slip-bar"><i style="--p:${Math.min(v / Math.max(1, max), 1)}"></i></span>`}</td><td class="text-center">${wPct.toFixed(1)}%</td><td class="text-right">${v === null ? 'PENDING' : `${v.toFixed(1)} / ${max.toFixed(1)}`}</td></tr>`;
-            const remarkBlock = r.remark
-                ? `<div style="margin-top:12px;padding:10px 12px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:6px;font-size:0.85rem;color:#1e293b;">
-                     <strong style="display:block;font-size:0.74rem;text-transform:uppercase;color:#64748b;margin-bottom:4px;">Leader Evaluation Justification / Remarks:</strong>
-                     <span>${esc(r.remark)}</span>
-                   </div>`
-                : '';
-            return `<div class="slip">
-                <div class="slip-company-header">
-                    <div class="slip-brand"><h2>INFINITE LOOP MEDIA</h2><span>E-KPI PERFORMANCE SLIP - ${esc(S.m.title)}</span></div>
-                    <div class="slip-badge-tag ${r.tier.cls}">${r.tier.cls === 'pending' ? icon('clock') : r.tier.cls === 'none' ? '' : icon('medal')}${r.tier.label}</div>
-                </div>
-                ${r.pending ? `<div class="slip-provisional">${icon('alert-circle')}Provisional slip - the leader rating (${w.leader}%) has not been submitted yet.</div>` : ''}
-                <div class="slip-staff-meta">
-                    <div class="meta-col"><span>Staff Name: <strong>${esc(r.name)}</strong></span><span>Staff ID: <strong>${esc(r.empId)}</strong></span></div>
-                    <div class="meta-col text-right"><span>Department: <strong>${esc(DEPT)}</strong></span><span>Issued Date: <strong>${S.submitted ? fmtDate(S.submitted) : 'Not issued'}</strong></span></div>
-                </div>
-                <table class="slip-breakdown-table">
-                    <thead><tr><th>EVALUATION COMPONENT</th><th class="text-center">WEIGHTAGE</th><th class="text-right">SCORE ACHIEVED</th></tr></thead>
-                    <tbody>
-                        ${row('Automated Task Output Score', w.tasks, r.task, w.tasks)}
-                        ${row('Attendance & Punctuality Score', w.attendance, r.att, w.attendance)}
-                        ${row('Leader Quality & Initiative Rating', w.leader, r.leader, w.leader)}
-                        <tr class="total-row"><td>OVERALL TOTAL SCORE</td><td class="text-center">100.0%</td><td class="text-right">${r.pending ? '--' : r.total.toFixed(1) + '%'}</td></tr>
-                    </tbody>
-                </table>
-                ${remarkBlock}
-                <div class="slip-footer-notes"><p>Ref: ${esc(ref)}. This slip is computer generated and officially recognized by Infinite Loop Media HR Department.</p></div>
-            </div>`;
-        }
-
-        function renderSlip(animate = false) {
-            const S = stats(monthKey), r = S.rows.find(x => String(x.id) === String(slipStaffId));
-            if (!r) return;
-            $('printableSlipArea').innerHTML = slipHTML(S, r);
-            if (animate) swap($('printableSlipArea'));
-            const pos = slipOrder.indexOf(String(r.id));
-            $('slipPos').textContent = `${pos + 1} / ${slipOrder.length}`;
-            $('slipPrev').disabled = pos <= 0;
-            $('slipNext').disabled = pos >= slipOrder.length - 1;
-            ['btnPrintSlipModal', 'btnDownloadSinglePdf'].forEach(id => {
-                $(id).disabled = r.pending;
-                $(id).title = r.pending ? 'Available once the leader rating is submitted' : '';
-            });
-        }
-
-        function openSlipModal() {
-            const S = stats(monthKey);
-            slipStaffId = String($('staffSlipSelect').value || '');
-            slipOrder = S.rows.map(r => String(r.id));
-            if (!S.rows.some(r => String(r.id) === slipStaffId)) return;
-            renderSlip();
-            const m = $('slipModal');
-            if (typeof m.showModal === 'function') m.showModal();
-        }
-
-        function stepSlip(d) {
-            const p = slipOrder.indexOf(String(slipStaffId)) + d;
-            if (p >= 0 && p < slipOrder.length) {
-                slipStaffId = slipOrder[p];
-                $('staffSlipSelect').value = slipStaffId;
-                renderSlip(true);
-            }
-        }
-
-        /* =====================================================
-           PRINT (browser "Save as PDF")
-        ===================================================== */
-        function printDocument(html, fileTitle) {
-            const sheet = $('printSheet'), prev = document.title;
-            sheet.innerHTML = html;
-            document.title = fileTitle;
-            const done = () => { document.title = prev; sheet.innerHTML = ''; window.removeEventListener('afterprint', done); };
-            window.addEventListener('afterprint', done);
-            setTimeout(() => window.print(), 60);
-        }
-        const fileSafe = s => String(s).replace(/\s+/g, '_');
-
-        function printSlip() {
-            const S = stats(monthKey), r = S.rows.find(x => String(x.id) === String(slipStaffId));
-            if (!r || r.pending) return;
-            printDocument(`<div class="print-page">${slipHTML(S, r)}</div>`, `Slip_${fileSafe(S.m.title)}_${fileSafe(r.name)}`);
-        }
-
-        function printAllSlips() {
-            const S = stats(monthKey);
-            if (!S.done.length) { toast('No completed evaluations to print for this month.', 'error'); return; }
-            const skipped = S.rows.length - S.done.length;
-            printDocument(S.done.map(r => `<div class="print-page">${slipHTML(S, r)}</div>`).join(''), `All_Slips_${fileSafe(S.m.title)}`);
-            if (skipped) toast(`${skipped} provisional ${skipped === 1 ? 'slip was' : 'slips were'} skipped (rating pending).`, 'info', 5000);
-        }
-
-        function printDeptReport() {
-            const S = stats(monthKey), n = S.rows.length, w = getWeights();
-            const rows = S.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.name)}</td><td>${r.task.toFixed(1)} / ${w.tasks}</td><td>${r.att.toFixed(1)} / ${w.attendance}</td><td>${r.pending ? 'PENDING' : r.leader.toFixed(1) + ' / ' + w.leader}</td><td>${r.pending ? '--' : r.total.toFixed(1) + '%'}</td><td>${r.tier.label}</td></tr>`).join('');
-            printDocument(`<div class="print-page print-report">
-                <h1>Department KPI Performance Report - ${esc(DEPT)}</h1>
-                <div class="sub">${esc(S.m.title)} ${S.complete ? '' : '(PARTIAL - evaluations still in progress)'} · Generated ${fmtStamp(new Date())}</div>
-                <div class="print-kpis">
-                    <div><span>Dept Average Score</span><strong>${S.avg === null ? '--' : S.avg.toFixed(1) + '%'}</strong></div>
-                    <div><span>Evaluation Rate</span><strong>${n > 0 ? Math.round(S.done.length / n * 100) : 0}% (${S.done.length}/${n})</strong></div>
-                    <div><span>Top Performer</span><strong>${S.top ? esc(S.top.name) + ' (' + S.top.total.toFixed(1) + '%)' : '--'}</strong></div>
-                </div>
-                <table><thead><tr><th>No</th><th>Staff</th><th>Tasks</th><th>Attendance</th><th>Leader</th><th>Total</th><th>Tier</th></tr></thead><tbody>${rows}</tbody></table>
-                <div class="sub">Computer generated report - Infinite Loop Media HR Department.</div></div>`, `Dept_KPI_Report_${fileSafe(S.m.title)}`);
-        }
-
-        /* =====================================================
-           EXPORT, AUDIT LOG, SUBMIT TO HR (LIVE DB)
-        ===================================================== */
-        function exportMonthCSV() {
-            const S = stats(monthKey), w = getWeights();
-            const lines = [csvLine(['Staff ID', 'Name', `Task (/${w.tasks})`, `Attendance (/${w.attendance})`, `Leader Rating (/${w.leader})`, 'Total (%)', 'Tier', 'Status', 'Leader Remarks'])]
-                .concat(S.rows.map(r => csvLine([r.empId, r.name, r.task.toFixed(1), r.att.toFixed(1), r.pending ? '' : r.leader.toFixed(1), r.pending ? '' : r.total.toFixed(1), r.tier.label, r.pending ? 'PENDING' : 'COMPLETE', r.remark || ''])));
-            downloadFile(`${DEPT}_KPI_${fileSafe(S.m.title)}.csv`, lines.join('\r\n'));
-            toast(`${S.m.title} dataset downloaded (opens in Excel).`, 'success');
-        }
-
-        function auditEntries(key) {
-            const S = stats(key), m = S.m, pend = S.rows.filter(r => r.pending);
-            const submitter = m.submittedBy || LEADER_NAME;
-            const out = [];
-            if (S.submitted) out.push({ tone: 'green', ic: 'check', title: 'Submitted to HR Portal', text: `All ${S.rows.length} team evaluations validated and finalized by ${submitter}.`, at: S.submitted });
-            else if (S.complete) out.push({ tone: 'amber', ic: 'clock', title: 'Ready for HR submission', text: 'All evaluations are complete. Waiting for the leader to submit to HR.', at: null });
-            else out.push({ tone: 'amber', ic: 'clock', title: 'Awaiting final submission', text: `${pend.length} evaluation${pend.length > 1 ? 's' : ''} still pending: ${pend.map(r => r.name).join(', ')}.`, at: null });
-            out.push({ tone: 'green', ic: 'check', title: S.complete ? 'Draft Completed' : 'Draft Saved', text: `Leader rating scores saved for ${S.done.map(r => r.name).join(', ') || 'no one yet'}.`, at: m.draftAt ? new Date(m.draftAt) : null });
-            out.push({ tone: 'dark', ic: 'activity', title: 'Automated System Score Sync', text: 'Attendance system & task metrics synchronized from server.', at: m.syncAt ? new Date(m.syncAt) : null });
-            return out;
-        }
-
-        function openAudit() {
-            if (!monthKey || !MONTHS[monthKey]) return;
-            $('auditMonth').textContent = MONTHS[monthKey].title;
-            $('auditTimeline').innerHTML = auditEntries(monthKey).map((e, i) => `
-                <li style="--i:${i}"><span class="timeline-dot ${e.tone}">${icon(e.ic)}</span>
-                    <div class="timeline-content"><strong>${esc(e.title)}</strong><p>${esc(e.text)}</p><span class="time-stamp">${e.at ? fmtStamp(e.at) : 'Not yet completed'}</span></div></li>`).join('');
-            $('auditModal').showModal();
-        }
-
-        function exportAuditCSV() {
-            const t = MONTHS[monthKey].title;
-            downloadFile(`${DEPT}_Audit_${fileSafe(t)}.csv`, [csvLine(['Event', 'Details', 'Timestamp'])].concat(auditEntries(monthKey).map(e => csvLine([e.title, e.text, e.at ? fmtStamp(e.at) : '']))).join('\r\n'));
-            toast('Audit log downloaded.', 'success');
-        }
-
-        async function submitToHR() {
-            const S = stats(monthKey);
-            if (!S.complete || S.submitted) return;
-            const ok = await confirmDialog({
-                title: `Submit ${S.m.title} to HR?`,
-                desc: `All ${S.rows.length} evaluations will be finalized and sent to the HR portal. This creates an entry in the audit log.`,
-                ok: 'Submit to HR'
-            });
+            const ok = await confirmHrSubmission(r);
             if (!ok) return;
 
-            const btn = $('btnSubmitHR');
-            btn.classList.add('loading');
-            btn.disabled = true;
+            const btn = $('btnSubmitHr');
+            if (btn) {
+                btn.classList.add('loading');
+                btn.disabled = true;
+                btn.setAttribute('aria-busy', 'true');
+            }
 
             try {
-                const res = await fetch(SUBMIT_HR_ENDPOINT, {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const response = await fetch(ROUTES.submit, {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'X-CSRF-TOKEN': CSRF_TOKEN,
-                        'X-Requested-With': 'XMLHttpRequest'
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf
                     },
-                    body: JSON.stringify({ month: monthKey })
+                    body: JSON.stringify({ month: state.month })
                 });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.message || 'Could not submit to HR.');
+
+                const resData = await response.json();
+                if (!response.ok || !resData.success) {
+                    throw new Error(resData.message || 'Failed to submit report.');
                 }
 
-                MONTHS[monthKey].submittedAt = data.submittedAt;
-                MONTHS[monthKey].submittedBy = data.submittedBy || LEADER_NAME;
-                toast(`${S.m.title} submitted to HR.`, 'success');
+                r.submittedAt = resData.submittedAt || new Date().toISOString();
+                r.submittedBy = resData.submittedBy || seedPayload.leaderName || 'Team Leader';
+                r.lockStatus = resData.lockStatus || 'LOCKED';
+                toast(`Report (${r.title}) submitted to HR and locked.`);
             } catch (err) {
-                console.error(err);
-                toast(err.message || 'Could not submit to HR. Please try again.', 'error');
+                toast(err.message || 'Could not submit the report. Please try again.', 'error');
             } finally {
-                btn.classList.remove('loading');
-                btn.disabled = false;
-                renderMonth();
+                if (btn) {
+                    btn.classList.remove('loading');
+                    btn.removeAttribute('aria-busy');
+                }
+                renderStats();
             }
         }
 
-        /* =====================================================
-           ANALYTICS (inline SVG trend + stacked composition bars)
-        ===================================================== */
-        function openAnalytics() {
-            if (!monthKey || !MONTHS[monthKey] || !MONTH_KEYS.length) return;
-
-            const S = stats(monthKey), n = MONTH_KEYS.length, w = getWeights();
-            $('anMonthLabel').textContent = S.m.title;
-
-            const pts = MONTH_KEYS.map((k, i) => {
-                const st = stats(k);
-                return { k, i, title: MONTHS[k].title, avg: st.avg, partial: !st.complete, x: (i + 0.5) / n * 100 };
+        function exportCsv() {
+            const w = getWeights();
+            const r = report(), rows = visibleStaff();
+            const lines = [['Employee ID', 'Staff Name', `Task (/${w.tasks})`, `Attendance (/${w.attendance})`, `Leader (/${w.leader})`, 'Total KPI (%)', 'Status', 'Justification / Remarks']];
+            rows.forEach(s => lines.push([s.empId || s.id, s.name, s.task, s.att, s.leader ?? '', s.total === null ? '' : s.total.toFixed(1), s.tier.label, s.remark || '']));
+            const csv = '\uFEFF' + lines.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+            const a = Object.assign(document.createElement('a'), {
+                href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })),
+                download: `${(seedPayload.deptName || 'DEPT').toLowerCase()}-kpi-${state.month.toLowerCase()}.csv`
             });
-            const line = pts.filter(p => p.avg !== null && !p.partial).map(p => `${p.x},${100 - p.avg}`).join(' ');
-            $('trendHost').innerHTML = `<div class="trend-wrap" role="group" aria-label="Department average by month">
-                ${[0, 25, 50, 75, 100].map(v => `<div class="trend-grid" style="top:${100 - v}%"><span>${v}</span></div>`).join('')}
-                <svg class="trend-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${line}" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
-                ${pts.filter(p => p.avg !== null).map(p => `<span class="trend-dot ${p.partial ? 'partial' : ''} ${p.k === monthKey ? 'current' : ''}" tabindex="0" style="left:${p.x}%;top:${100 - p.avg}%;--i:${p.i}" data-tip="${esc(p.title)}: ${p.avg.toFixed(1)}%${p.partial ? ' (partial)' : ''}" aria-label="${esc(p.title)}: ${p.avg.toFixed(1)} percent${p.partial ? ', partial' : ''}"></span>`).join('')}
-                <div class="trend-x">${pts.map(p => `<span class="${p.k === monthKey ? 'on' : ''}" style="left:${p.x}%">${esc(p.title.split(' ')[0].slice(0, 3))}</span>`).join('')}</div>
-            </div>`;
-
-            $('stackRows').innerHTML = S.rows.map((r, i) => `<div class="stack-row" style="--i:${i}">
-                <span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>
-                <div class="stack-track" role="img" aria-label="${esc(r.name)}: task ${r.task}, attendance ${r.att}, leader ${r.pending ? 'pending' : r.leader}">
-                    <i class="s-task" style="width:${r.task}%"></i><i class="s-att" style="width:${r.att}%"></i>${r.pending ? '' : `<i class="s-leader" style="width:${r.leader}%"></i>`}</div>
-                <span class="tt">${r.pending ? '--' : r.total.toFixed(1)}</span></div>`).join('');
-            $('stackLegend').innerHTML = [['#e11d48', `Task (${w.tasks})`], ['#0284c7', `Attendance (${w.attendance})`], ['#3B3B3B', `Leader rating (${w.leader})`]].map(([c, t]) => `<span style="--c:${c}">${t}</span>`).join('');
-            $('analyticsModal').showModal();
+            a.click(); URL.revokeObjectURL(a.href);
+            toast(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'} as CSV.`, 'info');
         }
 
-        /* =====================================================
-           SYNC STATUS (LIVE BACKEND REFRESH)
-        ===================================================== */
-        let lastSync = Date.now(), syncState = 'ok';
-
-        function relTime(ts) {
-            const s = Math.round((Date.now() - ts) / 1000);
-            if (s < 45) return 'just now';
-            const m = Math.round(s / 60);
-            return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
-        }
-
+        let lastSync = null, syncState = 'idle', firstLoad = true;
+        function relTime(ts) { const s = Math.round((Date.now() - ts) / 1000); if (s < 45) return 'just now'; const mn = Math.round(s / 60); return mn < 60 ? `${mn} min ago` : `${Math.round(mn / 60)} h ago`; }
         function renderSync() {
-            const box = $('syncStatus'), text = $('syncText'), btn = $('syncBtn');
+            const box = $('syncStatus'), text = $('syncText');
             if (!box || !text) return;
-            box.classList.toggle('loading', syncState === 'loading');
-            box.classList.toggle('error', syncState === 'error');
-            text.textContent = syncState === 'loading' ? 'Syncing...'
-                : syncState === 'error' ? (lastSync ? `Sync failed (last synced ${relTime(lastSync)})` : 'Sync failed')
-                : `Synced ${lastSync ? relTime(lastSync) : 'just now'}`;
-            if (btn) btn.setAttribute('aria-label', syncState === 'error' ? 'Retry sync' : 'Refresh data');
+            box.classList.toggle('loading', syncState === 'loading'); box.classList.toggle('error', syncState === 'error');
+            text.textContent = syncState === 'loading' ? 'Syncing...' : syncState === 'error' ? (lastSync ? `Sync failed (last synced ${relTime(lastSync)})` : 'Sync failed') : `Synced ${lastSync ? relTime(lastSync) : 'just now'}`;
+            $('syncBtn')?.setAttribute('aria-label', syncState === 'error' ? 'Retry sync' : 'Refresh data');
         }
 
         async function fetchReportsFromBackend() {
             if (syncState === 'loading') return;
-            syncState = 'loading';
-            renderSync();
-
+            syncState = 'loading'; renderSync();
             try {
-                const response = await fetch(DATA_ENDPOINT, {
-                    method: 'GET',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
+                if (!firstLoad) {
+                    const response = await fetch(ROUTES.data, {
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    if (!response.ok) throw new Error('Failed to sync');
+                    const fresh = await response.json();
+                    seedPayload = fresh;
+                    state.reports = fresh.months || {};
+                    if (fresh.thresholds) state.thresholds = fresh.thresholds;
+                    if (!state.reports[state.month] && fresh.defaultMonth) {
+                        state.month = fresh.defaultMonth;
                     }
-                });
-                if (!response.ok) throw new Error('Failed to fetch reports');
-                const payload = await response.json();
-
-                if (payload.months) {
-                    MONTHS = payload.months;
                 }
-                if (Array.isArray(payload.monthKeys) && payload.monthKeys.length) {
-                    MONTH_KEYS = payload.monthKeys;
-                } else {
-                    MONTH_KEYS = Object.keys(MONTHS);
-                }
-                if (payload.thresholds) {
-                    DB_THRESHOLDS = payload.thresholds;
-                }
-                if (payload.weights) {
-                    WEIGHTS = payload.weights;
-                }
-                if (!MONTHS[monthKey]) {
-                    monthKey = resolveInitialMonth();
-                }
-
-                populateMonthSelect();
-                renderMonth();
-                lastSync = Date.now();
-                syncState = 'ok';
-                toast('Report data refreshed from database.', 'success');
+                render();
+                lastSync = Date.now(); syncState = 'ok';
+                if (!firstLoad) toast('Reports data synchronized.', 'success');
             } catch (err) {
-                console.error('[Reports] Sync error:', err);
-                window.location.reload();
-                return;
+                console.error(err);
+                syncState = 'error'; toast('Could not refresh reports. Please try again.', 'error');
             } finally {
-                renderSync();
+                firstLoad = false; renderSync();
             }
         }
 
-        /* =====================================================
-           INIT
-        ===================================================== */
-        function setMonth(key) {
-            if (MONTHS[key] && key !== monthKey) {
-                monthKey = key;
-                renderMonth();
-                toast(`Report data updated for ${MONTHS[key].title}`, 'info', 2200);
-            }
-        }
+        document.addEventListener('DOMContentLoaded', () => {
+            render();
 
-        function init() {
-            populateMonthSelect();
-            renderMonth();
-            renderSync();
+            $('monthSelect')?.addEventListener('change', e => {
+                state.month = e.target.value;
+                state.expanded.clear();
+                render();
+            });
+            document.querySelectorAll('.seg-btn').forEach(b => b.addEventListener('click', () => {
+                document.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('active'));
+                b.classList.add('active'); state.filter = b.dataset.filter; renderTable();
+            }));
+            $('searchInput')?.addEventListener('input', e => { state.search = e.target.value; renderTable(); });
+            document.querySelectorAll('.report-table th.sortable .sort-btn').forEach(b => b.addEventListener('click', () => {
+                const key = b.parentElement.dataset.sort;
+                state.sort = state.sort.key === key ? { key, dir: state.sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' || key === 'status' ? 'asc' : 'desc' };
+                renderSortHeaders(); renderTable();
+            }));
+            $('reportTableBody')?.addEventListener('click', e => { if (e.target.closest('a')) return; const tr = e.target.closest('tr.data-row'); if (tr) toggleRow(tr.dataset.id); });
+            $('reportTableBody')?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const tr = e.target.closest('tr.data-row'); if (tr) { e.preventDefault(); toggleRow(tr.dataset.id); } } });
 
-            $('monthSelect')?.addEventListener('change', e => setMonth(e.target.value));
-            $('monthPrev')?.addEventListener('click', () => setMonth(MONTH_KEYS[MONTH_KEYS.indexOf(monthKey) - 1]));
-            $('monthNext')?.addEventListener('click', () => setMonth(MONTH_KEYS[MONTH_KEYS.indexOf(monthKey) + 1]));
+            $('btnExportCsv')?.addEventListener('click', exportCsv);
+            $('btnPrintReport')?.addEventListener('click', () => {
+                const prev = new Set(state.expanded);
+                visibleStaff().forEach(s => state.expanded.add(s.id)); renderTable();
+                window.addEventListener('afterprint', () => { state.expanded = prev; renderTable(); }, { once: true });
+                window.print();
+            });
+            $('btnSubmitHr')?.addEventListener('click', submitToHr);
 
-            $('btnDownloadDeptPdf')?.addEventListener('click', printDeptReport);
-            $('btnPreviewDeptAnalytics')?.addEventListener('click', openAnalytics);
-            $('btnInspectSlip')?.addEventListener('click', openSlipModal);
-            $('btnDownloadAllSlips')?.addEventListener('click', printAllSlips);
-            $('btnExportExcel')?.addEventListener('click', exportMonthCSV);
-            $('btnViewAuditLog')?.addEventListener('click', openAudit);
-            $('btnExportAudit')?.addEventListener('click', exportAuditCSV);
-            $('btnSubmitHR')?.addEventListener('click', submitToHR);
-
-            $('btnPrintSlipModal')?.addEventListener('click', printSlip);
-            $('btnDownloadSinglePdf')?.addEventListener('click', printSlip);
-            $('slipPrev')?.addEventListener('click', () => stepSlip(-1));
-            $('slipNext')?.addEventListener('click', () => stepSlip(1));
-            $('slipModal')?.addEventListener('keydown', e => {
-                if (e.key === 'ArrowLeft') stepSlip(-1);
-                if (e.key === 'ArrowRight') stepSlip(1);
+            // Request Unlock Modal handlers
+            $('btnRequestUnlock')?.addEventListener('click', () => {
+                $('unlockReasonInput').value = '';
+                $('unlockRequestDialog')?.showModal();
+            });
+            $('btnCancelUnlockReq')?.addEventListener('click', () => {
+                $('unlockRequestDialog')?.close();
+            });
+            $('unlockRequestForm')?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const reason = ($('unlockReasonInput')?.value || '').trim();
+                if (reason.length < 10) {
+                    toast('Sila masukkan sebab sekurang-kurangnya 10 aksara.', 'error');
+                    return;
+                }
+                const btn = $('btnSendUnlockReq');
+                btn.disabled = true;
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const res = await fetch(ROUTES.unlockRequest, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrf
+                        },
+                        body: JSON.stringify({ month: state.month, reason })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.message || 'Gagal menghantar permohonan buka kunci.');
+                    }
+                    report().lockStatus = 'REQUESTED';
+                    report().unlockReason = reason;
+                    $('unlockRequestDialog')?.close();
+                    renderStats();
+                    toast(data.message || 'Permohonan buka kunci telah dihantar kepada HR.');
+                } catch (err) {
+                    toast(err.message || 'Gagal menghantar permohonan.', 'error');
+                } finally {
+                    btn.disabled = false;
+                }
             });
 
-            [['slipModal', 'closeSlipModal'], ['auditModal', 'closeAuditModal'], ['analyticsModal', 'closeAnalytics']].forEach(([d, c]) => {
-                $(c)?.addEventListener('click', () => $(d).close());
-                $(d)?.addEventListener('click', e => { if (e.target === $(d)) $(d).close(); });
-            });
-
-            const syncBtn = $('syncBtn');
-            if (syncBtn) {
-                syncBtn.dataset.bound = '1';
-                syncBtn.addEventListener('click', fetchReportsFromBackend);
-            }
+            $('syncBtn')?.addEventListener('click', fetchReportsFromBackend);
             setInterval(renderSync, 30000);
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', init);
-        } else {
-            init();
-        }
+            fetchReportsFromBackend();
+        });
     })();
     </script>
 @endpush

@@ -1,7 +1,5 @@
 /* =====================================================
-   E-KPI SYSTEM - HR DASHBOARD  (refined)
-   Palette unchanged. Added: motion tokens, SVG icon system,
-   focus states, reduced-motion support.
+   E-KPI SYSTEM - HR DASHBOARD (DESKTOP + MOBILE UX)
 ===================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
 
@@ -18,15 +16,11 @@
     --border: #D4D4D8;
     --soft-border: #D4D4D8;
 
-    /* motion tokens (shared rhythm across the page) */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --t-fast: 180ms;
     --t-base: 280ms;
 }
 
-/* =====================================================
-   BASE
-===================================================== */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 
@@ -59,7 +53,7 @@ button { touch-action: manipulation; }
 .skip-link:focus { top: 12px; }
 
 /* =====================================================
-   SVG ICON SYSTEM  (replaces all emoji)
+   SVG ICON SYSTEM
 ===================================================== */
 .icon {
     width: 1em; height: 1em; flex-shrink: 0;
@@ -69,7 +63,7 @@ button { touch-action: manipulation; }
 .icon.fill { fill: currentColor; stroke: none; }
 
 /* =====================================================
-   ENTRANCE ANIMATION (staggered via --i)
+   ENTRANCE ANIMATION
 ===================================================== */
 @keyframes rise {
     from { opacity: 0; transform: translateY(14px); }
@@ -98,10 +92,7 @@ button { touch-action: manipulation; }
 .header:hover { box-shadow: 0 8px 25px rgba(0, 0, 0, 0.09); }
 
 .header-left { display: flex; align-items: center; gap: 25px; }
-
 .system-title { font-size: 14px; font-weight: 500; letter-spacing: 0.3px; }
-
-/* lightened so the divider stays visible on the dark header */
 .header-line { width: 1.5px; height: 30px; background: rgba(255, 255, 255, 0.35); }
 
 .ilm-logo {
@@ -131,7 +122,6 @@ button { touch-action: manipulation; }
 .img-hover { opacity: 0; transition: opacity var(--t-fast) ease; }
 .header-icon:hover .img-hover { opacity: 1; }
 
-/* bell gives a short "ring" on hover */
 @keyframes ring {
     0%, 100% { transform: rotate(0); }
     20% { transform: rotate(14deg); }
@@ -344,7 +334,7 @@ button { touch-action: manipulation; }
 /* =====================================================
    LAYOUT
 ===================================================== */
-.dashboard { width: calc(100% - 65px); max-width: 1400px; margin: auto auto 40px; }
+.dashboard { width: calc(100% - 65px); max-width: none; margin: 18px auto 40px; }
 
 .top-section {
     display: grid;
@@ -392,11 +382,11 @@ button { touch-action: manipulation; }
 .summary-card:nth-child(3)::before { background: var(--ilm-green, #16a34a); }
 .summary-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.07); }
 
-.card-header-row { display: flex; align-items: center; justify-content: space-between; }
+.card-header-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .summary-card h3 { font-size: 14px; font-weight: 700; color: #475569; margin: 0; }
 
 .card-icon {
-    width: 34px; height: 34px; border-radius: 9px;
+    width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
     font-size: 18px;
     transition: transform var(--t-base) var(--ease-out);
@@ -413,7 +403,7 @@ button { touch-action: manipulation; }
 }
 .summary-value.danger-value { color: var(--ilm-red, #e11d48); }
 
-.card-footer { display: flex; align-items: center; font-size: 12px; }
+.card-footer { display: flex; align-items: center; font-size: 12px; gap: 6px; flex-wrap: wrap; }
 
 .trend-badge {
     display: inline-flex; align-items: center; gap: 4px;
@@ -603,11 +593,11 @@ button { touch-action: manipulation; }
 
 .badge-header {
     height: 52px; padding: 0 18px;
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
     border-bottom: 1.5px solid var(--border, #e2e8f0);
     background: #3B3B3B;
 }
-.badge-header h3 { font-size: 15px; font-weight: 500; color: #ffffff; margin: 0; display: flex; align-items: center; gap: 8px; }
+.badge-header h3 { font-size: 15px; font-weight: 500; color: #ffffff; margin: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .badge-header h3 .icon { font-size: 18px; }
 
 .badge-header select {
@@ -624,7 +614,7 @@ button { touch-action: manipulation; }
 .badge-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 
 .badge-user {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 8px 12px; border-radius: 10px; margin-bottom: 4px;
     transition: background var(--t-fast) ease, transform var(--t-fast) ease;
     animation: slide-in 0.45s var(--ease-out) backwards;
@@ -633,9 +623,9 @@ button { touch-action: manipulation; }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
 .badge-user:hover { background: #fff1f2; transform: translateX(3px); }
 
-.user-info { display: flex; align-items: center; gap: 12px; }
+.user-info { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
 .user-avatar {
-    width: 36px; height: 36px; border-radius: 50%; background: #f1f5f9; color: #64748b;
+    width: 36px; height: 36px; border-radius: 50%; background: #f1f5f9; color: #64748b; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
     font-size: 17px; border: 1.5px solid #e2e8f0;
     position: relative;
@@ -654,9 +644,9 @@ button { touch-action: manipulation; }
 .rank-2 .rank-icon { color: #475569; }
 .rank-3 .rank-icon { color: #c2410c; }
 
-.badge-user .name { font-size: 14px; font-weight: 600; color: #1e293b; }
+.badge-user .name { font-size: 14px; font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge-user .rank-badge {
-    font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 12px;
+    font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 12px; flex-shrink: 0; white-space: nowrap;
     background: #f1f5f9; color: #64748b; font-variant-numeric: tabular-nums;
 }
 .badge-user.rank-1 .rank-badge { background: #fef3c7; color: #b45309; }
@@ -732,7 +722,7 @@ button { touch-action: manipulation; }
     display: flex; align-items: center; justify-content: center;
     transition: background var(--t-fast) ease, transform var(--t-fast) ease;
 }
-.nav-btn::after { content: ""; position: absolute; inset: -8px; } /* 44px touch target */
+.nav-btn::after { content: ""; position: absolute; inset: -8px; }
 .nav-btn:hover { background: var(--ilm-red, #e11d48); transform: scale(1.08); }
 .nav-btn:active { transform: scale(0.94); }
 .nav-btn.ghost { background: #f1f5f9; color: #475569; margin-left: 8px; }
@@ -763,8 +753,8 @@ button { touch-action: manipulation; }
 .performance-section:hover { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); }
 
 .performance-title {
-    height: 52px; padding: 0 20px;
-    display: flex; align-items: center; justify-content: space-between;
+    min-height: 52px; padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     font-size: 18px; font-weight: 500; color: #ffffff; background: #006496;
     border-bottom: 1.5px solid var(--border, #e2e8f0);
 }
@@ -773,10 +763,10 @@ button { touch-action: manipulation; }
 
 .dept-count-badge {
     font-size: 12px; font-weight: 600; color: #475569; background: #f1f5f9;
-    padding: 4px 11px; border-radius: 20px;
+    padding: 4px 11px; border-radius: 20px; white-space: nowrap;
 }
 
-.table-wrapper { max-height: 280px; overflow: auto; }
+.table-wrapper { max-height: 320px; overflow: auto; }
 .table-wrapper::-webkit-scrollbar { width: 6px; height: 6px; }
 .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 
@@ -826,24 +816,293 @@ button { touch-action: manipulation; }
 .empty-table-row td { padding: 30px; color: #64748b; font-style: italic; }
 
 /* =====================================================
-   RESPONSIVE
+   TABLET & MOBILE RESPONSIVE UX
 ===================================================== */
 @media (max-width: 1050px) {
     .top-section { grid-template-columns: 1fr; }
     .top-right { display: grid; grid-template-columns: 1fr 1fr; }
 }
 
-@media (max-width: 800px) {
-    .header { width: calc(100% - 25px); padding: 0 16px; }
-    .header-right { gap: 10px; }
-    .navigation { width: calc(100% - 35px); gap: 10px; overflow-x: auto; }
-    .dashboard { width: calc(100% - 35px); }
-    .summary-cards, .charts-container, .top-right { grid-template-columns: 1fr; }
+@media (max-width: 768px) {
+    .dashboard {
+        width: calc(100% - 28px) !important;
+        margin: 14px auto 84px !important;
+    }
+
+    .top-section, .top-left, .top-right {
+        gap: 18px;
+    }
+
+    .top-right {
+        grid-template-columns: 1fr;
+    }
+
+    /* 1. SUMMARY CARDS: Horizontal Swipe Dengan Whitespace Lega */
+    .summary-cards {
+        display: flex;
+        overflow-x: auto;
+        gap: 12px;
+        padding-bottom: 4px;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .summary-cards::-webkit-scrollbar { display: none; }
+
+    .summary-card {
+        flex: 0 0 82%;
+        max-width: 290px;
+        height: 148px;
+        padding: 18px 20px;
+        border-radius: 16px;
+        scroll-snap-align: start;
+    }
+
+    .summary-card h3 { font-size: 13.5px; }
+    .summary-value { font-size: 30px; margin: 6px 0; }
+
+    /* 2. CHARTS: Nama & Peratus Sebaris, Bar Bersih */
+    .section-title-chart {
+        min-height: 48px;
+        padding: 0 18px;
+        font-size: 16px;
+    }
+
+    .charts-container {
+        grid-template-columns: 1fr;
+        padding: 14px;
+        gap: 16px;
+    }
+
+    .chart-card {
+        min-height: auto;
+        padding: 18px;
+    }
+
+    .chart-card h3 {
+        font-size: 14.5px;
+        margin-bottom: 16px;
+    }
+
+    .line-chart {
+        height: 165px;
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .department-bars {
+        max-height: none;
+        overflow-y: visible;
+        gap: 16px;
+        padding-right: 0;
+    }
+
+    .bar-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 6px 12px;
+    }
+
+    .bar-row strong {
+        grid-column: 1;
+        font-size: 12px;
+        letter-spacing: 0.2px;
+    }
+
+    .bar-row b {
+        grid-column: 2;
+        font-size: 12.5px;
+        text-align: right;
+    }
+
+    .bar-row .bar {
+        grid-column: 1 / -1;
+        width: 100%;
+        height: 10px;
+    }
+
+    /* 3. BADGE RANKING: Horizontal Swipeable Cards */
+    .badge-section {
+        height: auto;
+    }
+
+    .badge-header {
+        height: auto;
+        min-height: 50px;
+        padding: 12px 16px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .badge-header h3 { font-size: 14.5px; }
+    .badge-header select { height: 34px; font-size: 12px; max-width: 160px; }
+
+    .badge-list {
+        display: flex;
+        flex-direction: row;
+        gap: 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 14px 16px;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .badge-list::-webkit-scrollbar { display: none; }
+
+    .badge-user {
+        flex: 0 0 220px;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        margin-bottom: 0;
+        border: 1px solid var(--ekpi-border, #e2e8f0);
+        background: var(--ekpi-subtle, #f8fafc);
+        scroll-snap-align: start;
+    }
+
+    .badge-user:hover { transform: none; }
+    .badge-user .user-info { width: 100%; gap: 10px; }
+    .badge-user .name {
+        font-size: 13.5px;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-height: 1.35;
+    }
+
+    /* 4. AI ANALYTICS */
+    .ai-section { min-height: auto; }
+    .ai-header { padding: 12px 16px; }
+    .ai-content-wrapper { padding: 14px 16px; }
+    #aiCardContent {
+        height: auto !important;
+        min-height: 142px !important;
+        max-height: 190px !important;
+    }
+
+    /* 5. DEPARTMENTS PERFORMANCE: Clean 3-Row Card Layout */
+    .performance-section { margin-top: 18px; }
+    .performance-title { padding: 14px 16px; font-size: 15.5px; }
+
+    .table-wrapper {
+        max-height: none;
+        overflow: visible;
+        padding: 14px;
+    }
+
+    .performance-table,
+    .performance-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0 !important;
+    }
+
+    .performance-table thead { display: none; }
+
+    .performance-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .performance-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 12px;
+        padding: 16px;
+        border: 1px solid var(--ekpi-border, #e2e8f0);
+        border-radius: 14px;
+        background: var(--ekpi-subtle, #f8fafc);
+        height: auto;
+    }
+
+    .performance-table td {
+        display: inline-flex;
+        align-items: center;
+        height: auto;
+        padding: 0;
+        border: none !important;
+        text-align: left !important;
+    }
+
+    /* Sembunyikan nombor siri */
+    .performance-table td:nth-child(1) { display: none; }
+
+    /* Baris 1 Kiri: Nama Jabatan */
+    .performance-table td:nth-child(2) {
+        flex: 1 1 65%;
+        font-size: 14px;
+        line-height: 1.3;
+    }
+
+    /* Baris 1 Kanan: Skor KPI */
+    .performance-table td:nth-child(3) {
+        flex: 0 0 auto;
+        font-size: 16px;
+        font-weight: 800;
+        justify-content: flex-end;
+    }
+
+    /* Baris 2 Kiri: Total Staff */
+    .performance-table td:nth-child(4) {
+        flex: 1 1 50%;
+        font-size: 12px;
+        font-weight: 600;
+        opacity: 0.75;
+    }
+
+    /* Baris 2 Kanan: EOM Badges */
+    .performance-table td:nth-child(6) {
+        flex: 0 0 auto;
+        justify-content: flex-end;
+    }
+
+    /* Garis Pemisah + Baris 3 Kiri: Status Pill */
+    .performance-table td:nth-child(5) {
+        flex: 1 1 auto;
+        padding-top: 10px;
+        border-top: 1px solid var(--ekpi-border, #e2e8f0) !important;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    /* Baris 3 Kanan: Butang Tindakan Padat (Bukan Full Width) */
+    .performance-table td:nth-child(7) {
+        flex: 0 0 auto;
+        padding-top: 10px;
+        border-top: 1px solid var(--ekpi-border, #e2e8f0) !important;
+        justify-content: flex-end;
+    }
+
+    .performance-table tr.empty-table-row {
+        display: block;
+        text-align: center;
+    }
+    .performance-table tr.empty-table-row td {
+        display: block;
+        text-align: center !important;
+    }
+
+    /* 6. FLOATING THEME DOCK */
+    .ekpi-theme-dock {
+        left: 14px !important;
+        bottom: 14px !important;
+    }
+
+    .ekpi-theme-trigger {
+        height: 36px !important;
+        padding: 0 12px !important;
+        font-size: 11.5px !important;
+    }
 }
 
-/* =====================================================
-   REDUCED MOTION - final states render immediately
-===================================================== */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;

@@ -6,6 +6,10 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'E-KPI System')</title>
 
+    {{-- Global Reset & Layout CSS --}}
+    <link rel="stylesheet" href="{{ asset('css/reset.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/layout.css') }}">
+
     {{-- Page-Specific CSS --}}
     @stack('styles')
 
@@ -152,7 +156,6 @@
         }
 
         async function loadGlobalNotifications() {
-            // Jika halaman mempunyai custom notification renderer tersendiri (contoh: leader-input_rating), hormati jika list sudah diisi secara khusus
             if (window.SKIP_GLOBAL_NOTIF_POLL) return;
             try {
                 const res = await fetch(FEED_URL, {
@@ -170,7 +173,6 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            // Accessibility Escape & aria-expanded sync untuk dropdown
             [['notificationBtn', 'notificationDropdown'], ['profileBtn', 'profileDropdown']].forEach(([b, d]) => {
                 const btn = document.getElementById(b), dd = document.getElementById(d);
                 if (!btn || !dd) return;
@@ -201,6 +203,138 @@
             setInterval(loadGlobalNotifications, 30000);
         });
     })();
+    </script>
+
+    <style>
+        /* Sembunyikan butang hamburger di desktop */
+        .mobile-menu-btn {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            html, body {
+                max-width: 100%;
+                overflow-x: hidden;
+            }
+
+            .header {
+                width: calc(100% - 28px) !important;
+                margin: 14px auto 0 !important;
+                padding: 0 14px !important;
+                height: 60px !important;
+            }
+
+            .header-left { gap: 10px !important; min-width: 0; }
+            .ilm-logo { width: 36px !important; height: 40px !important; }
+            .system-title { font-size: 12.5px !important; white-space: nowrap; }
+            .header-right { gap: 4px !important; }
+
+            .mobile-menu-btn {
+                display: flex !important;
+                background: transparent !important;
+            }
+            .mobile-menu-btn:hover,
+            .mobile-menu-btn:focus {
+                background: rgba(255, 255, 255, 0.12) !important;
+            }
+
+            .navigation {
+                width: calc(100% - 28px) !important;
+                margin: 8px auto 16px !important;
+                height: auto !important;
+                min-height: 0 !important;
+                overflow: visible !important;
+                overflow-x: visible !important;
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 4px !important;
+                background: var(--ekpi-surface, #ffffff);
+                border: 1px solid var(--ekpi-border, #e2e8f0);
+                border-radius: 14px;
+                padding: 10px;
+                box-shadow: 0 12px 28px rgba(15, 23, 42, 0.10);
+                display: none !important;
+            }
+
+            .navigation.mobile-open {
+                display: flex !important;
+                animation: dropFade 0.18s ease-out;
+            }
+
+            .navigation .nav-link {
+                width: 100%;
+                height: 40px !important;
+                justify-content: flex-start !important;
+                padding: 0 14px !important;
+                border-radius: 9px;
+                font-size: 13.5px !important;
+            }
+
+            .navigation .nav-link::after { display: none !important; }
+
+            .navigation .nav-link.active {
+                background: var(--ekpi-active-tint, #fff1f2);
+                color: var(--ekpi-brand, #e11d48) !important;
+                font-weight: 700;
+            }
+
+            .navigation .sync-status {
+                margin-left: 0 !important;
+                margin-top: 6px;
+                padding: 10px 6px 2px;
+                border-top: 1px solid var(--ekpi-border, #e2e8f0);
+                justify-content: space-between;
+                width: 100%;
+                font-size: 12.5px !important;
+            }
+
+            .notification-dropdown {
+                position: fixed !important;
+                top: 80px !important;
+                left: 14px !important;
+                right: 14px !important;
+                width: auto !important;
+                max-width: none !important;
+                z-index: 3500 !important;
+            }
+
+            .profile-dropdown {
+                position: fixed !important;
+                top: 80px !important;
+                right: 14px !important;
+                left: auto !important;
+                width: 210px !important;
+                z-index: 3500 !important;
+            }
+        }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuBtn = document.getElementById('mobileMenuBtn');
+            const navEl   = document.getElementById('mainNavigation');
+
+            if (menuBtn && navEl) {
+                menuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = navEl.classList.toggle('mobile-open');
+                    menuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+                    // Tutup dropdown notifikasi/profil jika terbuka
+                    document.querySelectorAll('.notification-dropdown.active, .profile-dropdown.active')
+                        .forEach(d => d.classList.remove('active'));
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (navEl.classList.contains('mobile-open') &&
+                        !navEl.contains(e.target) &&
+                        !menuBtn.contains(e.target)) {
+                        navEl.classList.remove('mobile-open');
+                        menuBtn.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        });
     </script>
 
     {{-- Page-Specific Scripts --}}

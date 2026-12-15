@@ -1,262 +1,1070 @@
 @extends('layouts.app')
 
-@section('title', 'Department KPI Management - E-KPI System')
+@section('title', 'Input Rating - E-KPI System')
 
 @php($sync = true)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/leader/input-rating.css') }}">
     <style>
-        .justification-box { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border, #e2e8f0); }
-        .justification-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
-        .justification-head label { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.03em; color: var(--text-main, #1e293b); }
-        .char-counter { font-size: 0.78rem; color: #64748b; font-weight: 600; }
-        .char-counter.ok { color: #16a34a; }
-        .justification-textarea {
-            width: 100%; min-height: 92px; padding: 12px 14px; border-radius: 10px;
-            border: 1.5px solid #cbd5e1; font-family: inherit; font-size: 0.9rem;
-            color: #0f172a; background: #fff; resize: vertical; transition: border-color .15s, box-shadow .15s;
+        /* Sembunyikan spinner kecuali ketika .loading aktif */
+        .btn-spinner {
+            display: none !important;
         }
-        .justification-textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
-        .justification-textarea:disabled { background: #f8fafc; color: #475569; cursor: not-allowed; }
-        .justification-textarea.invalid { border-color: #e11d48; }
-        .receipt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
-        .receipt-cell { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
-        .receipt-cell span { display: block; font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 600; }
-        .receipt-cell strong { font-size: 0.95rem; color: #0f172a; }
-        .receipt-remark-box { background: #f1f5f9; border-left: 3px solid #2563eb; padding: 10px 12px; border-radius: 6px; font-size: 0.88rem; color: #1e293b; margin-top: 10px; white-space: pre-wrap; }
-        @media print {
-            body * { visibility: hidden; }
-            #evalSlipDialog, #evalSlipDialog * { visibility: visible; }
-            #evalSlipDialog { position: fixed; inset: 0; width: 100%; max-width: 100%; border: none; box-shadow: none; }
-            #evalSlipDialog .modal-footer, #evalSlipDialog .modal-close-btn { display: none !important; }
+        .loading .btn-spinner {
+            display: inline-block !important;
+            animation: spin 0.8s linear infinite;
         }
+        .loading .btn-icon {
+            display: none !important;
+        }
+
+        /* Gaya ikon butang biasa */
+        .btn-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2.1;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        .btn-secondary,
+        .btn-modal-secondary,
+        .btn-primary,
+        .btn-modal-primary {
+            padding-left: 16px !important;
+            padding-right: 16px !important;
+            gap: 8px !important;
+        }
+        /* =========================================================
+           UNIFIED E-KPI BUTTON & ICON SYSTEM
+           ========================================================= */
+        .btn-primary,
+        .btn-secondary,
+        .ux-task-save-btn,
+        .btn-modal-primary,
+        .btn-modal-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 40px;
+            padding: 0 18px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-primary,
+        .ux-task-save-btn,
+        .btn-modal-primary {
+            background: #dc2626;
+            color: #ffffff;
+            border: 1.5px solid #dc2626;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.22);
+        }
+        .btn-primary:hover:not(:disabled),
+        .ux-task-save-btn:hover:not(:disabled),
+        .btn-modal-primary:hover:not(:disabled) {
+            background: #b91c1c;
+            border-color: #b91c1c;
+            box-shadow: 0 4px 12px rgba(185, 28, 28, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary,
+        .btn-modal-secondary {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1.5px solid #cbd5e1;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .btn-secondary:hover:not(:disabled),
+        .btn-modal-secondary:hover:not(:disabled) {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: #0f172a;
+        }
+
+        .btn-primary:disabled,
+        .btn-secondary:disabled,
+        .ux-task-save-btn:disabled,
+        .btn-modal-primary:disabled,
+        .btn-modal-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-primary .icon,
+        .btn-secondary .icon,
+        .btn-modal-primary .icon,
+        .btn-modal-secondary .icon,
+        .btn-icon {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2.1;
+            flex-shrink: 0;
+        }
+
+        .btn-spinner { display: none; width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.1; }
+        .loading .btn-spinner { display: inline-block; animation: spin 0.8s linear infinite; }
+        .loading .btn-icon { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* =========================================================
+           BALANCED, BREATHABLE WORKSPACE LAYOUT
+           ========================================================= */
+        .main-container {
+            max-width: 1360px;
+            margin: 20px auto 48px;
+            padding: 0 20px;
+        }
+        .rating-layout {
+            display: grid;
+            grid-template-columns: 290px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 960px) {
+            .rating-layout { grid-template-columns: 1fr; }
+        }
+
+        .team-sidebar, .rating-panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .sidebar-header h3 {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .sidebar-header .icon,
+        .form-section-title .icon,
+        .status-badge .icon,
+        .member-search .icon {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+        .progress-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #334155;
+        }
+        .progress-badge.all-done { background: #dcfce7; color: #166534; }
+
+        .member-search { position: relative; margin-bottom: 10px; }
+        .member-search .icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+        .member-search input {
+            width: 100%;
+            height: 38px;
+            padding: 0 12px 0 34px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            color: #0f172a;
+            box-sizing: border-box;
+        }
+
+        .member-list { display: flex; flex-direction: column; gap: 8px; }
+        .member-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            text-align: left;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .member-item:hover { border-color: #cbd5e1; background: #f1f5f9; }
+        .member-item.active { background: #fff1f2; border-color: #dc2626; }
+        .member-avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .member-item.active .member-avatar { background: #dc2626; }
+        .member-details { min-width: 0; flex: 1; }
+        .member-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .member-role { font-size: 0.73rem; color: #64748b; margin: 2px 0 5px; }
+        .status-tag {
+            display: inline-block;
+            font-size: 0.64rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+        .status-tag.done { background: #dcfce7; color: #166534; }
+        .status-tag.draft { background: #fef3c7; color: #92400e; }
+        .status-tag.pending { background: #e2e8f0; color: #475569; }
+
+        /* MEMBER HEADER */
+        .member-header-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .selected-user-info { display: flex; align-items: center; gap: 13px; }
+        .large-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 0.98rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .user-text-group h2 { margin: 0; font-size: 1.12rem; font-weight: 800; color: #0f172a; }
+        .user-text-group p { margin: 3px 0 0; font-size: 0.8rem; color: #64748b; }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+        }
+        .status-badge.done { background: #dcfce7; color: #166534; }
+        .status-badge.draft { background: #fef3c7; color: #92400e; }
+        .status-badge.pending { background: #f1f5f9; color: #475569; }
+
+        /* ROW 1: 2 AUTO METRIC CARDS (TASKS & ATTENDANCE) */
+        .auto-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 640px) {
+            .auto-metrics-grid { grid-template-columns: 1fr; }
+        }
+        .metric-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 13px 16px;
+        }
+        .metric-label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+        .metric-val-group { margin: 5px 0 7px; display: flex; align-items: baseline; gap: 4px; }
+        .metric-val { font-size: 1.4rem; font-weight: 800; color: #0f172a; }
+        .metric-max { font-size: 0.82rem; font-weight: 700; color: #64748b; }
+        .mini-progress-bg { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+        .mini-progress-fill { height: 100%; border-radius: 999px; }
+        .mini-progress-fill.blue { background: #2563eb; }
+        .mini-progress-fill.green { background: #16a34a; }
+
+        /* ROW 2: DEDICATED FULL-WIDTH TASK WORKLOAD SECTION */
+        .ux-task-editor {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+        }
+        .ux-task-editor-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .ux-task-editor-head h4 {
+            margin: 0;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .ux-task-editor-meta { font-size: 0.76rem; font-weight: 700; color: #475569; }
+        .ux-task-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        @media (max-width: 720px) {
+            .ux-task-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        .ux-task-field {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            padding: 8px 11px;
+        }
+        .ux-task-field label {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+        .ux-task-field input {
+            width: 100%;
+            border: none;
+            font-size: 1rem;
+            font-weight: 800;
+            color: #0f172a;
+            background: transparent;
+            padding: 0;
+        }
+        .ux-task-field input:focus { outline: none; }
+        .ux-task-field.easy-done { border-left: 3.5px solid #16a34a; }
+        .ux-task-field.easy-left { border-left: 3.5px solid #f59e0b; }
+        .ux-task-field.hard-done { border-left: 3.5px solid #2563eb; }
+        .ux-task-field.hard-left { border-left: 3.5px solid #dc2626; }
+        .ux-task-actions {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .ux-task-actions .ux-task-save-btn {
+            height: 36px;
+            padding: 0 14px;
+            font-size: 0.8rem;
+        }
+        .ux-overload-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #fef3c7;
+            color: #92400e;
+            font-size: 0.72rem;
+            font-weight: 800;
+        }
+
+        /* =========================================================
+           ROW 3: DYNAMIC CRITERIA SLIDERS + STICKY LIVE SCORECARD
+           ========================================================= */
+        .criteria-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .form-section-title {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .criteria-hint { font-size: 0.76rem; color: #64748b; font-weight: 600; }
+
+        .eval-split-workspace {
+            display: grid;
+            grid-template-columns: 1.75fr 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        @media (max-width: 1080px) {
+            .eval-split-workspace { grid-template-columns: 1fr; }
+        }
+
+        /* 2-column grid adapts automatically when HR adds 5th, 6th, etc. criteria */
+        #criteriaListContainer {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        @media (max-width: 680px) {
+            #criteriaListContainer { grid-template-columns: 1fr; }
+        }
+        .criterion-row {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+            padding: 11px 13px;
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .criterion-label {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.35;
+        }
+        .score-pill {
+            font-size: 0.73rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #fee2e2;
+            color: #b91c1c;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .score-pill.empty { background: #e2e8f0; color: #64748b; }
+        .score-slider { width: 100%; accent-color: #dc2626; cursor: pointer; }
+        .slider-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.67rem;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        /* RIGHT STICKY LIVE SCORECARD */
+        .live-scorecard-box {
+            background: linear-gradient(180deg, #fff1f2 0%, #ffffff 42%);
+            border: 1.5px solid #fecdd3;
+            border-radius: 14px;
+            padding: 15px 16px;
+            position: sticky;
+            top: 18px;
+        }
+        .scorecard-title {
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #9f1239;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .scorecard-total-hero {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 11px;
+            margin-bottom: 11px;
+            border-bottom: 1px dashed #fda4af;
+        }
+        .scorecard-total-hero strong {
+            font-size: 1.9rem;
+            font-weight: 900;
+            color: #dc2626;
+            line-height: 1;
+        }
+        .tier-pill {
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #334155;
+            text-transform: uppercase;
+        }
+        .tier-pill.gold { background: #fef3c7; color: #92400e; }
+        .tier-pill.silver { background: #e2e8f0; color: #1e293b; }
+        .tier-pill.bronze { background: #ffedd5; color: #9a3412; }
+
+        .scorecard-breakdown {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .scorecard-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #475569;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+        .scorecard-line strong { color: #0f172a; font-weight: 800; }
+
+        /* ROW 4: FULL-WIDTH JUSTIFICATION TEXTAREA + ACTION BUTTONS */
+        .remarks-box {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .remarks-box label {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        .remarks-box textarea {
+            width: 100%;
+            min-height: 88px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 13px;
+            font-family: inherit;
+            font-size: 0.86rem;
+            line-height: 1.5;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        .remarks-box textarea:focus {
+            outline: none;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        }
+        .form-submit-row {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .form-submit-hint {
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* CONFIRMATION DIALOG & ICONS */
+        .dept-dialog {
+            border: none;
+            border-radius: 16px;
+            padding: 0;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+            max-width: 440px;
+            width: 92%;
+        }
+        .dept-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+        }
+        .confirm-body {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 22px 24px 18px;
+        }
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #fee2e2;
+            color: #dc2626;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .confirm-icon .icon {
+            width: 22px;
+            height: 22px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2.2;
+        }
+        .confirm-body h3 { margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; color: #0f172a; }
+        .confirm-body p { margin: 0; font-size: 0.86rem; line-height: 1.5; color: #475569; }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 14px 24px 18px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        /* HR LOCK / UNLOCK BANNER */
+        .hr-lock-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 11px 16px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            background: #fef2f2;
+            border: 1.5px solid #fecaca;
+            color: #991b1b;
+        }
+        .hr-lock-banner.unlocked {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+        .hr-lock-banner a {
+            background: #dc2626;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+        .hr-lock-banner.unlocked a { background: #16a34a; }
+
+        /* =========================================================
+        DARK MODE COMPATIBILITY OVERRIDES
+        ========================================================= */
+        [data-theme="dark"] .team-sidebar,
+        [data-theme="dark"] .rating-panel,
+        .dark .team-sidebar,
+        .dark .rating-panel {
+            background: #161b26;
+            border-color: #262f40;
+        }
+
+        [data-theme="dark"] .member-item,
+        [data-theme="dark"] .metric-box,
+        [data-theme="dark"] .ux-task-editor,
+        [data-theme="dark"] .criterion-row,
+        [data-theme="dark"] .scorecard-line,
+        .dark .member-item,
+        .dark .metric-box,
+        .dark .ux-task-editor,
+        .dark .criterion-row,
+        .dark .scorecard-line {
+            background: #1e2534;
+            border-color: #2d3748;
+        }
+
+        [data-theme="dark"] .ux-task-field,
+        [data-theme="dark"] .remarks-box textarea,
+        [data-theme="dark"] .member-search input,
+        .dark .ux-task-field,
+        .dark .remarks-box textarea,
+        .dark .member-search input {
+            background: #111622;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+
+        [data-theme="dark"] .live-scorecard-box,
+        .dark .live-scorecard-box {
+            background: linear-gradient(180deg, #2b1620 0%, #1e2534 55%);
+            border-color: #7f1d1d;
+        }
+
+        [data-theme="dark"] .scorecard-title,
+        .dark .scorecard-title {
+            color: #fda4af;
+        }
+
+        [data-theme="dark"] .scorecard-total-hero,
+        .dark .scorecard-total-hero {
+            border-bottom-color: #7f1d1d;
+        }
+
+        [data-theme="dark"] .member-name,
+        [data-theme="dark"] .user-text-group h2,
+        [data-theme="dark"] .metric-val,
+        [data-theme="dark"] .ux-task-field input,
+        [data-theme="dark"] .criterion-label,
+        [data-theme="dark"] .scorecard-line strong,
+        [data-theme="dark"] .form-section-title,
+        [data-theme="dark"] .sidebar-header h3,
+        [data-theme="dark"] .remarks-box label,
+        .dark .member-name,
+        .dark .user-text-group h2,
+        .dark .metric-val,
+        .dark .ux-task-field input,
+        .dark .criterion-label,
+        .dark .scorecard-line strong,
+        .dark .form-section-title,
+        .dark .sidebar-header h3,
+        .dark .remarks-box label {
+            color: #f8fafc;
+        }
+
+        [data-theme="dark"] .btn-secondary,
+        [data-theme="dark"] .btn-modal-secondary,
+        .dark .btn-secondary,
+        .dark .btn-modal-secondary {
+            background: #1e2534;
+            border-color: #334155;
+            color: #f1f5f9;
+        }
+
+        [data-theme="dark"] .btn-secondary:hover:not(:disabled),
+        [data-theme="dark"] .btn-modal-secondary:hover:not(:disabled),
+        .dark .btn-secondary:hover:not(:disabled),
+        .dark .btn-modal-secondary:hover:not(:disabled) {
+            background: #283144;
+            border-color: #475569;
+        }
+
+        /* =========================================================
+        PREVENT DARK MODE WHITE FLASH ON CLICK / RE-RENDER
+        ========================================================= */
+        [data-theme="dark"] .member-item,
+        [data-theme="dark"] .btn-primary,
+        [data-theme="dark"] .btn-secondary,
+        [data-theme="dark"] .ux-task-save-btn,
+        .dark .member-item,
+        .dark .btn-primary,
+        .dark .btn-secondary,
+        .dark .ux-task-save-btn {
+            transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease !important;
+        }
+
+        [data-theme="dark"] .member-item.active,
+        .dark .member-item.active {
+            background: #2b1620 !important;
+            border-color: #dc2626 !important;
+        }
+
+        [data-theme="dark"] .member-item:hover:not(.active),
+        .dark .member-item:hover:not(.active) {
+            background: #252e40 !important;
+            border-color: #3b475e !important;
+        }
+
+        /* Pastikan latar belakang asal semasa fokus/aktif tidak bertukar cerah */
+        [data-theme="dark"] .rating-panel,
+        [data-theme="dark"] .team-sidebar,
+        [data-theme="dark"] .member-item:focus,
+        [data-theme="dark"] .member-item:active,
+        .dark .rating-panel,
+        .dark .team-sidebar,
+        .dark .member-item:focus,
+        .dark .member-item:active {
+            background-color: #1e2534 !important;
+            outline: none;
+        }
+
+        [data-theme="dark"] .rating-panel,
+        [data-theme="dark"] .team-sidebar,
+        .dark .rating-panel,
+        .dark .team-sidebar {
+            background-color: #161b26 !important;
+        }
+
     </style>
 @endpush
 
-@push('svg_symbols')
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
-    <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
-    <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
-    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
-    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
-    <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></symbol>
-    <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
-    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
-    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
-    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
-    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
-    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
-    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
-@endpush
-
 @section('content')
-    <main class="dept-kpi-page" id="main">
+    <main class="main-container" id="main">
+        <!-- HR SUBMISSION LOCK / UNLOCK BANNER -->
+        <div id="hrLockBannerWrap"></div>
 
-        <!-- TEAM PROGRESS -->
-        <section class="team-progress reveal" style="--i:2" aria-label="Team evaluation progress">
-            <div class="tp-top">
-                <span class="tp-title"><svg class="icon" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><use href="#i-users"/></svg>TEAM EVALUATION PROGRESS</span>
-                <span class="tp-count" id="tpCount">0 of 0 submitted</span>
-                <div class="tp-chips">
-                    <span class="tp-chip complete"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span id="tpSubmitted">0</span> Submitted</span>
-                    <span class="tp-chip draft"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg><span id="tpDraft">0</span> Draft</span>
-                    <span class="tp-chip pending"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="tpPending">0</span> Pending</span>
+        <div class="rating-layout">
+
+            <!-- LEFT SIDEBAR -->
+            <aside class="team-sidebar reveal" style="--i:2">
+                <div class="sidebar-header">
+                    <h3><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg> Team Members</h3>
+                    <span class="progress-badge" id="progressBadge">0/0 Rated</span>
                 </div>
-            </div>
-            <div class="tp-track" role="progressbar" aria-label="Evaluations submitted" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tpTrack"><div class="tp-bar" id="tpBar"></div></div>
-            <button type="button" class="btn-next" id="btnNext">
-                <span id="btnNextLabel">NEXT TO EVALUATE</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg>
-            </button>
-        </section>
-
-        <section class="kpi-config-container reveal" style="--i:3">
-
-            <!-- CARD HEADER -->
-            <div class="card-top-header">
-                <div class="card-title-group">
-                    <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
-                    <h2>WEIGHTAGE FORMULA CONFIGURATION (HR SYNCED)</h2>
+                <div class="member-search">
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input type="search" id="memberSearch" placeholder="Search member or ID..." aria-label="Search team member">
                 </div>
-                <div class="member-selector-wrap">
-                    <label for="memberSelect">SELECT TEAM MEMBER :</label>
-                    <button type="button" class="member-nav" id="memberPrev" aria-label="Previous team member"><svg class="icon" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
-                    <select id="memberSelect" class="member-dropdown">
-                        @foreach($seedData['members'] ?? [] as $m)
-                            <option value="{{ $m['id'] }}">{{ strtoupper($m['name']) }}{{ ($m['status'] ?? '') === 'SUBMITTED' ? ' (submitted)' : '' }}</option>
-                        @endforeach
-                    </select>
-                    <button type="button" class="member-nav" id="memberNext" aria-label="Next team member"><svg class="icon" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
-                </div>
-            </div>
+                <div class="member-list" id="memberList" role="listbox" aria-label="Team members"></div>
+            </aside>
 
-            <!-- SECTION 1: AUTOMATED SYSTEM INPUT -->
-            <div class="config-section">
-                <div class="section-sub-header">
-                    <svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>
-                    <h3>AUTOMATED SYSTEM INPUT (READ-ONLY) :</h3>
-                </div>
+            <!-- RIGHT EVALUATION FORM -->
+            <section class="rating-panel reveal" style="--i:3" aria-live="polite">
 
-                <div class="system-scores-grid">
-                    <div class="score-input-item">
-                        <div class="score-row">
-                            <span class="score-label">TASK SCORE :</span>
-                            <div class="readonly-badge"><span id="taskScoreVal">0.0</span> / <span id="taskMaxLabel">{{ $seedData['weights']['tasks'] ?? 40 }}</span>%</div>
-                        </div>
-                        <div class="mini-meter" aria-hidden="true"><i id="taskMeter"></i></div>
-                    </div>
-                    <div class="score-input-item">
-                        <div class="score-row">
-                            <span class="score-label">ATTENDANCE SYSTEM SCORE :</span>
-                            <div class="readonly-badge"><span id="attendanceScoreVal">0.0</span> / <span id="attMaxLabel">{{ $seedData['weights']['attendance'] ?? 20 }}</span>%</div>
-                        </div>
-                        <div class="mini-meter" aria-hidden="true"><i id="attMeter"></i></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SECTION 2: LEADER EVALUATION INPUT -->
-            <div class="config-section border-top">
-                <div class="section-sub-header">
-                    <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
-                    <h3>LEADER EVALUATION INPUT (<span id="leaderHeadMax">{{ $seedData['weights']['leader'] ?? 40 }}</span>% HR WEIGHTAGE)</h3>
-                    <span class="status-pill-sub" id="evaluationStatus"></span>
-                </div>
-
-                <div class="leader-eval-form" id="evalForm">
-
-                    <div class="lock-note" id="lockNote" hidden>
-                        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
-                        <span id="lockNoteText"></span>
-                    </div>
-
-                    <div class="eval-row" data-row="1">
-                        <label for="eval1">1. WORK QUALITY & OUTPUT ACCURACY :</label>
-                        <input type="range" class="eval-slider" id="slide1" min="0" max="10" step="0.5" value="0" aria-label="Work quality score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(1, this.value)">
-                        <div class="input-score-box"><input type="number" id="eval1" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err1" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(1, this.value)"><span class="max-denom">/ 10</span></div>
-                        <span class="row-error" id="err1" role="alert" hidden></span>
-                    </div>
-
-                    <div class="eval-row" data-row="2">
-                        <label for="eval2">2. PROBLEM SOLVING & TECHNICAL SKILL :</label>
-                        <input type="range" class="eval-slider" id="slide2" min="0" max="10" step="0.5" value="0" aria-label="Problem solving score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(2, this.value)">
-                        <div class="input-score-box"><input type="number" id="eval2" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err2" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(2, this.value)"><span class="max-denom">/ 10</span></div>
-                        <span class="row-error" id="err2" role="alert" hidden></span>
-                    </div>
-
-                    <div class="eval-row" data-row="3">
-                        <label for="eval3">3. TEAMWORK & COMMUNICATION :</label>
-                        <input type="range" class="eval-slider" id="slide3" min="0" max="10" step="0.5" value="0" aria-label="Teamwork score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(3, this.value)">
-                        <div class="input-score-box"><input type="number" id="eval3" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err3" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(3, this.value)"><span class="max-denom">/ 10</span></div>
-                        <span class="row-error" id="err3" role="alert" hidden></span>
-                    </div>
-
-                    <div class="eval-row" data-row="4">
-                        <label for="eval4">4. INITIATIVE & DISCIPLINE :</label>
-                        <input type="range" class="eval-slider" id="slide4" min="0" max="10" step="0.5" value="0" aria-label="Initiative score slider" oninput="window.syncCriterionFromSlider && window.syncCriterionFromSlider(4, this.value)">
-                        <div class="input-score-box"><input type="number" id="eval4" min="0" max="10" step="0.5" class="score-field" placeholder="-" inputmode="decimal" aria-describedby="err4" oninput="window.syncCriterionFromInput && window.syncCriterionFromInput(4, this.value)"><span class="max-denom">/ 10</span></div>
-                        <span class="row-error" id="err4" role="alert" hidden></span>
-                    </div>
-
-                    <!-- JUSTIFICATION / REMARKS (MANDATORY FOR FINAL SUBMIT) -->
-                    <div class="justification-box">
-                        <div class="justification-head">
-                            <label for="evalRemark">5. EVALUATION JUSTIFICATION / REMARKS (REQUIRED FOR AUDIT &amp; HR REPORT) :</label>
-                            <span class="char-counter" id="remarkCounter">0 / 15 min chars</span>
-                        </div>
-                        <textarea id="evalRemark" class="justification-textarea" maxlength="1000" placeholder="Specify concrete reasons for the scores given above (e.g., key deliverables achieved, code/design quality, communication strengths, or areas requiring improvement)..."></textarea>
-                        <span class="row-error" id="errRemark" role="alert" hidden></span>
-                    </div>
-
-                    <div class="eval-summary-row margin-top">
-                        <span class="summary-label">WEIGHTED LEADER SCORE (RAW <span id="rawLeaderScore">0.0</span>/40) :</span>
-                        <div class="summary-badge"><strong id="totalLeaderScore">0.0</strong> / <span id="leaderMaxLabel">{{ $seedData['weights']['leader'] ?? 40 }}</span>%</div>
-                    </div>
-
-                    <div class="eval-summary-row highlight">
-                        <span class="summary-label">OVERALL PROJECTED SCORE :</span>
-                        <div class="overall-badge" id="overallBadgeBox">
-                            <strong id="overallScoreVal">0.0%</strong>
-                            <span class="badge-icon-tag" id="badgeIconTag"></span>
+                <!-- 1. SELECTED MEMBER INFO -->
+                <div class="member-header-card">
+                    <div class="selected-user-info">
+                        <div class="large-avatar" id="selectedAvatar">--</div>
+                        <div class="user-text-group">
+                            <h2 id="selectedName">Loading team...</h2>
+                            <p id="selectedMeta">{{ $seedData['deptName'] ?? 'DEPARTMENT' }} • {{ date('F Y', mktime(0, 0, 0, $seedData['evalMonth'] ?? (int) date('n'), 1, $seedData['evalYear'] ?? (int) date('Y'))) }}</p>
                         </div>
                     </div>
+                    <div class="status-badge pending" id="evalStatusBadge">
+                        <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Pending Evaluation</span>
+                    </div>
+                </div>
 
-                    <div>
-                        <div class="stack-bar" id="stackBar" role="img" aria-label="Score composition"><span class="seg1"></span><span class="seg2"></span><span class="seg3"></span><span class="seg4"></span></div>
-                        <div class="stack-legend" id="stackLegend"></div>
+                <!-- 2. COMPACT TOP METRICS + MONTHLY TASK WORKLOAD -->
+                <!-- 2. ROW 1: READ-ONLY AUTO SCORES -->
+                <div class="auto-metrics-grid">
+                    <div class="metric-box">
+                        <span class="metric-label">Tasks / E-Tracker (Auto)</span>
+                        <div class="metric-val-group">
+                            <strong class="metric-val" id="taskScoreVal">0.0</strong>
+                            <span class="metric-max" id="taskMaxLabel">/ {{ $seedData['weights']['tasks'] ?? 40 }}%</span>
+                        </div>
+                        <div class="mini-progress-bg"><div class="mini-progress-fill blue" id="taskProgressBar" style="width: 0%"></div></div>
                     </div>
 
+                    <div class="metric-box">
+                        <span class="metric-label">Attendance Record (Auto)</span>
+                        <div class="metric-val-group">
+                            <strong class="metric-val" id="attScoreVal">0.0</strong>
+                            <span class="metric-max" id="attMaxLabel">/ {{ $seedData['weights']['attendance'] ?? 20 }}%</span>
+                        </div>
+                        <div class="mini-progress-bg"><div class="mini-progress-fill green" id="attProgressBar" style="width: 0%"></div></div>
+                    </div>
                 </div>
-            </div>
 
-            <!-- ACTION BUTTONS -->
-            <div class="action-footer-row">
-                <span class="submit-hint" id="submitHint" aria-live="polite"></span>
-                <div class="footer-buttons">
-                    <button type="button" class="btn-action btn-secondary" id="btnViewSlip" hidden>
-                        <svg class="icon btn-icon" aria-hidden="true"><use href="#i-file-text"/></svg>
-                        <span>VIEW EVALUATION SLIP</span>
-                    </button>
-                    <button type="button" class="btn-action btn-secondary" id="btnSaveDraft">
-                        <svg class="icon btn-icon" aria-hidden="true"><use href="#i-save"/></svg>
-                        <svg class="icon btn-spinner" aria-hidden="true"><use href="#i-loader"/></svg>
-                        <span>SAVE DRAFT</span>
-                    </button>
-                    <button type="button" class="btn-action btn-primary" id="btnSubmitFinal">
-                        <svg class="icon btn-icon" aria-hidden="true"><use id="submitIcon" href="#i-send"/></svg>
-                        <svg class="icon btn-spinner" aria-hidden="true"><use href="#i-loader"/></svg>
-                        <span id="submitLabel">SUBMIT FINAL</span>
-                    </button>
+                <!-- 3. ROW 2: DEDICATED FULL-WIDTH MONTHLY TASK WORKLOAD -->
+                <div class="ux-task-editor" id="taskWorkloadEditor">
+                    <div class="ux-task-editor-head">
+                        <h4>📋 Monthly Task Workload (Easy = 1 pt • Hard = 2 pts)</h4>
+                        <span class="ux-task-editor-meta" id="taskPointsSummary">0 / 0 pts completed</span>
+                    </div>
+                    <div class="ux-task-grid">
+                        <div class="ux-task-field easy-done">
+                            <label for="inpEasyDone">Easy Completed</label>
+                            <input type="number" id="inpEasyDone" min="0" max="100" value="0">
+                        </div>
+                        <div class="ux-task-field easy-left">
+                            <label for="inpEasyPending">Easy Remaining</label>
+                            <input type="number" id="inpEasyPending" min="0" max="100" value="0">
+                        </div>
+                        <div class="ux-task-field hard-done">
+                            <label for="inpHardDone">Hard Completed</label>
+                            <input type="number" id="inpHardDone" min="0" max="100" value="0">
+                        </div>
+                        <div class="ux-task-field hard-left">
+                            <label for="inpHardPending">Hard Remaining</label>
+                            <input type="number" id="inpHardPending" min="0" max="100" value="0">
+                        </div>
+                    </div>
+                    <div class="ux-task-actions">
+                        <div id="taskOverloadBadge"></div>
+                        <button type="button" class="ux-task-save-btn" id="btnSaveTasks">Update Task Workload</button>
+                    </div>
                 </div>
-            </div>
 
-        </section>
+                <!-- 4. ROW 3: DYNAMIC CRITERIA SLIDERS + STICKY LIVE SCORECARD -->
+                <form class="criteria-form" id="ratingForm" novalidate>
+                    <div class="criteria-header">
+                        <h3 class="form-section-title"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg> Leader Qualitative Evaluation</h3>
+                        <span class="criteria-hint" id="criteriaHint">Score each criterion from 0 – 10</span>
+                    </div>
 
+                    <div class="eval-split-workspace">
+                        <!-- LEFT: DYNAMIC 2-COLUMN SLIDERS -->
+                        <div id="criteriaListContainer"></div>
+
+                        <!-- RIGHT: STICKY LIVE KPI SCORECARD -->
+                        <aside class="live-scorecard-box" aria-label="Live KPI Calculation">
+                            <div class="scorecard-title">
+                                <span>Live Total KPI Score</span>
+                                <span class="tier-pill" id="tierPill">Below Target</span>
+                            </div>
+                            <div class="scorecard-total-hero">
+                                <strong id="totalFinalScore">0.0%</strong>
+                                <span style="font-size:0.76rem;color:#64748b;font-weight:700;">/ 100.0%</span>
+                            </div>
+                            <div class="scorecard-breakdown">
+                                <div class="scorecard-line">
+                                    <span>Leader Evaluation</span>
+                                    <strong id="leaderCalcScore">0.0 / {{ $seedData['weights']['leader'] ?? 40 }}%</strong>
+                                </div>
+                                <div class="scorecard-line">
+                                    <span>Auto Metrics (Tasks + Att.)</span>
+                                    <strong id="autoCalcScore">0.0 / {{ round(($seedData['weights']['tasks'] ?? 40) + ($seedData['weights']['attendance'] ?? 20), 1) }}%</strong>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
+
+                    <!-- 5. ROW 4: FULL-WIDTH JUSTIFICATION TEXTAREA + ACTION BAR -->
+                    <div class="remarks-box">
+                        <label for="leaderRemark">Evaluation Justification &amp; Remarks <span style="color:#dc2626">*</span></label>
+                        <textarea id="leaderRemark" rows="3" maxlength="1000" required
+                                  placeholder="Explain why you gave these ratings (e.g., key deliverables achieved, collaboration, quality of output, or areas needing improvement)..."></textarea>
+                        <div class="form-submit-row">
+                            <span class="form-submit-hint">Minimum 15 characters required before submitting • <strong id="remarkCharCount">0 / 1000</strong></span>
+                            <div class="action-buttons" id="actionButtons">
+                                <button type="button" class="btn-secondary" id="btnDraft">
+                                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                                    <svg class="btn-spinner" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>
+                                    <span>Save Draft</span>
+                                </button>
+                                <button type="submit" class="btn-primary" id="btnSubmit">
+                                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                                    <svg class="btn-spinner" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>
+                                    <span>Submit Evaluation</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+
+            </section>
+
+        </div>
     </main>
 @endsection
 
 @push('modals')
-    <!-- CONFIRM DIALOG -->
+    <!-- CONFIRMATION DIALOG -->
     <dialog class="dept-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
         <form method="dialog">
             <div class="confirm-body">
-                <div class="confirm-icon" id="confirmIconBox"><svg class="icon" aria-hidden="true"><use id="confirmIconUse" href="#i-send"/></svg></div>
-                <div><h3 id="confirmTitle"></h3><p id="confirmDesc"></p></div>
+                <div class="confirm-icon"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></div>
+                <div>
+                    <h3 id="confirmTitle">Confirm Action</h3>
+                    <p id="confirmDesc"></p>
+                </div>
             </div>
             <div class="modal-footer">
-                <button type="submit" value="cancel" class="btn-modal-secondary" id="confirmCancel">Cancel</button>
+                <button type="submit" value="cancel" class="btn-modal-secondary">Cancel</button>
                 <button type="submit" value="confirm" class="btn-modal-primary" id="confirmOk">Confirm</button>
             </div>
         </form>
     </dialog>
 
-    <!-- EVALUATION SLIP / REPORT RECEIPT DIALOG -->
-    <dialog class="dept-dialog" id="evalSlipDialog" aria-labelledby="slipTitle" style="max-width:600px;width:94%;">
-        <div class="modal-header">
-            <div class="modal-title-group">
-                <svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg>
-                <h3 id="slipTitle">Staff KPI Evaluation Report Slip</h3>
+    <!-- SUBMISSION RECEIPT MODAL -->
+    <dialog class="dept-dialog" id="receiptDialog" aria-labelledby="receiptTitle" style="max-width:540px;width:92%;">
+        <div id="receiptPrintable" style="padding:22px 24px;font-family:inherit;color:#0f172a;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px solid #e2e8f0;padding-bottom:14px;margin-bottom:16px;">
+                <div>
+                    <span style="display:inline-block;background:#dcfce7;color:#166534;font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:999px;letter-spacing:0.04em;">OFFICIAL EVALUATION RECEIPT</span>
+                    <h3 id="receiptTitle" style="margin:6px 0 2px;font-size:1.15rem;font-weight:700;">KPI Evaluation Submitted</h3>
+                    <p id="rcpPeriod" style="margin:0;font-size:0.82rem;color:#64748b;"></p>
+                </div>
+                <span id="rcpEvalId" style="font-size:0.78rem;font-weight:600;color:#64748b;background:#f1f5f9;padding:4px 9px;border-radius:6px;"></span>
             </div>
-            <button type="button" class="modal-close-btn" id="slipCloseX" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div>
+                    <div id="rcpStaffName" style="font-weight:700;font-size:1rem;"></div>
+                    <div id="rcpStaffSub" style="font-size:0.8rem;color:#64748b;"></div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:0.72rem;color:#64748b;text-transform:uppercase;">Final Total KPI</div>
+                    <div id="rcpTotalScore" style="font-size:1.35rem;font-weight:800;color:#2563eb;"></div>
+                </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;">
+                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;text-align:center;">
+                    <div id="rcpTaskLabel" style="font-size:0.72rem;color:#64748b;">Tasks</div>
+                    <strong id="rcpTaskScore" style="font-size:0.95rem;"></strong>
+                </div>
+                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;text-align:center;">
+                    <div id="rcpAttLabel" style="font-size:0.72rem;color:#64748b;">Attendance</div>
+                    <strong id="rcpAttScore" style="font-size:0.95rem;"></strong>
+                </div>
+                <div style="border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;text-align:center;">
+                    <div id="rcpLeaderLabel" style="font-size:0.72rem;color:#64748b;">Leader</div>
+                    <strong id="rcpLeaderScore" style="font-size:0.95rem;"></strong>
+                </div>
+            </div>
+
+            <div style="border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:0.84rem;">
+                <div style="font-weight:700;margin-bottom:6px;color:#334155;">Criteria Breakdown (<span id="rcpRawSum"></span>)</div>
+                <div id="rcpCriteriaRows" style="display:grid;grid-template-columns:1fr auto;gap:4px 12px;color:#475569;"></div>
+            </div>
+
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 12px;margin-bottom:12px;">
+                <div style="font-size:0.74rem;font-weight:700;color:#92400e;text-transform:uppercase;margin-bottom:4px;">Leader Justification</div>
+                <div id="rcpRemark" style="font-size:0.85rem;color:#1e293b;line-height:1.45;white-space:pre-wrap;"></div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:#64748b;">
+                <span>Evaluated by: <strong id="rcpEvaluator"></strong></span>
+                <span id="rcpTimestamp"></span>
+            </div>
         </div>
-        <div class="modal-body" id="evalSlipBody"></div>
-        <div class="modal-footer">
-            <a href="{{ route('leader.reports') }}" class="btn-modal-secondary" style="text-decoration:none;">Open Team Reports</a>
-            <button type="button" class="btn-modal-secondary" id="btnPrintSlip"><svg class="icon" aria-hidden="true" style="vertical-align:-2px;margin-right:4px"><use href="#i-printer"/></svg>Print / Save PDF</button>
-            <button type="button" class="btn-modal-primary" id="slipCloseBtn">Done</button>
+
+        <div class="modal-footer" style="padding:12px 24px 18px;">
+            <button type="button" class="btn-modal-secondary" id="btnPrintReceipt">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print Receipt</span>
+            </button>
+            <button type="button" class="btn-modal-primary" id="btnCloseReceipt">Done</button>
         </div>
     </dialog>
 @endpush
 
 @push('scripts')
     <script type="application/json" id="laravelInputRatingSeed">
-        @json($seedData)
+        @json($seedData ?? [])
     </script>
 
     <script>
@@ -271,17 +1079,14 @@
             '"': '&quot;',
             "'": '&#39;'
         }[c]));
+        const initials = name => (name || '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '--';
         const round1 = n => Math.round(n * 10) / 10;
-        const pad = n => String(n).padStart(2, '0');
-        const fmtDateTime = d => {
-            const dt = d instanceof Date ? d : new Date(d);
-            if (Number.isNaN(dt.getTime())) return '-';
-            return `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()}, ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-        };
 
         const ROUTES = {
             data: @json(route('leader.kpi.data')),
-            save: @json(route('leader.kpi.save'))
+            save: @json(route('leader.kpi.save')),
+            tasks: @json(route('leader.kpi.tasks')),
+            reports: @json(route('leader.reports'))
         };
 
         function getToastRegion() {
@@ -296,31 +1101,15 @@
             return region;
         }
 
-        function toast(text, type = 'success', { action = null, duration = 3500 } = {}) {
+        function toast(text, type = 'success', { duration = 3400 } = {}) {
             const el = document.createElement('div');
             el.className = 'toast ' + type;
             el.innerHTML = `${icon(type === 'success' ? 'check' : type === 'error' ? 'alert-circle' : 'info')}<span>${esc(text)}</span>
-                ${action ? `<button type="button" class="toast-action">${esc(action.label)}</button>` : ''}
                 <button type="button" class="toast-close" aria-label="Dismiss notification">${icon('x')}</button>`;
             const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), prefersReduced ? 0 : 220); };
             el.querySelector('.toast-close').addEventListener('click', close);
-            if (action) el.querySelector('.toast-action').addEventListener('click', () => { action.onClick(); close(); });
             getToastRegion().appendChild(el);
             setTimeout(close, duration);
-        }
-
-        function confirmDialog({ title, desc, ok = 'Confirm', cancel = 'Cancel', iconName = 'send', warn = false }) {
-            const dlg = $('confirmDialog');
-            if (!dlg || typeof dlg.showModal !== 'function') return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
-            $('confirmTitle').textContent = title; $('confirmDesc').textContent = desc;
-            $('confirmOk').textContent = ok; $('confirmCancel').textContent = cancel;
-            $('confirmIconUse').setAttribute('href', '#i-' + iconName);
-            $('confirmIconBox').classList.toggle('warn', warn);
-            return new Promise(resolve => {
-                dlg.returnValue = '';
-                dlg.addEventListener('close', () => resolve(dlg.returnValue === 'confirm'), { once: true });
-                dlg.showModal();
-            });
         }
 
         let seedPayload = {};
@@ -330,9 +1119,16 @@
             console.error('Seed parse error:', e);
         }
 
-        const KEYS = ['q1', 'q2', 'q3', 'q4'];
-        const MAX_PER_CRITERION = 10;
-        const MIN_REMARK_LEN = 15;
+        function getCriteriaList() {
+            return Array.isArray(seedPayload.criteriaList) && seedPayload.criteriaList.length
+                ? seedPayload.criteriaList
+                : [
+                    { key: 'q1', label: 'Work Quality & Output Accuracy', is_custom: false },
+                    { key: 'q2', label: 'Problem Solving & Technical Skill', is_custom: false },
+                    { key: 'q3', label: 'Teamwork & Communication', is_custom: false },
+                    { key: 'q4', label: 'Initiative & Discipline', is_custom: false }
+                ];
+        }
 
         function getWeights() {
             const w = seedPayload.weights || {};
@@ -343,529 +1139,552 @@
             };
         }
 
-        function normalizeMembers(rawList) {
-            return (Array.isArray(rawList) ? rawList : []).map(m => ({
-                id: String(m.id),
-                name: m.name || 'Staff',
-                designation: m.designation || 'Staff',
-                taskScore: Number(m.taskScore) || 0,
-                attendanceScore: Number(m.attendanceScore) || 0,
-                leaderScore: Number(m.leaderScore) || 0,
-                totalScore: Number(m.totalScore) || 0,
-                eomBadge: m.eomBadge || 'NONE',
-                eval: {
-                    q1: m.eval?.q1 !== null && m.eval?.q1 !== undefined ? Number(m.eval.q1) : null,
-                    q2: m.eval?.q2 !== null && m.eval?.q2 !== undefined ? Number(m.eval.q2) : null,
-                    q3: m.eval?.q3 !== null && m.eval?.q3 !== undefined ? Number(m.eval.q3) : null,
-                    q4: m.eval?.q4 !== null && m.eval?.q4 !== undefined ? Number(m.eval.q4) : null,
-                },
-                remark: String(m.remark ?? ''),
-                status: m.status || 'PENDING',
-                submittedAt: m.submittedAt ? new Date(m.submittedAt) : null
-            }));
+        function getHrLockState() {
+            return seedPayload.hrLockState || { isSubmitted: false, isLocked: false, lockStatus: 'OPEN', quarter: 'Q1' };
         }
 
-        let teamMembers = normalizeMembers(seedPayload.members);
-        let dbThresholds = seedPayload.thresholds || { gold: 85, silver: 75, bronze: 65 };
+        function buildEmptyEval() {
+            const obj = {};
+            getCriteriaList().forEach(c => { obj[c.key] = null; });
+            return obj;
+        }
 
-        const requestedId = String(seedPayload.initialMemberId || '');
-        let selectedMemberId = teamMembers.some(m => m.id === requestedId)
-            ? requestedId
-            : (teamMembers[0]?.id || '');
-
-        const member = () => teamMembers.find(m => m.id === selectedMemberId) || {
-            id: '', name: 'No Staff', designation: 'Staff', taskScore: 0, attendanceScore: 0,
-            eval: { q1: null, q2: null, q3: null, q4: null }, remark: '', status: 'PENDING', submittedAt: null
+        const state = {
+            selectedId: seedPayload.initialMemberId || (seedPayload.members?.[0]?.id ?? ''),
+            search: '',
+            saving: false,
+            members: seedPayload.members || [],
+            thresholds: seedPayload.thresholds || { gold: 85, silver: 75, bronze: 65 }
         };
 
-        function syncLeaderHeader() {
-            const ldr = seedPayload.leader || {};
-            const w = getWeights();
-            if ($('taskMaxLabel')) $('taskMaxLabel').textContent = w.tasks;
-            if ($('attMaxLabel')) $('attMaxLabel').textContent = w.attendance;
-            if ($('leaderHeadMax')) $('leaderHeadMax').textContent = w.leader;
-            if ($('leaderMaxLabel')) $('leaderMaxLabel').textContent = w.leader;
+        if (state.members.length && !state.members.some(m => m.id === state.selectedId)) {
+            state.selectedId = state.members[0].id;
+        }
 
-            if (ldr.name && $('dropdownUserName')) $('dropdownUserName').textContent = ldr.name;
-            if (ldr.title && $('dropdownUserRole')) $('dropdownUserRole').textContent = ldr.title;
-            if (ldr.photo && $('headerUserProfilePic')) {
-                $('headerUserProfilePic').src = ldr.photo;
-                $('headerUserProfilePic').style.display = 'block';
-                if ($('defaultAvatarSvg')) $('defaultAvatarSvg').style.display = 'none';
+        const current = () => state.members.find(m => m.id === state.selectedId) || state.members[0] || {
+            id: '',
+            name: 'No Staff Found',
+            designation: 'Staff',
+            taskScore: 0,
+            taskBreakdown: { easy_done: 0, easy_pending: 0, hard_done: 0, hard_pending: 0, done_points: 0, assigned_points: 0, is_overloaded: false, overload_bonus: 0 },
+            attendanceScore: 0,
+            eval: buildEmptyEval(),
+            remark: '',
+            status: 'PENDING',
+            submittedAt: null
+        };
+
+        const isSubmitted = m => m.status === 'SUBMITTED';
+        const isHrLocked  = () => Boolean(getHrLockState().isLocked);
+        const isLocked    = m => isHrLocked() || isSubmitted(m);
+        const isComplete  = v => getCriteriaList().every(c => v[c.key] !== null && v[c.key] !== undefined);
+        const rawSum      = v => getCriteriaList().reduce((s, c) => s + (Number(v[c.key]) || 0), 0);
+        const leaderScore = v => {
+            const w = getWeights();
+            const maxRaw = Math.max(1, getCriteriaList().length * 10);
+            return round1((rawSum(v) / maxRaw) * w.leader);
+        };
+
+        function tierOf(total) {
+            const t = state.thresholds;
+            if (total >= t.gold)   return { cls: 'gold',   label: 'Gold Tier' };
+            if (total >= t.silver) return { cls: 'silver', label: 'Silver Tier' };
+            if (total >= t.bronze) return { cls: 'bronze', label: 'Bronze Tier' };
+            return { cls: 'below', label: 'Below Target' };
+        }
+
+        function renderHrLockBanner() {
+            const wrap = $('hrLockBannerWrap');
+            if (!wrap) return;
+            const lock = getHrLockState();
+            if (lock.isLocked) {
+                const msg = lock.lockStatus === 'REQUESTED'
+                    ? `🔒 ${lock.quarter} Report is locked while HR reviews your unlock request.`
+                    : `🔒 ${lock.quarter} Report has been submitted to HR. All task & rating edits are locked.`;
+                wrap.innerHTML = `<div class="hr-lock-banner">
+                    <span>${msg}</span>
+                    <a href="${ROUTES.reports}">View Report / Request Unlock &rarr;</a>
+                </div>`;
+            } else if (lock.lockStatus === 'UNLOCKED') {
+                wrap.innerHTML = `<div class="hr-lock-banner unlocked">
+                    <span>🔓 HR approved your unlock request for ${lock.quarter}. Make your updates below, then re-submit on the Reports page.</span>
+                    <a href="${ROUTES.reports}">Go to Reports to Re-submit &rarr;</a>
+                </div>`;
+            } else {
+                wrap.innerHTML = '';
             }
-            if (typeof EKPI_Session !== 'undefined' && typeof EKPI_Session.updateUserSession === 'function') {
-                EKPI_Session.updateUserSession({
-                    id: ldr.id,
-                    name: ldr.name,
-                    title: ldr.title,
-                    profile_pic_url: ldr.photo || ''
+        }
+
+        function renderCriteriaRows() {
+            const container = $('criteriaListContainer');
+            if (!container) return;
+            const criteria = getCriteriaList();
+
+            container.innerHTML = criteria.map((c, idx) => `
+                <div class="criterion-row">
+                    <div class="criterion-label">
+                        <label id="lbl_${esc(c.key)}" for="inp_${esc(c.key)}">
+                            ${idx + 1}. ${esc(c.label)}
+                            ${c.is_custom ? '<span style="margin-left:6px;font-size:0.66rem;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:999px;font-weight:700;vertical-align:middle;">HR COMPONENT</span>' : ''}
+                        </label>
+                        <output class="score-pill empty" id="pill_${esc(c.key)}" for="inp_${esc(c.key)}">— / 10</output>
+                    </div>
+                    <div class="slider-wrap">
+                        <input type="range" class="score-slider" id="inp_${esc(c.key)}" data-key="${esc(c.key)}"
+                               min="0" max="10" step="0.5" value="0" aria-labelledby="lbl_${esc(c.key)}" style="--p:0%">
+                        <div class="slider-ticks" aria-hidden="true"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
+                    </div>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('.score-slider').forEach(slider => {
+                slider.addEventListener('input', () => {
+                    const m = current();
+                    if (isLocked(m)) return;
+                    m.eval[slider.dataset.key] = parseFloat(slider.value);
+                    renderScore();
+                    renderSidebar();
                 });
-            }
-        }
-
-        function getThresholds() {
-            if (dbThresholds && dbThresholds.gold > dbThresholds.silver && dbThresholds.silver > dbThresholds.bronze) {
-                return dbThresholds;
-            }
-            return { gold: 85, silver: 75, bronze: 65 };
-        }
-
-        const inputOf = i => $('eval' + i), slideOf = i => $('slide' + i);
-
-        function fieldError(v) {
-            if (v === undefined) return 'Enter a number between 0 and 10.';
-            if (v === null) return '';
-            if (!Number.isFinite(v) || v < 0 || v > MAX_PER_CRITERION) return `Score must be between 0 and ${MAX_PER_CRITERION}.`;
-            return '';
-        }
-
-        function readForm() {
-            const values = {}, errors = {};
-            KEYS.forEach((k, idx) => {
-                const inp = inputOf(idx + 1);
-                const raw = inp ? inp.value.trim() : '';
-                const v = raw === '' ? null : (Number.isFinite(parseFloat(raw)) ? parseFloat(raw) : undefined);
-                values[k] = v === undefined ? NaN : v;
-                errors[k] = raw === '' ? '' : fieldError(v === undefined ? undefined : v);
-            });
-            const remark = ($('evalRemark')?.value || '').trim();
-            return { values, errors, remark };
-        }
-
-        const hasErrors = errors => KEYS.some(k => errors[k]);
-        const isComplete = v => KEYS.every(k => v[k] !== null && Number.isFinite(v[k]));
-        const hasValidRemark = r => r.length >= MIN_REMARK_LEN;
-
-        function isDirty() {
-            if (!teamMembers.length) return false;
-            const { values, remark } = readForm(), saved = member().eval;
-            const scoreChanged = KEYS.some(k => (Number.isNaN(values[k]) ? 'x' : values[k]) !== saved[k]);
-            const remarkChanged = remark !== (member().remark || '').trim();
-            return scoreChanged || remarkChanged;
-        }
-
-        function paintSlider(i, v) {
-            const s = slideOf(i);
-            if (!s) return;
-            const valid = v !== null && Number.isFinite(v) && v >= 0 && v <= MAX_PER_CRITERION;
-            s.classList.toggle('unset', !valid);
-            s.value = valid ? v : 0;
-            s.style.setProperty('--progress', (valid ? v / MAX_PER_CRITERION * 100 : 0) + '%');
-        }
-
-        function renderScoreBreakdown(values) {
-            const m = member();
-            const w = getWeights();
-            const rawLeader = round1(KEYS.reduce((a, k) => a + (Number.isFinite(values[k]) && values[k] >= 0 && values[k] <= MAX_PER_CRITERION ? values[k] : 0), 0));
-            const weightedLeader = round1((rawLeader / 40.0) * w.leader);
-            const overall = round1(m.taskScore + m.attendanceScore + weightedLeader);
-
-            if ($('rawLeaderScore')) $('rawLeaderScore').textContent = rawLeader.toFixed(1);
-            if ($('totalLeaderScore')) $('totalLeaderScore').textContent = weightedLeader.toFixed(1);
-            const ov = $('overallScoreVal');
-            if (ov) {
-                const before = ov.textContent;
-                ov.textContent = overall.toFixed(1) + '%';
-                if (before !== ov.textContent) { ov.classList.remove('bump'); void ov.offsetWidth; ov.classList.add('bump'); }
-            }
-
-            const t = getThresholds(), tag = $('badgeIconTag');
-            if (tag) {
-                const tier = overall >= t.gold ? ['gold', 'Gold Qualifier'] : overall >= t.silver ? ['silver', 'Silver Qualifier'] : overall >= t.bronze ? ['bronze', 'Bronze Qualifier'] : ['none', 'Below Target'];
-                const label = `${tier[1]}${isComplete(values) ? '' : ' (projected)'}`;
-                if (tag.dataset.label !== label) {
-                    tag.dataset.label = label; tag.className = 'badge-icon-tag ' + tier[0];
-                    tag.innerHTML = (tier[0] === 'none' ? '' : icon('medal')) + `<span>${label}</span>`;
-                }
-            }
-
-            const rest = Math.max(0, round1(100 - overall));
-            if ($('stackBar')) {
-                $('stackBar').style.gridTemplateColumns = [m.taskScore, m.attendanceScore, weightedLeader, rest].map(v => v + 'fr').join(' ');
-                $('stackBar').setAttribute('aria-label', `Score composition: task ${m.taskScore}, attendance ${m.attendanceScore}, leader rating ${weightedLeader}, remaining ${rest} of 100`);
-            }
-            if ($('stackLegend')) {
-                $('stackLegend').innerHTML = [['#e11d48', 'Task', m.taskScore], ['#0284c7', 'Attendance', m.attendanceScore], ['#3B3B3B', 'Leader', weightedLeader]]
-                    .map(([c, n, v]) => `<span style="--c:${c}">${n} ${v.toFixed(1)}</span>`).join('');
-            }
-        }
-
-        function renderStatusAndButtons() {
-            const m = member(), noStaff = !teamMembers.length, locked = noStaff || m.status === 'SUBMITTED';
-            const pill = $('evaluationStatus');
-            const cfg = noStaff ? ['pending', 'NO STAFF', 'clock']
-                : m.status === 'SUBMITTED' ? ['complete', 'FINAL SUBMITTED', 'lock']
-                : m.status === 'DRAFT' ? ['draft', 'DRAFT SAVED', 'edit']
-                : ['pending', 'PENDING EVALUATION', 'clock'];
-            if (pill && pill.dataset.s !== cfg[1]) { pill.dataset.s = cfg[1]; pill.className = 'status-pill-sub ' + cfg[0]; pill.innerHTML = icon(cfg[2]) + cfg[1]; }
-
-            if ($('lockNote')) $('lockNote').hidden = m.status !== 'SUBMITTED';
-            if ($('lockNoteText') && m.status === 'SUBMITTED') $('lockNoteText').textContent = `Final evaluation submitted on ${m.submittedAt ? fmtDateTime(m.submittedAt) : '-'}. Fields are locked - use "Revise evaluation" to change it.`;
-            KEYS.forEach((k, idx) => {
-                const inp = inputOf(idx + 1), sld = slideOf(idx + 1);
-                if (inp) {
-                    inp.disabled = locked;
-                    inp.closest('.input-score-box')?.classList.toggle('disabled', locked);
-                }
-                if (sld) {
-                    sld.disabled = locked;
-                    sld.tabIndex = locked ? -1 : 0;
-                }
-            });
-            if ($('evalRemark')) $('evalRemark').disabled = locked;
-
-            const { values, errors, remark } = readForm();
-            const dirty = isDirty(), invalid = hasErrors(errors), complete = isComplete(values), remarkOk = hasValidRemark(remark);
-            const save = $('btnSaveDraft'), submit = $('btnSubmitFinal'), hint = $('submitHint'), viewSlip = $('btnViewSlip');
-
-            const counter = $('remarkCounter');
-            if (counter) {
-                counter.textContent = remarkOk ? `${remark.length} chars (Ready)` : `${remark.length} / ${MIN_REMARK_LEN} min chars`;
-                counter.classList.toggle('ok', remarkOk);
-            }
-
-            if (viewSlip) viewSlip.hidden = m.status !== 'SUBMITTED';
-            if (save) {
-                save.hidden = locked;
-                save.disabled = !dirty || invalid;
-            }
-
-            if (submit) {
-                submit.classList.toggle('revise', m.status === 'SUBMITTED');
-                if ($('submitLabel')) $('submitLabel').textContent = m.status === 'SUBMITTED' ? 'REVISE EVALUATION' : 'SUBMIT FINAL';
-                if ($('submitIcon')) $('submitIcon').setAttribute('href', m.status === 'SUBMITTED' ? '#i-edit' : '#i-send');
-                submit.disabled = noStaff ? true : (m.status === 'SUBMITTED' ? false : (!complete || invalid || !remarkOk));
-            }
-
-            if (hint) {
-                hint.classList.toggle('ready', !locked && complete && !invalid && remarkOk);
-                const scored = KEYS.filter(k => Number.isFinite(values[k])).length;
-                hint.innerHTML = noStaff ? icon('info') + 'No staff found in this department.'
-                    : m.status === 'SUBMITTED' ? icon('lock') + 'Locked after final submission'
-                    : invalid ? icon('alert-circle') + 'Fix the highlighted scores to continue'
-                    : !complete ? icon('info') + `${scored} of 4 criteria scored - score all 4 to submit`
-                    : !remarkOk ? icon('alert-circle') + `Enter justification (${MIN_REMARK_LEN - remark.length} more chars required) to submit`
-                    : icon('check') + 'Scores & justification complete - ready to submit';
-            }
-        }
-
-        function renderRowErrors(errors) {
-            KEYS.forEach((k, idx) => {
-                const i = idx + 1, e = $('err' + i), inp = inputOf(i);
-                if (!e || !inp) return;
-                const box = inp.closest('.input-score-box');
-                e.hidden = !errors[k]; e.innerHTML = errors[k] ? icon('alert-circle') + esc(errors[k]) : '';
-                if (box) box.classList.toggle('invalid', !!errors[k]);
-                inp.setAttribute('aria-invalid', String(!!errors[k]));
             });
         }
 
-        function updateCalculations() {
-            const { values, errors } = readForm();
-            KEYS.forEach((k, idx) => paintSlider(idx + 1, errors[k] ? null : values[k]));
-            renderRowErrors(errors);
-            renderScoreBreakdown(values);
-            renderStatusAndButtons();
-        }
-
-        window.syncCriterionFromSlider = function (idx, val) {
-            const inp = inputOf(idx);
-            if (inp && !inp.disabled) {
-                inp.value = val;
+        function renderSidebar() {
+            const q = state.search.trim().toLowerCase();
+            const submitted = state.members.filter(isSubmitted).length;
+            const badge = $('progressBadge');
+            if (badge) {
+                badge.textContent = `${submitted}/${state.members.length} Rated`;
+                badge.classList.toggle('all-done', submitted === state.members.length && state.members.length > 0);
             }
-            updateCalculations();
-        };
 
-        window.syncCriterionFromInput = function (idx, val) {
-            const sld = slideOf(idx);
-            const num = parseFloat(val);
-            if (sld && Number.isFinite(num) && num >= 0 && num <= MAX_PER_CRITERION) {
-                sld.value = num;
-            }
-            updateCalculations();
-        };
+            const filtered = state.members.filter(m => !q || m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q));
+            const list = $('memberList');
+            if (!list) return;
 
-        function loadMemberData(id) {
-            if (!teamMembers.length) {
-                updateCalculations();
+            if (!filtered.length) {
+                list.innerHTML = `<div class="empty-list">${state.members.length ? 'No members match your search.' : 'No team members assigned to this department.'}</div>`;
                 return;
             }
+
+            list.innerHTML = filtered.map(m => {
+                const sub = isSubmitted(m), draft = m.status === 'DRAFT', active = m.id === state.selectedId;
+                const badgeText = sub ? 'SUBMITTED' : draft ? 'DRAFT' : 'PENDING';
+                return `<button type="button" class="member-item ${active ? 'active' : ''}" data-id="${esc(m.id)}" role="option" aria-selected="${active}">
+                    <div class="member-avatar">${initials(m.name)}</div>
+                    <div class="member-details">
+                        <div class="member-name">${esc(m.name)}</div>
+                        <div class="member-role">${esc(m.designation)} • ${esc(m.id)}</div>
+                        <span class="status-tag ${sub ? 'done' : draft ? 'draft' : 'pending'}">${badgeText}</span>
+                    </div>
+                </button>`;
+            }).join('');
+        }
+
+        function renderScore() {
+            const m = current();
             const w = getWeights();
-            selectedMemberId = String(id);
-            const m = member();
-            selectedMemberId = m.id;
-            if ($('memberSelect')) $('memberSelect').value = m.id;
-            if ($('taskScoreVal')) $('taskScoreVal').textContent = m.taskScore.toFixed(1);
-            if ($('attendanceScoreVal')) $('attendanceScoreVal').textContent = m.attendanceScore.toFixed(1);
-            if ($('taskMeter')) $('taskMeter').style.setProperty('--p', Math.min(1, m.taskScore / Math.max(1, w.tasks)));
-            if ($('attMeter')) $('attMeter').style.setProperty('--p', Math.min(1, m.attendanceScore / Math.max(1, w.attendance)));
-            KEYS.forEach((k, idx) => {
-                const inp = inputOf(idx + 1);
-                if (inp) inp.value = m.eval[k] === null ? '' : m.eval[k];
+            const criteria = getCriteriaList();
+
+            criteria.forEach(c => {
+                const k = c.key;
+                const val = m.eval[k];
+                const slider = $('inp_' + k);
+                const pill   = $('pill_' + k);
+                if (!slider || !pill) return;
+
+                if (val === null || val === undefined) {
+                    slider.value = 0;
+                    slider.style.setProperty('--p', '0%');
+                    pill.textContent = '— / 10';
+                    pill.classList.add('empty');
+                } else {
+                    slider.value = val;
+                    slider.style.setProperty('--p', `${val * 10}%`);
+                    pill.textContent = `${Number(val).toFixed(1)} / 10`;
+                    pill.classList.remove('empty');
+                }
             });
-            if ($('evalRemark')) $('evalRemark').value = m.remark || '';
-            const i = teamMembers.findIndex(x => x.id === m.id);
-            if ($('memberPrev')) $('memberPrev').disabled = i <= 0;
-            if ($('memberNext')) $('memberNext').disabled = i >= teamMembers.length - 1;
-            updateCalculations();
-            updateNextButton();
+
+            const auto   = round1((Number(m.taskScore) || 0) + (Number(m.attendanceScore) || 0));
+            const leader = leaderScore(m.eval);
+            const total  = round1(auto + leader);
+            const tier   = tierOf(total);
+
+            if ($('leaderCalcScore')) $('leaderCalcScore').textContent = `${leader.toFixed(1)} / ${w.leader}%`;
+            if ($('autoCalcScore')) $('autoCalcScore').textContent = `${auto.toFixed(1)} / ${round1(w.tasks + w.attendance)}%`;
+            if ($('totalFinalScore')) $('totalFinalScore').textContent = `${total.toFixed(1)}%`;
+
+            const pill = $('tierPill');
+            if (pill) {
+                pill.textContent = tier.label;
+                pill.className = 'tier-pill ' + tier.cls;
+            }
+
+            if ($('btnSubmit') && !isLocked(m)) {
+                const remarkLen = ($('leaderRemark')?.value || '').trim().length;
+                $('btnSubmit').disabled = state.saving || !isComplete(m.eval) || remarkLen < 15;
+            }
         }
 
-        function showEvaluationSlip(receipt) {
-            const c = receipt.criteria || {};
-            const w = receipt.weights || getWeights();
-            $('evalSlipBody').innerHTML = `
-                <div class="modal-staff-info" style="margin-bottom:12px;">
-                    <strong>${esc(receipt.staffName)} (${esc(receipt.workerId)})</strong>
-                    <span>${esc(receipt.designation)} • Period: ${esc(receipt.period)}</span>
-                </div>
-                <div class="receipt-grid">
-                    <div class="receipt-cell"><span>1. Work Quality</span><strong>${Number(c.q1 ?? 0).toFixed(1)} / 10</strong></div>
-                    <div class="receipt-cell"><span>2. Problem Solving</span><strong>${Number(c.q2 ?? 0).toFixed(1)} / 10</strong></div>
-                    <div class="receipt-cell"><span>3. Teamwork</span><strong>${Number(c.q3 ?? 0).toFixed(1)} / 10</strong></div>
-                    <div class="receipt-cell"><span>4. Initiative &amp; Discipline</span><strong>${Number(c.q4 ?? 0).toFixed(1)} / 10</strong></div>
-                    <div class="receipt-cell"><span>Task Score (/${w.tasks}%)</span><strong>${Number(receipt.tasksScore).toFixed(1)}%</strong></div>
-                    <div class="receipt-cell"><span>Attendance (/${w.attendance}%)</span><strong>${Number(receipt.attendanceScore).toFixed(1)}%</strong></div>
-                    <div class="receipt-cell"><span>Weighted Leader (/${w.leader}%)</span><strong>${Number(receipt.leaderScore).toFixed(1)}% (${Number(receipt.rawLeaderSum).toFixed(1)}/40)</strong></div>
-                    <div class="receipt-cell" style="background:#eff6ff;border-color:#bfdbfe;"><span>Final Total KPI Score</span><strong style="color:#1d4ed8;font-size:1.1rem;">${Number(receipt.totalScore).toFixed(1)}% (${esc(receipt.status)})</strong></div>
-                </div>
-                <div style="font-size:0.78rem;font-weight:700;color:#475569;text-transform:uppercase;">Leader Justification / Remarks:</div>
-                <div class="receipt-remark-box">${esc(receipt.remark || 'No justification provided.')}</div>
-                <div style="margin-top:12px;font-size:0.78rem;color:#64748b;display:flex;justify-content:space-between;">
-                    <span>Evaluated by: <strong>${esc(receipt.evaluatedBy)}</strong></span>
-                    <span>Submitted: ${esc(receipt.submittedAt)}</span>
-                </div>
-            `;
-            $('evalSlipDialog').showModal();
+        function renderTaskEditor(m) {
+            const tb = m.taskBreakdown || {};
+            const hrLocked = isHrLocked();
+            if ($('inpEasyDone'))    { $('inpEasyDone').value = tb.easy_done ?? 0; $('inpEasyDone').disabled = hrLocked; }
+            if ($('inpEasyPending')) { $('inpEasyPending').value = tb.easy_pending ?? 0; $('inpEasyPending').disabled = hrLocked; }
+            if ($('inpHardDone'))    { $('inpHardDone').value = tb.hard_done ?? 0; $('inpHardDone').disabled = hrLocked; }
+            if ($('inpHardPending')) { $('inpHardPending').value = tb.hard_pending ?? 0; $('inpHardPending').disabled = hrLocked; }
+            if ($('btnSaveTasks'))   { $('btnSaveTasks').disabled = hrLocked; }
+
+            if ($('taskPointsSummary')) {
+                $('taskPointsSummary').textContent = `${tb.done_points ?? 0} / ${tb.assigned_points ?? 0} pts completed`;
+            }
+            if ($('taskOverloadBadge')) {
+                $('taskOverloadBadge').innerHTML = tb.is_overloaded
+                    ? `<span class="ux-overload-chip">⚡ Overload Detected (+${Number(tb.overload_bonus ?? 0).toFixed(2)}% Bonus)</span>`
+                    : `<span style="font-size:0.75rem;color:#64748b;">Standard monthly workload</span>`;
+            }
         }
 
-        function buildReceiptFromMember(m) {
-            const w = getWeights();
-            const rawSum = round1(KEYS.reduce((a, k) => a + (Number(m.eval[k]) || 0), 0));
-            const weightedLeader = round1((rawSum / 40.0) * w.leader);
-            const total = round1(m.taskScore + m.attendanceScore + weightedLeader);
-            const t = getThresholds();
-            const status = total >= t.gold ? 'EXCELLENCE' : (total >= t.silver ? 'GOOD' : 'ATTENTION');
-            const monthName = new Date(seedPayload.evalYear || new Date().getFullYear(), (seedPayload.evalMonth || (new Date().getMonth() + 1)) - 1, 1)
-                .toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-            return {
-                workerId: m.id,
-                staffName: m.name,
-                designation: m.designation,
-                period: monthName,
-                criteria: m.eval,
-                rawLeaderSum: rawSum,
-                tasksScore: m.taskScore,
-                attendanceScore: m.attendanceScore,
-                leaderScore: weightedLeader,
-                totalScore: total,
-                weights: w,
-                status,
-                remark: m.remark,
-                evaluatedBy: seedPayload.leader?.name || 'Team Leader',
-                submittedAt: m.submittedAt ? fmtDateTime(m.submittedAt) : '-'
+        function renderForm() {
+            const m = current(), locked = isLocked(m), hrLocked = isHrLocked(), w = getWeights();
+            const periodText = `${seedPayload.evalMonth ? new Date(seedPayload.evalYear, seedPayload.evalMonth - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }) : 'Current Period'}`;
+            const qMeta = seedPayload.quarterMeta || { quarter: 'Q1', dueDateLabel: '-' };
+
+            if ($('selectedAvatar')) $('selectedAvatar').textContent = initials(m.name);
+            if ($('selectedName')) $('selectedName').textContent = m.name;
+            if ($('selectedMeta')) $('selectedMeta').textContent = `${seedPayload.deptName || 'DEPT'} • ${m.designation} • ID: ${m.id} • ${periodText} (${qMeta.quarter} Due: ${qMeta.dueDateLabel})`;
+
+            if ($('taskScoreVal')) $('taskScoreVal').textContent = Number(m.taskScore || 0).toFixed(1);
+            if ($('taskMaxLabel')) $('taskMaxLabel').textContent = `/ ${w.tasks}%`;
+            if ($('taskProgressBar')) $('taskProgressBar').style.width = `${Math.min(100, (Number(m.taskScore || 0) / Math.max(1, w.tasks)) * 100)}%`;
+
+            if ($('attScoreVal')) $('attScoreVal').textContent = Number(m.attendanceScore || 0).toFixed(1);
+            if ($('attMaxLabel')) $('attMaxLabel').textContent = `/ ${w.attendance}%`;
+            if ($('attProgressBar')) $('attProgressBar').style.width = `${Math.min(100, (Number(m.attendanceScore || 0) / Math.max(1, w.attendance)) * 100)}%`;
+
+            renderTaskEditor(m);
+
+            const remarkEl = $('leaderRemark');
+            if (remarkEl) {
+                remarkEl.value = m.remark || '';
+                remarkEl.disabled = locked;
+                if ($('remarkCharCount')) $('remarkCharCount').textContent = `${remarkEl.value.length} / 1000`;
+            }
+
+            document.querySelectorAll('.score-slider').forEach(s => { s.disabled = locked; });
+
+            const badge = $('evalStatusBadge');
+            if (badge) {
+                if (hrLocked) {
+                    badge.className = 'status-badge done';
+                    badge.innerHTML = `${icon('check')}<span>Locked (Submitted to HR)</span>`;
+                } else if (isSubmitted(m)) {
+                    badge.className = 'status-badge done';
+                    badge.innerHTML = `${icon('check')}<span>Submitted</span>`;
+                } else if (m.status === 'DRAFT') {
+                    badge.className = 'status-badge draft';
+                    badge.innerHTML = `${icon('edit')}<span>Draft Saved</span>`;
+                } else {
+                    badge.className = 'status-badge pending';
+                    badge.innerHTML = `${icon('clock')}<span>Pending Evaluation</span>`;
+                }
+            }
+
+            if ($('criteriaHint')) {
+                $('criteriaHint').textContent = hrLocked
+                    ? 'Locked after HR submission — request unlock on Reports page to edit'
+                    : isSubmitted(m)
+                        ? 'Submitted — click Revise Evaluation to unlock'
+                        : 'Score each criterion from 0 – 10';
+            }
+
+            const svgEdit   = `<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+            const svgSave   = `<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>`;
+            const svgSend   = `<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`;
+            const svgLoader = `<svg class="btn-spinner" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>`;
+
+            const actions = $('actionButtons');
+            if (actions) {
+                actions.innerHTML = hrLocked
+                    ? `<button type="button" class="btn-secondary" disabled>Locked by HR Submission</button>`
+                    : isSubmitted(m)
+                        ? `<button type="button" class="btn-secondary" id="btnRevise">${svgEdit}<span>Revise Evaluation</span></button>`
+                        : `<button type="button" class="btn-secondary" id="btnDraft">${svgSave}${svgLoader}<span>Save Draft</span></button>
+                           <button type="submit" class="btn-primary" id="btnSubmit">${svgSend}${svgLoader}<span>Submit Evaluation</span></button>`;
+
+                $('btnDraft')?.addEventListener('click', () => save('draft'));
+                $('btnRevise')?.addEventListener('click', revise);
+            }
+
+            renderScore();
+        }
+
+        function select(id) {
+            state.selectedId = id;
+            renderSidebar();
+            renderForm();
+            if (window.innerWidth <= 900) {
+                document.querySelector('.rating-panel')?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+            }
+        }
+
+        function confirmAction({ title, desc, okText = 'Confirm' }) {
+            const dlg = $('confirmDialog');
+            if (!dlg || typeof dlg.showModal !== 'function') {
+                return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
+            }
+            $('confirmTitle').textContent = title;
+            $('confirmDesc').textContent = desc;
+            $('confirmOk').textContent = okText;
+            return new Promise(resolve => {
+                dlg.returnValue = '';
+                dlg.addEventListener('close', () => resolve(dlg.returnValue === 'confirm'), { once: true });
+                dlg.showModal();
+            });
+        }
+
+        function showReceipt(receipt) {
+            const dlg = $('receiptDialog');
+            if (!dlg || !receipt) return;
+
+            const setTxt = (id, val) => {
+                const el = $(id);
+                if (el) el.textContent = val;
             };
-        }
 
-        function populateMemberDropdown() {
-            const sel = $('memberSelect');
-            if (!sel) return;
-            if (!teamMembers.length) {
-                sel.innerHTML = '<option value="">NO STAFF</option>';
-                return;
+            setTxt('rcpPeriod', `${seedPayload.deptName || 'DEPT'} Department • ${receipt.period || ''}`);
+            setTxt('rcpEvalId', `REF #KPI-${String(receipt.evaluationId || 0).padStart(4, '0')}`);
+            setTxt('rcpStaffName', receipt.staffName || '');
+            setTxt('rcpStaffSub', `${receipt.designation || 'Staff'} • Staff ID: ${receipt.workerId || ''}`);
+            setTxt('rcpTotalScore', `${Number(receipt.totalScore || 0).toFixed(1)}%`);
+
+            const rw = receipt.weights || getWeights();
+            setTxt('rcpTaskLabel', `Tasks (${rw.tasks}%)`);
+            setTxt('rcpAttLabel', `Attendance (${rw.attendance}%)`);
+            setTxt('rcpLeaderLabel', `Leader (${rw.leader}%)`);
+
+            setTxt('rcpTaskScore', `${Number(receipt.tasksScore || 0).toFixed(1)}%`);
+            setTxt('rcpAttScore', `${Number(receipt.attendanceScore || 0).toFixed(1)}%`);
+            setTxt('rcpLeaderScore', `${Number(receipt.leaderScore || 0).toFixed(1)}%`);
+            setTxt('rcpRawSum', `${Number(receipt.rawLeaderSum || 0).toFixed(1)} / ${receipt.maxRawSum || (getCriteriaList().length * 10)} pts`);
+
+            const c = receipt.criteria || {};
+            const cList = receipt.criteriaList || getCriteriaList();
+            const rowsEl = $('rcpCriteriaRows');
+            if (rowsEl) {
+                rowsEl.innerHTML = cList.map((item, idx) => `
+                    <span>${idx + 1}. ${esc(item.label)}</span>
+                    <strong>${Number(c[item.key] || 0).toFixed(1)} / 10</strong>
+                `).join('');
             }
-            sel.innerHTML = teamMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name.toUpperCase())}${m.status === 'SUBMITTED' ? ' (submitted)' : ''}</option>`).join('');
-            sel.value = selectedMemberId;
-        }
 
-        function updateNextButton() {
-            const n = teamMembers.length;
-            const next = nextToEvaluate();
-            if ($('btnNext')) $('btnNext').disabled = !next;
-            if ($('btnNextLabel')) $('btnNextLabel').textContent = next ? `NEXT: ${next.name.toUpperCase()}` : (n ? 'ALL SUBMITTED' : 'NO STAFF');
-        }
+            setTxt('rcpRemark', receipt.remark || '-');
+            setTxt('rcpEvaluator', receipt.evaluatedBy || (seedPayload.leader?.name ?? 'Team Leader'));
+            setTxt('rcpTimestamp', receipt.submittedAt || '');
 
-        function renderTeamProgress() {
-            const n = teamMembers.length, c = s => teamMembers.filter(m => m.status === s).length;
-            const sub = c('SUBMITTED'), pct = n ? sub / n : 0;
-            if ($('tpCount')) $('tpCount').textContent = `${sub} of ${n} submitted`;
-            if ($('tpSubmitted')) $('tpSubmitted').textContent = sub;
-            if ($('tpDraft')) $('tpDraft').textContent = c('DRAFT');
-            if ($('tpPending')) $('tpPending').textContent = c('PENDING');
-            if ($('tpBar')) $('tpBar').style.setProperty('--p', pct);
-            if ($('tpTrack')) $('tpTrack').setAttribute('aria-valuenow', Math.round(pct * 100));
-            populateMemberDropdown();
-            updateNextButton();
-        }
-
-        function nextToEvaluate() {
-            const i = teamMembers.findIndex(m => m.id === selectedMemberId), n = teamMembers.length;
-            for (let step = 1; step <= n; step++) {
-                const m = teamMembers[(i + step) % n];
-                if (m && m.status !== 'SUBMITTED' && m.id !== selectedMemberId) return m;
+            if (typeof dlg.showModal === 'function') {
+                dlg.showModal();
             }
-            return null;
         }
 
-        function renderNotifications() {
-            const todo = teamMembers.filter(m => m.status !== 'SUBMITTED'), list = $('notificationList'), badge = $('notifBadge');
-            if (!list || !badge) return;
-            if (!todo.length) { list.innerHTML = `<div class="no-notifications">${icon('check')}<p>No pending evaluations</p></div>`; badge.style.display = 'none'; return; }
-            list.innerHTML = todo.map(m => `
-                <div class="notification-item unread" data-member="${esc(m.id)}" role="button" tabindex="0">
-                    <h4 class="notif-title">Evaluation ${m.status === 'DRAFT' ? 'Draft' : 'Pending'}</h4>
-                    <p class="notif-desc">${esc(m.name.toUpperCase())} needs a final team leader evaluation.</p>
-                    <span class="notif-time">Status: ${m.status}</span>
-                </div>`).join('');
-            badge.textContent = todo.length; badge.style.display = 'inline-block';
+        function setBusy(btn, busy) {
+            state.saving = busy;
+            if (!btn) return;
+            btn.classList.toggle('loading', busy);
+            btn.disabled = busy;
+            btn.setAttribute('aria-busy', String(busy));
         }
 
-        function refreshAll() { renderTeamProgress(); renderNotifications(); }
+        async function saveTasks() {
+            const m = current();
+            if (!m.id || isHrLocked()) return;
 
-        async function switchMember(id) {
-            id = String(id);
-            if (id === selectedMemberId) return true;
-            if (isDirty()) {
-                const ok = await confirmDialog({
-                    title: 'Discard unsaved changes?',
-                    desc: `You have unsaved scores or remarks for ${member().name.toUpperCase()}. Switching now will discard them.`,
-                    ok: 'Discard & switch', cancel: 'Keep editing', iconName: 'alert', warn: true
+            const btn = $('btnSaveTasks');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+            }
+
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const response = await fetch(ROUTES.tasks, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf
+                    },
+                    body: JSON.stringify({
+                        worker_id: m.id,
+                        easy_done: parseInt($('inpEasyDone')?.value || '0', 10) || 0,
+                        easy_pending: parseInt($('inpEasyPending')?.value || '0', 10) || 0,
+                        hard_done: parseInt($('inpHardDone')?.value || '0', 10) || 0,
+                        hard_pending: parseInt($('inpHardPending')?.value || '0', 10) || 0,
+                    })
                 });
-                if (!ok) { $('memberSelect').value = selectedMemberId; return false; }
+
+                const resData = await response.json();
+                if (!response.ok || resData.status !== 'success') {
+                    throw new Error(resData.message || 'Failed to update task workload.');
+                }
+
+                if (resData.payload) {
+                    seedPayload = resData.payload;
+                    state.members = resData.payload.members || state.members;
+                }
+                renderForm();
+                toast(`Task workload updated for ${m.name} (${resData.breakdown?.score ?? 0}%).`);
+            } catch (err) {
+                toast(err.message || 'Could not update task workload.', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Update Task Workload';
+                }
             }
-            loadMemberData(id);
-            return true;
         }
 
-        function setBusy(btn, on) { if (!btn) return; btn.classList.toggle('loading', on); btn.disabled = on || btn.disabled; btn.setAttribute('aria-busy', String(on)); }
+        async function save(kind) {
+            const m = current();
+            if (!m.id || isHrLocked()) return;
+            const remarkText = ($('leaderRemark')?.value || '').trim();
+            m.remark = remarkText;
 
-        async function postEvaluationToMySQL(workerId, evalValues, remarkText, action) {
-            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-            const res = await fetch(ROUTES.save, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrf
-                },
-                body: JSON.stringify({
-                    worker_id: workerId,
-                    eval: evalValues,
-                    remark: remarkText,
-                    action: action
-                })
-            });
-            const data = await res.json();
-            if (!res.ok || data.status !== 'success') {
-                throw new Error(data.message || 'Failed to save evaluation to database.');
-            }
-            if (data.payload) {
-                seedPayload = data.payload;
-                if (data.payload.thresholds) dbThresholds = data.payload.thresholds;
-                teamMembers = normalizeMembers(data.payload.members);
-            }
-            return data;
-        }
-
-        async function saveEvaluation(isFinal) {
-            const m = member();
-            if (!m.id) return;
-            if (m.status === 'SUBMITTED') return reviseEvaluation();
-
-            const { values, errors, remark } = readForm();
-            const w = getWeights();
-            if (hasErrors(errors)) { renderRowErrors(errors); return; }
-            if (isFinal && !isComplete(values)) { toast('Please score all 4 criteria before submitting.', 'error'); return; }
-            if (isFinal && !hasValidRemark(remark)) {
-                $('evalRemark').classList.add('invalid');
-                $('errRemark').hidden = false;
-                $('errRemark').innerHTML = icon('alert-circle') + `Please specify a justification of at least ${MIN_REMARK_LEN} characters.`;
-                $('evalRemark').focus();
-                return;
+            if (kind === 'submit') {
+                if (!isComplete(m.eval)) {
+                    return toast('Please score all evaluation criteria before submitting.', 'error');
+                }
+                if (remarkText.length < 15) {
+                    $('leaderRemark')?.focus();
+                    return toast('Please enter a justification (minimum 15 characters) explaining why this rating was given.', 'error');
+                }
             }
 
-            if (isFinal) {
-                const rawLeader = KEYS.reduce((a, k) => a + values[k], 0);
-                const weightedLeader = round1((rawLeader / 40.0) * w.leader);
-                const total = round1(m.taskScore + m.attendanceScore + weightedLeader);
-                const ok = await confirmDialog({
-                    title: 'Submit final evaluation?',
-                    desc: `${m.name.toUpperCase()} will be recorded with an overall score of ${total.toFixed(1)}% along with your justification remarks.`,
-                    ok: 'Submit final'
+            if (kind === 'submit') {
+                const ok = await confirmAction({
+                    title: 'Submit Final Evaluation?',
+                    desc: `Submit KPI evaluation for ${m.name} (${round1((Number(m.taskScore) || 0) + (Number(m.attendanceScore) || 0) + leaderScore(m.eval)).toFixed(1)}% total)? An official receipt will be generated.`,
+                    okText: 'Submit Evaluation'
                 });
                 if (!ok) return;
             }
 
-            const btn = isFinal ? $('btnSubmitFinal') : $('btnSaveDraft');
+            const btn = $(kind === 'submit' ? 'btnSubmit' : 'btnDraft');
             setBusy(btn, true);
-            try {
-                const data = await postEvaluationToMySQL(m.id, values, remark, isFinal ? 'submit' : 'draft');
-                const next = nextToEvaluate();
 
-                if (isFinal && data.receipt) {
-                    showEvaluationSlip(data.receipt);
+            try {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const response = await fetch(ROUTES.save, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf
+                    },
+                    body: JSON.stringify({
+                        worker_id: m.id,
+                        action: kind,
+                        eval: m.eval,
+                        remark: remarkText
+                    })
+                });
+
+                const resData = await response.json();
+                if (!response.ok || resData.status !== 'success') {
+                    throw new Error(resData.message || 'Could not save evaluation.');
                 }
 
-                toast(
-                    isFinal ? `Final evaluation & justification for ${m.name.toUpperCase()} submitted.` : `Draft for ${m.name.toUpperCase()} saved.`,
-                    isFinal ? 'success' : 'info',
-                    { duration: 5000, action: isFinal && next ? { label: `Next: ${next.name}`, onClick: () => { $('evalSlipDialog').close(); switchMember(next.id); } } : null }
-                );
+                if (resData.payload) {
+                    seedPayload = resData.payload;
+                    state.members = resData.payload.members || state.members;
+                } else {
+                    m.status = kind === 'submit' ? 'SUBMITTED' : 'DRAFT';
+                }
+
+                renderSidebar();
+                renderForm();
+
+                if (kind === 'submit') {
+                    toast(`Evaluation submitted for ${m.name}.`);
+                    if (resData.receipt) showReceipt(resData.receipt);
+                } else {
+                    toast(`Draft saved for ${m.name}.`, 'info');
+                }
             } catch (err) {
-                console.error(err);
-                toast(err.message || 'Could not save the evaluation. Please try again.', 'error');
+                toast(err.message || 'Could not save. Please try again.', 'error');
             } finally {
-                if (btn) { btn.classList.remove('loading'); btn.removeAttribute('aria-busy'); }
-                refreshAll(); loadMemberData(m.id);
+                setBusy(btn, false);
+                renderScore();
             }
         }
 
-        async function reviseEvaluation() {
-            const m = member();
-            const ok = await confirmDialog({
-                title: 'Revise this evaluation?',
-                desc: `${m.name.toUpperCase()}'s final evaluation will be unlocked and marked as draft until you submit it again.`,
-                ok: 'Unlock & revise', iconName: 'edit', warn: true
+        async function revise() {
+            const m = current();
+            if (isHrLocked()) {
+                return toast('Report is locked after submission to HR. Request unlock on the Reports page first.', 'error');
+            }
+            const ok = await confirmAction({
+                title: 'Revise Submitted Evaluation?',
+                desc: `Unlock ${m.name}'s evaluation for editing? You will need to submit again to finalise changes.`,
+                okText: 'Unlock Form'
             });
             if (!ok) return;
 
-            const btn = $('btnSubmitFinal');
-            setBusy(btn, true);
             try {
-                await postEvaluationToMySQL(m.id, m.eval, m.remark, 'revise');
-                toast('Evaluation unlocked for editing.', 'info');
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                const response = await fetch(ROUTES.save, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrf
+                    },
+                    body: JSON.stringify({
+                        worker_id: m.id,
+                        action: 'revise',
+                        eval: m.eval,
+                        remark: m.remark || ''
+                    })
+                });
+
+                const resData = await response.json();
+                if (!response.ok || resData.status !== 'success') {
+                    throw new Error(resData.message || 'Could not unlock evaluation.');
+                }
+
+                if (resData.payload) {
+                    seedPayload = resData.payload;
+                    state.members = resData.payload.members || state.members;
+                } else {
+                    m.status = 'DRAFT';
+                    m.submittedAt = null;
+                }
+
+                renderSidebar();
+                renderForm();
+                toast(`Unlocked ${m.name}'s evaluation for revision.`, 'info');
             } catch (err) {
-                console.error(err);
-                toast(err.message || 'Could not unlock evaluation. Please try again.', 'error');
-            } finally {
-                if (btn) { btn.classList.remove('loading'); btn.removeAttribute('aria-busy'); }
-                refreshAll(); loadMemberData(m.id);
-                inputOf(1)?.focus();
+                toast(err.message || 'Could not unlock evaluation.', 'error');
             }
         }
 
         let lastSync = null, syncState = 'idle', firstLoad = true;
-
-        function relTime(ts) {
-            const s = Math.round((Date.now() - ts) / 1000);
-            if (s < 45) return 'just now';
-            const mn = Math.round(s / 60);
-            return mn < 60 ? `${mn} min ago` : `${Math.round(mn / 60)} h ago`;
-        }
+        function relTime(ts) { const s = Math.round((Date.now() - ts) / 1000); if (s < 45) return 'just now'; const mn = Math.round(s / 60); return mn < 60 ? `${mn} min ago` : `${Math.round(mn / 60)} h ago`; }
         function renderSync() {
             const box = $('syncStatus'), text = $('syncText');
             if (!box || !text) return;
-            box.classList.toggle('loading', syncState === 'loading');
-            box.classList.toggle('error', syncState === 'error');
-            text.textContent = syncState === 'loading' ? 'Syncing...'
-                : syncState === 'error' ? (lastSync ? `Sync failed (last synced ${relTime(lastSync)})` : 'Sync failed')
-                : `Synced ${lastSync ? relTime(lastSync) : 'just now'}`;
+            box.classList.toggle('loading', syncState === 'loading'); box.classList.toggle('error', syncState === 'error');
+            text.textContent = syncState === 'loading' ? 'Syncing...' : syncState === 'error' ? (lastSync ? `Sync failed (last synced ${relTime(lastSync)})` : 'Sync failed') : `Synced ${lastSync ? relTime(lastSync) : 'just now'}`;
             $('syncBtn')?.setAttribute('aria-label', syncState === 'error' ? 'Retry sync' : 'Refresh data');
         }
 
-        async function fetchTeamDataFromBackend() {
+        async function fetchInputRatingFromBackend() {
             if (syncState === 'loading') return;
             syncState = 'loading'; renderSync();
             try {
@@ -877,72 +1696,63 @@
                             'X-Requested-With': 'XMLHttpRequest'
                         }
                     });
-                    if (!response.ok) throw new Error('Failed to fetch team data');
+                    if (!response.ok) throw new Error('Failed to sync');
                     const fresh = await response.json();
                     seedPayload = fresh;
-                    if (fresh.thresholds) dbThresholds = fresh.thresholds;
-                    teamMembers = normalizeMembers(fresh.members);
+                    state.members = fresh.members || [];
+                    if (fresh.thresholds) state.thresholds = fresh.thresholds;
+                    if (state.members.length && !state.members.some(m => m.id === state.selectedId)) {
+                        state.selectedId = state.members[0].id;
+                    }
                 }
-                syncLeaderHeader();
-                refreshAll();
-                if (!isDirty()) loadMemberData(selectedMemberId);
+                renderHrLockBanner();
+                renderCriteriaRows();
+                renderSidebar();
+                renderForm();
                 lastSync = Date.now(); syncState = 'ok';
-                if (!firstLoad) toast('Department data synchronized.', 'success');
+                if (!firstLoad) toast('Evaluation data synchronized.', 'success');
             } catch (err) {
-                console.error('[Dept KPI] Sync error:', err);
-                syncState = 'error';
-                toast('Could not refresh department data. Please try again.', 'error');
+                console.error(err);
+                syncState = 'error'; toast('Could not refresh evaluation data.', 'error');
             } finally {
                 firstLoad = false; renderSync();
             }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            syncLeaderHeader();
-            populateMemberDropdown();
-            refreshAll();
-            loadMemberData(selectedMemberId);
+            renderHrLockBanner();
+            renderCriteriaRows();
+            renderSidebar();
+            renderForm();
 
-            $('memberSelect')?.addEventListener('change', e => switchMember(e.target.value));
-            $('memberPrev')?.addEventListener('click', () => { const i = teamMembers.findIndex(m => m.id === selectedMemberId); if (i > 0) switchMember(teamMembers[i - 1].id); });
-            $('memberNext')?.addEventListener('click', () => { const i = teamMembers.findIndex(m => m.id === selectedMemberId); if (i < teamMembers.length - 1) switchMember(teamMembers[i + 1].id); });
-            $('btnNext')?.addEventListener('click', () => { const n = nextToEvaluate(); if (n) switchMember(n.id); });
-            $('notificationList')?.addEventListener('click', e => { const it = e.target.closest('[data-member]'); if (it) { $('notificationDropdown')?.classList.remove('active'); switchMember(it.dataset.member); } });
-            $('notificationList')?.addEventListener('keydown', e => { if (e.key === 'Enter') { const it = e.target.closest('[data-member]'); if (it) it.click(); } });
+            $('memberList')?.addEventListener('click', e => { const b = e.target.closest('.member-item'); if (b) select(b.dataset.id); });
+            $('memberSearch')?.addEventListener('input', e => { state.search = e.target.value; renderSidebar(); });
+            $('btnSaveTasks')?.addEventListener('click', saveTasks);
 
-            KEYS.forEach((k, idx) => {
-                const i = idx + 1;
-                inputOf(i)?.addEventListener('blur', () => {
-                    const v = parseFloat(inputOf(i).value);
-                    if (Number.isFinite(v) && v >= 0 && v <= MAX_PER_CRITERION) { inputOf(i).value = Math.round(v * 2) / 2; updateCalculations(); }
-                });
+            $('leaderRemark')?.addEventListener('input', e => {
+                const m = current();
+                m.remark = e.target.value;
+                if ($('remarkCharCount')) $('remarkCharCount').textContent = `${e.target.value.length} / 1000`;
+                renderScore();
             });
 
-            $('evalRemark')?.addEventListener('input', () => {
-                $('evalRemark').classList.remove('invalid');
-                $('errRemark').hidden = true;
-                updateCalculations();
+            $('ratingForm')?.addEventListener('submit', e => { e.preventDefault(); save('submit'); });
+
+            $('btnCloseReceipt')?.addEventListener('click', () => $('receiptDialog')?.close());
+            $('btnPrintReceipt')?.addEventListener('click', () => {
+                const content = $('receiptPrintable')?.innerHTML || '';
+                const win = window.open('', '_blank', 'width=680,height=760');
+                if (!win) return window.print();
+                win.document.write(`<!doctype html><html><head><title>KPI Evaluation Receipt</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:24px;color:#0f172a;}</style></head><body>${content}</body></html>`);
+                win.document.close();
+                win.focus();
+                win.print();
+                win.close();
             });
 
-            $('btnSaveDraft')?.addEventListener('click', () => saveEvaluation(false));
-            $('btnSubmitFinal')?.addEventListener('click', () => saveEvaluation(true));
-            $('btnViewSlip')?.addEventListener('click', () => showEvaluationSlip(buildReceiptFromMember(member())));
-            $('slipCloseX')?.addEventListener('click', () => $('evalSlipDialog')?.close());
-            $('slipCloseBtn')?.addEventListener('click', () => $('evalSlipDialog')?.close());
-            $('btnPrintSlip')?.addEventListener('click', () => window.print());
-
-            $('syncBtn')?.addEventListener('click', fetchTeamDataFromBackend);
+            $('syncBtn')?.addEventListener('click', fetchInputRatingFromBackend);
             setInterval(renderSync, 30000);
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden && lastSync && Date.now() - lastSync > 5 * 60 * 1000) fetchTeamDataFromBackend();
-            });
-
-            document.addEventListener('keydown', e => {
-                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!$('btnSaveDraft').hidden && !$('btnSaveDraft').disabled) saveEvaluation(false); }
-            });
-            window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
-
-            fetchTeamDataFromBackend();
+            fetchInputRatingFromBackend();
         });
     })();
     </script>

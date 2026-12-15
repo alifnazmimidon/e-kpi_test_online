@@ -6,6 +6,14 @@
     <link rel="stylesheet" href="{{ asset('css/hr/dashboard.css') }}">
     <link rel="stylesheet" href="{{ asset('css/hr/report.css') }}">
     <style>
+        .dashboard {
+            width: calc(100% - 65px) !important;
+            max-width: none !important;
+            margin: 18px auto 40px !important;
+        }
+        @media (max-width: 800px) {
+            .dashboard { width: calc(100% - 35px) !important; }
+        }
         #aiCardContent {
             height: 148px !important;
             min-height: 148px !important;
@@ -43,6 +51,13 @@
 
         .ai-remind-btn { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #be123c, #e11d48); color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
         .ai-remind-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28); }
+        .unlock-review-btn { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #d97706, #f59e0b); color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.28); animation: pulseAmber 2s infinite; }
+        @keyframes pulseAmber { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+        .lock-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-top: 4px; }
+        .lock-badge.locked { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .lock-badge.requested { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+        .lock-badge.unlocked { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+
         .ai-modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
         .ai-modal-backdrop.open { display: flex; }
         .ai-modal-card { background: #fff; width: 100%; max-width: 560px; border-radius: 16px; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.22); overflow: hidden; animation: modalPop 0.2s ease-out; }
@@ -57,6 +72,7 @@
         .ai-modal-footer { padding: 14px 20px; background: #f9fafb; border-top: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .ai-btn-secondary { background: #fff; border: 1px solid #d1d5db; color: #374151; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
         .ai-btn-primary { background: #be123c; border: none; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .ai-btn-approve { background: #16a34a; border: none; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
     </style>
 @endpush
 
@@ -91,8 +107,37 @@
             'aiInsights' => $aiInsights ?? [],
             'overloadedDepartments' => $overloadedDepartments ?? [],
         ];
+
+        $headerChipsHtml = '
+            <div class="summary-chip">
+                <span class="chip-dot ok"></span>
+                <span>Period:</span>
+                <strong>' . e(($qMeta['quarter'] ?? 'Q4') . ' 2026') . '</strong>
+            </div>
+            <div class="summary-chip">
+                <span>Departments:</span>
+                <strong>' . count($departmentsPerformance ?? []) . '</strong>
+            </div>';
+
+        if (($pendingUnlockCount ?? 0) > 0) {
+            $headerChipsHtml .= '
+            <div class="summary-chip" style="border-color:#fcd34d; background:#fffbeb; color:#92400e;">
+                <span class="chip-dot" style="background:#d97706;"></span>
+                <span>Pending Unlocks:</span>
+                <strong style="color:#92400e;">' . (int) $pendingUnlockCount . '</strong>
+            </div>';
+        }
     @endphp
+
     <main class="dashboard" id="main" data-sync-payload='@json($syncPayloadData, JSON_HEX_APOS)'>
+
+        @include('partials.top-section', [
+            'eyebrow'  => 'HR Analytics & Overview',
+            'title'    => 'Organization KPI Dashboard',
+            'subtitle' => 'Track company-wide KPI averages, monitor department progress, and review AI-generated workload insights.',
+            'chips'    => $headerChipsHtml,
+        ])
+
         <section class="top-section">
 
             <!-- LEFT SIDE -->
@@ -154,7 +199,7 @@
                         </div>
                         <div class="card-footer">
                             <span class="sub-text" id="targetProgressText">
-                                Quarter {{ str_replace('Q', '', $selectedQuarter ?? '3') }} Progress
+                                {{ $qMeta['quarter'] ?? 'Q3' }} Due: {{ $qMeta['dueDateLabel'] ?? '28 Sep 2026' }}
                             </span>
                         </div>
                     </div>
@@ -315,9 +360,16 @@
         <section class="performance-section reveal" style="--i:6" aria-labelledby="perfTitle">
             <h2 class="performance-title" id="perfTitle">
                 <span><svg class="icon" aria-hidden="true"><use href="#i-building"/></svg> Departments’ Performance</span>
-                <span class="dept-count-badge" id="deptCount">
-                    {{ count($departmentsPerformance ?? []) }} Departments
-                </span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    @if(($pendingUnlockCount ?? 0) > 0)
+                        <span class="lock-badge requested" style="font-size:0.78rem; padding:5px 12px;">
+                            🔓 {{ $pendingUnlockCount }} Unlock Request{{ $pendingUnlockCount > 1 ? 's' : '' }} Pending
+                        </span>
+                    @endif
+                    <span class="dept-count-badge" id="deptCount">
+                        {{ count($departmentsPerformance ?? []) }} Departments
+                    </span>
+                </div>
             </h2>
 
             <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="perfTitle">
@@ -326,26 +378,36 @@
                         <tr>
                             <th scope="col" style="width: 60px;">No.</th>
                             <th scope="col" style="width: 180px;">Department</th>
-                            <th scope="col" style="width: 130px;">Avg. KPI (%)</th>
-                            <th scope="col" style="width: 130px;">Total Staff</th>
-                            <th scope="col" style="width: 220px;">Submission Status</th>
-                            <th scope="col" style="width: 160px;">EOM Recipients</th>
-                            <th scope="col" style="width: 150px;">AI Action</th>
+                            <th scope="col" style="width: 120px;">Avg. KPI (%)</th>
+                            <th scope="col" style="width: 120px;">Total Staff</th>
+                            <th scope="col" style="width: 240px;">Submission & Lock Status</th>
+                            <th scope="col" style="width: 150px;">EOM Recipients</th>
+                            <th scope="col" style="width: 190px;">HR / AI Action</th>
                         </tr>
                     </thead>
                     <tbody id="performanceTableBody">
                         @forelse($departmentsPerformance as $index => $dept)
+                        @php
+                            $isComplete = strtolower($dept->status) === 'complete' || $dept->submitted == $dept->total_staff;
+                            $lockStatus = strtoupper($dept->lock_status ?? 'OPEN');
+                        @endphp
                         <tr style="--i:{{ $index }}">
                             <td>{{ $index + 1 }}</td>
                             <td class="dept-name"><strong>{{ strtoupper($dept->department_name) }}</strong></td>
                             <td class="kpi-score">{{ number_format($dept->avg_kpi, 1) }}%</td>
                             <td>{{ $dept->total_staff }} STAFF</td>
                             <td>
-                                @php $isComplete = strtolower($dept->status) === 'complete' || $dept->submitted == $dept->total_staff; @endphp
                                 <span class="status-pill {{ $isComplete ? 'complete' : 'pending' }}">
                                     <svg class="icon" aria-hidden="true"><use href="{{ $isComplete ? '#i-check' : '#i-clock' }}"/></svg>
                                     {{ strtoupper($dept->status) }} ({{ $dept->submitted }}/{{ $dept->total_staff }})
                                 </span>
+                                @if($lockStatus === 'REQUESTED')
+                                    <div><span class="lock-badge requested">🔓 Unlock Requested</span></div>
+                                @elseif($lockStatus === 'LOCKED')
+                                    <div><span class="lock-badge locked">🔒 Locked</span></div>
+                                @elseif($lockStatus === 'UNLOCKED')
+                                    <div><span class="lock-badge unlocked">✏️ Unlocked for Revision</span></div>
+                                @endif
                             </td>
                             <td>
                                 @if(($dept->gold_badges ?? 0) > 0 || ($dept->silver_badges ?? 0) > 0)
@@ -365,7 +427,23 @@
                                 @endif
                             </td>
                             <td>
-                                @if(!empty($dept->target_worker_id) && (!$isComplete || ($dept->avg_kpi ?? 0) < 80))
+                                @if($lockStatus === 'REQUESTED' && !empty($dept->submission_id))
+                                    @php
+                                        $unlockPayload = [
+                                            'id'     => $dept->submission_id,
+                                            'dept'   => strtoupper($dept->department_name),
+                                            'leader' => $dept->leader_name ?? 'Team Leader',
+                                            'period' => $dept->submission_period ?? '',
+                                            'reason' => $dept->unlock_reason ?? 'Leader requested edit access after submission.',
+                                        ];
+                                    @endphp
+                                    <button type="button"
+                                            class="unlock-review-btn"
+                                            data-unlock-id="{{ $dept->submission_id }}"
+                                            onclick='openUnlockReviewModal(@json($unlockPayload, JSON_HEX_APOS))'>
+                                        🔓 Review Unlock
+                                    </button>
+                                @elseif(!empty($dept->target_worker_id) && (!$isComplete || ($dept->avg_kpi ?? 0) < 80))
                                     <button type="button"
                                             class="ai-remind-btn"
                                             onclick="openAiReminderModal('{{ $dept->target_worker_id }}', '{{ strtoupper($dept->department_name) }}')">
@@ -392,6 +470,37 @@
 @endsection
 
 @push('modals')
+    <!-- UNLOCK REQUEST REVIEW MODAL -->
+    <div class="ai-modal-backdrop" id="unlockReviewModal" role="dialog" aria-modal="true" aria-labelledby="unlockModalTitle"
+         onclick="if(event.target === this) closeUnlockReviewModal()">
+        <div class="ai-modal-card" style="max-width:500px;">
+            <div class="ai-modal-header" style="background:#78350f;">
+                <h3 id="unlockModalTitle">🔓 Report Unlock Request (<span id="unlockModalDept">DEPT</span>)</h3>
+                <button type="button" class="ai-modal-close" onclick="closeUnlockReviewModal()" aria-label="Close">&times;</button>
+            </div>
+            <div class="ai-modal-body">
+                <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px 14px; font-size:0.85rem; color:#78350f;">
+                    <strong>Requested By:</strong> <span id="unlockModalLeader">-</span><br>
+                    <strong>Reporting Period:</strong> <span id="unlockModalPeriod">-</span>
+                </div>
+                <div class="ai-field">
+                    <label>Leader's Reason for Unlocking</label>
+                    <div id="unlockModalReason" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; font-size:0.88rem; color:#1e293b; line-height:1.5; white-space:pre-wrap;"></div>
+                </div>
+                <p style="font-size:0.78rem; color:#64748b; margin:0;">
+                    Approving will unlock <strong>Input Rating</strong> and <strong>Task Workload</strong> edits for this department until the leader re-submits the report.
+                </p>
+            </div>
+            <div class="ai-modal-footer">
+                <button type="button" class="ai-btn-secondary" onclick="closeUnlockReviewModal()">Cancel</button>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="ai-btn-primary" id="btnRejectUnlock" onclick="submitUnlockDecision('reject')">Reject (Keep Locked)</button>
+                    <button type="button" class="ai-btn-approve" id="btnApproveUnlock" onclick="submitUnlockDecision('approve')">✓ Approve Unlock</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- UNHEALTHY / OVERLOAD STAFF MODAL -->
     <div class="ai-modal-backdrop" id="overloadStaffModal" role="dialog" aria-modal="true" aria-labelledby="overloadModalTitle"
          onclick="if(event.target === this) closeOverloadModal()">
@@ -467,6 +576,59 @@
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const icon = (name, cls = '') => `<svg class="icon ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
     const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    let activeUnlockSubmissionId = null;
+
+    function openUnlockReviewModal(info) {
+        activeUnlockSubmissionId = info.id;
+        $('unlockModalDept').textContent = info.dept || 'DEPT';
+        $('unlockModalLeader').textContent = info.leader || 'Team Leader';
+        $('unlockModalPeriod').textContent = info.period || 'Current Period';
+        $('unlockModalReason').textContent = info.reason || '';
+        $('unlockReviewModal').classList.add('open');
+    }
+
+    function closeUnlockReviewModal() {
+        $('unlockReviewModal')?.classList.remove('open');
+        activeUnlockSubmissionId = null;
+    }
+
+    async function submitUnlockDecision(decision) {
+        if (!activeUnlockSubmissionId) return;
+        const btnApprove = $('btnApproveUnlock');
+        const btnReject = $('btnRejectUnlock');
+        btnApprove.disabled = true;
+        btnReject.disabled = true;
+
+        try {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            const res = await fetch("{{ route('hr.submission.unlock') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': token
+                },
+                body: JSON.stringify({
+                    submission_id: activeUnlockSubmissionId,
+                    decision: decision
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok || data.status !== 'success') {
+                throw new Error(data.message || 'Failed to process decision');
+            }
+
+            closeUnlockReviewModal();
+            showAiToast(data.message);
+            setTimeout(() => window.location.reload(), 800);
+        } catch (err) {
+            showAiToast(err.message || 'Action failed.', true);
+            btnApprove.disabled = false;
+            btnReject.disabled = false;
+        }
+    }
 
     function renderCharts(data) {
         if (data.kpiTrend && data.kpiTrend.length === 4) {
@@ -638,18 +800,11 @@
 
             if (!res.ok) throw new Error('Failed to load badge rankings');
 
-            const contentType = res.headers.get('content-type') || '';
-
-            if (contentType.includes('application/json')) {
-                const data = await res.json();
-                renderBadgeList(data.badgeRankings || []);
-            } else {
-                const html = await res.text();
-                const doc = new DOMParser().parseFromString(html, 'text/html');
-                const newList = doc.getElementById('badgeList');
-                if (newList) {
-                    listEl.innerHTML = newList.innerHTML;
-                }
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const newList = doc.getElementById('badgeList');
+            if (newList) {
+                listEl.innerHTML = newList.innerHTML;
             }
 
             window.history.replaceState({}, '', url.toString());
@@ -659,46 +814,6 @@
             selectEl.disabled = false;
             listEl.style.opacity = '1';
         }
-    }
-
-    function renderBadgeList(rankings) {
-        const listEl = $('badgeList');
-        if (!listEl) return;
-
-        if (!rankings || rankings.length === 0) {
-            listEl.innerHTML = `<p style="text-align: center; color: #94a3b8; padding: 15px;">No worker records found.</p>`;
-            return;
-        }
-
-        listEl.innerHTML = rankings.map((worker, index) => {
-            const rank = index + 1;
-            const score = Number(worker.kpi_score ?? 0).toFixed(1);
-            const avatarHtml = worker.profile_photo
-                ? `<img src="${esc(worker.profile_photo)}" alt="${esc(worker.name)}"
-                        style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;"
-                        onerror="this.style.display='none'; this.nextElementSibling.style.display='';">
-                   <svg class="icon" aria-hidden="true" style="display:none;"><use href="#i-user"/></svg>`
-                : `<svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>`;
-
-            let rankIconHtml = '';
-            if (index === 0) {
-                rankIconHtml = `<span class="rank-icon"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg></span>`;
-            } else if (index < 3) {
-                rankIconHtml = `<span class="rank-icon"><svg class="icon" aria-hidden="true"><use href="#i-medal"/></svg></span>`;
-            }
-
-            return `
-                <div class="badge-user rank-${rank}" style="--i:${index}">
-                    <div class="user-info">
-                        <div class="user-avatar">
-                            ${avatarHtml}
-                            ${rankIconHtml}
-                        </div>
-                        <span class="name">${esc(worker.name)}</span>
-                    </div>
-                    <span class="rank-badge">#${rank} (${score}%)</span>
-                </div>`;
-        }).join('');
     }
 
     function showAiToast(message, isError = false) {
@@ -734,6 +849,18 @@
         aiInsights = @json($chartAiInsights);
         renderCharts(liveDatabaseChartData);
         if (aiInsights.length > 0) renderAISlide(0);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const targetUnlockId = urlParams.get('unlock_id');
+        if (targetUnlockId) {
+            const targetBtn = document.querySelector(`[data-unlock-id="${targetUnlockId}"]`);
+            if (targetBtn) {
+                targetBtn.click();
+                urlParams.delete('unlock_id');
+                const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+                window.history.replaceState({}, '', cleanUrl);
+            }
+        }
 
         const aiSection = document.querySelector('.ai-section');
         if (aiSection) {
@@ -836,20 +963,6 @@
                     }
                 }
 
-                const freshAiBadge = doc.getElementById('aiStatusBadge');
-                if ($('aiStatusBadge') && freshAiBadge) {
-                    $('aiStatusBadge').textContent = freshAiBadge.textContent.trim();
-                }
-
-                const freshBadgeList = doc.getElementById('badgeList');
-                if ($('badgeList') && freshBadgeList) {
-                    $('badgeList').innerHTML = freshBadgeList.innerHTML;
-                }
-
-                const freshDeptCount = doc.getElementById('deptCount');
-                if ($('deptCount') && freshDeptCount) {
-                    $('deptCount').textContent = freshDeptCount.textContent.trim();
-                }
                 const freshPerfBody = doc.getElementById('performanceTableBody');
                 if ($('performanceTableBody') && freshPerfBody) {
                     $('performanceTableBody').innerHTML = freshPerfBody.innerHTML;
@@ -1060,9 +1173,11 @@
 
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
+        const unlockModal = document.getElementById('unlockReviewModal');
         const aiModal = document.getElementById('aiReminderModal');
         const overloadModal = document.getElementById('overloadStaffModal');
-        if (aiModal && aiModal.classList.contains('open')) closeAiReminderModal();
+        if (unlockModal && unlockModal.classList.contains('open')) closeUnlockReviewModal();
+        else if (aiModal && aiModal.classList.contains('open')) closeAiReminderModal();
         else if (overloadModal && overloadModal.classList.contains('open')) closeOverloadModal();
     });
 

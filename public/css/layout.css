@@ -477,7 +477,7 @@ button { color: inherit; touch-action: manipulation; }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
 
-.sync-status { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 17px 50px 0 0; font-size: 14px; font-weight: 500; color: #334155; }
+.sync-status { display: flex; align-items: center; justify-content: flex-end; gap: 10px; font-size: 14px; font-weight: 500; color: #334155; }
 .sync-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--ilm-green); box-shadow: 0 0 12px rgba(0, 197, 106, 0.35); transition: background var(--t-base) ease; }
 .sync-status.loading .sync-dot { background: #d97706; box-shadow: 0 0 12px rgba(217, 119, 6, 0.35); animation: pulse-dot 1s ease-in-out infinite; }
 .sync-status.error .sync-dot { background: #e11d48; box-shadow: 0 0 12px rgba(225, 29, 72, 0.35); }

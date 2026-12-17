@@ -149,12 +149,14 @@
                                     </div>
 
                                     <input type="range"
-                                           class="formula-slider"
-                                           id="rangeComp{{ $comp->component_id }}"
-                                           min="0" max="100" step="1"
-                                           value="{{ (int) $comp->weightage }}"
-                                           aria-labelledby="lblComp{{ $comp->component_id }}"
-                                           oninput="syncFormulaWeight({{ $comp->component_id }}, this.value)">
+                                        class="formula-slider"
+                                        id="rangeComp{{ $comp->component_id }}"
+                                        min="0" max="100" step="1"
+                                        value="{{ (int) $comp->weightage }}"
+                                        data-color="{{ $dotColor }}"
+                                        style="--slider-color: {{ $dotColor }}; --slider-pct: {{ max(0, min(100, (int) $comp->weightage)) }}%;"
+                                        aria-labelledby="lblComp{{ $comp->component_id }}"
+                                        oninput="syncFormulaWeight({{ $comp->component_id }}, this.value)">
 
                                     <div class="formula-right-controls">
                                         <label class="pct-input-box" aria-label="{{ $comp->component_name }} percentage">
@@ -193,7 +195,13 @@
                                 <small>pts (Easy = 1 pt, Hard = 2 pts)</small>
                             </div>
 
-                            <div class="inline-total-submit">
+                           <div class="inline-total-submit">
+                                <label class="lock-100-toggle" for="lock100Toggle" title="Auto-balance other components so total stays 100%">
+                                    <input type="checkbox" id="lock100Toggle" checked onchange="toggleLock100(this.checked)">
+                                    <span class="lock-100-track" aria-hidden="true"></span>
+                                    <span class="lock-100-label">Lock 100%</span>
+                                </label>
+
                                 <div class="total-pill {{ $initialTotalWeight === 100 ? 'valid' : 'invalid' }}" id="totalPill">
                                     <span>Total: <strong id="totalWeight">{{ $initialTotalWeight }}%</strong></span>
                                     <span id="totalHintText">
@@ -633,17 +641,105 @@
         try { localStorage.setItem(TAB_STORAGE_KEY, tabId); } catch {}
     }
 
-    function syncFormulaWeight(compId, rawVal) {
-        const val = Math.max(0, Math.min(100, parseInt(rawVal, 10) || 0));
+    function applySliderVisual(compId, val) {
+        const rangeEl = $('rangeComp' + compId);
+        if (!rangeEl) return;
+        const color = rangeEl.getAttribute('data-color') || '#dc2626';
+        rangeEl.style.setProperty('--slider-color', color);
+        rangeEl.style.setProperty('--slider-pct', val + '%');
+    }
+
+    const LOCK_100_STORAGE_KEY = 'ekpi_hr_formula_lock_100';
+    let isLock100Enabled = true;
+
+    function getAllComponentIds() {
+        return Array.from(document.querySelectorAll('input[id^="inputComp"]'))
+            .map(inp => inp.id.replace('inputComp', ''));
+    }
+
+    function setSingleComponentValue(compId, rawVal) {
+        const val = Math.max(0, Math.min(100, Math.round(parseFloat(rawVal) || 0)));
         const rangeEl = $('rangeComp' + compId);
         const inpEl   = $('inputComp' + compId);
         const segEl   = $('segComp' + compId);
 
-        if (rangeEl && Number(rangeEl.value) !== val) rangeEl.value = val;
-        if (inpEl && Number(inpEl.value) !== val) inpEl.value = val;
-        if (segEl) segEl.style.width = val + '%';
+        if (rangeEl) rangeEl.value = val;
+        if (inpEl)   inpEl.value = val;
+        if (segEl)   segEl.style.width = val + '%';
+        applySliderVisual(compId, val);
+        return val;
+    }
+
+    function rebalanceTo100(activeId, desiredActiveVal) {
+        const ids = getAllComponentIds();
+        if (!ids.length) return;
+
+        const targetActive = Math.max(0, Math.min(100, Math.round(parseFloat(desiredActiveVal) || 0)));
+        setSingleComponentValue(activeId, targetActive);
+
+        const others = ids.filter(id => String(id) !== String(activeId));
+        if (!others.length) return;
+
+        const remaining = 100 - targetActive;
+        const currentOthers = others.map(id => ({
+            id,
+            val: Math.max(0, parseInt($('inputComp' + id)?.value, 10) || 0)
+        }));
+        const sumOthers = currentOthers.reduce((acc, item) => acc + item.val, 0);
+
+        let allocated = [];
+        if (sumOthers > 0) {
+            const exacts = currentOthers.map(item => ({
+                id: item.id,
+                exact: (item.val / sumOthers) * remaining,
+                val: Math.floor((item.val / sumOthers) * remaining)
+            }));
+            let used = exacts.reduce((acc, item) => acc + item.val, 0);
+            let diff = remaining - used;
+
+            const sortedByRem = [...exacts].sort((a, b) => (b.exact - b.val) - (a.exact - a.val));
+            for (let i = 0; i < diff; i++) {
+                sortedByRem[i % sortedByRem.length].val += 1;
+            }
+            allocated = exacts;
+        } else {
+            const base = Math.floor(remaining / others.length);
+            let diff = remaining - (base * others.length);
+            allocated = others.map((id, idx) => ({
+                id,
+                val: base + (idx < diff ? 1 : 0)
+            }));
+        }
+
+        allocated.forEach(item => setSingleComponentValue(item.id, item.val));
+    }
+
+    function syncFormulaWeight(compId, rawVal) {
+        const parsed = parseInt(rawVal, 10);
+        const val = Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(100, parsed));
+
+        if (isLock100Enabled) {
+            rebalanceTo100(compId, val);
+        } else {
+            setSingleComponentValue(compId, val);
+        }
 
         validateFormulaTotal();
+    }
+
+    function toggleLock100(enabled) {
+        isLock100Enabled = Boolean(enabled);
+        try { localStorage.setItem(LOCK_100_STORAGE_KEY, isLock100Enabled ? '1' : '0'); } catch {}
+
+        if (isLock100Enabled) {
+            const ids = getAllComponentIds();
+            if (ids.length) {
+                const currentFirst = parseInt($('inputComp' + ids[0])?.value, 10) || 0;
+                rebalanceTo100(ids[0], currentFirst);
+            }
+        }
+        validateFormulaTotal();
+        
     }
 
     function validateFormulaTotal() {
@@ -792,6 +888,14 @@
             if (savedTab && $(savedTab)) switchKpiTab(savedTab);
         } catch {}
 
+        try {
+            const savedLock = localStorage.getItem(LOCK_100_STORAGE_KEY);
+            if (savedLock !== null) {
+                isLock100Enabled = savedLock === '1';
+                if ($('lock100Toggle')) $('lock100Toggle').checked = isLock100Enabled;
+            }
+        } catch {}
+        
         validateFormulaTotal();
         validateThresholds();
 

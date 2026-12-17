@@ -80,6 +80,8 @@
             <form id="profileForm" class="profile-form" novalidate>
                 <div class="form-grid">
 
+                    <div class="form-section-label">Personal &amp; Account Details</div>
+
                     <div class="form-group reveal" style="--i:2">
                         <label for="full_name">Full Name<span class="req" aria-hidden="true">*</span></label>
                         <input type="text" id="full_name" name="full_name" value="{{ ($user ?? Auth::user())->full_name ?? ($user ?? Auth::user())->name ?? 'User' }}" required autocomplete="name" aria-describedby="nameError">
@@ -125,13 +127,13 @@
                                 <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add Position
                             </button>
                         </div>
-                        <div style="display:flex;align-items:center;gap:8px">
+                        <div class="position-meta-row">
                             <span class="field-error" id="positionError" role="alert" hidden></span>
                             <span class="char-count" id="positionCount" aria-hidden="true">0 / 60</span>
                         </div>
                         <p class="field-hint" id="positionHint">
                             <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
-                            Saved positions are kept permanently in your service record and cannot be removed. Positions you add now can still be removed until you save.
+                            <span>Saved positions are kept permanently in your service record and cannot be removed. Positions you add now can still be removed until you save.</span>
                         </p>
                         <div class="positions-badges-container" id="positionsContainer" aria-live="polite"></div>
                     </div>
@@ -239,7 +241,15 @@
             if (!raw) return '';
             const s = String(raw).trim();
             if (!s) return '';
-            if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/')) return s;
+            if (
+                s.startsWith('http://') ||
+                s.startsWith('https://') ||
+                s.startsWith('/') ||
+                s.startsWith('data:image/') ||
+                s.startsWith('blob:')
+            ) {
+                return s;
+            }
             const clean = s.replace(/^\/+/, '');
             if (clean.startsWith('uploads/') || clean.startsWith('assets/') || clean.startsWith('storage/')) {
                 return RAW.assetBase + clean;

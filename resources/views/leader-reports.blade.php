@@ -109,12 +109,15 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
     <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></symbol>
 @endpush
 
 @section('content')
-    <main class="reports-page" id="main">
+    <main class="reports-container" id="main">
 
-        <section class="report-card reveal" style="--i:2">
+        <section class="report-card primary-accent reveal" style="--i:2">
 
             <!-- HEADER -->
             <div class="card-header">
@@ -134,11 +137,11 @@
 
             <!-- QUARTER DEADLINE & HR LOCK STATUS BANNER -->
             <div class="rpt-quarter-banner" id="quarterBanner">
-                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div class="banner-left">
                     <span class="rpt-q-pill" id="bannerQuarterPill">Q1</span>
                     <span id="bannerDeadlineText">HR Submission Due Date: <strong>-</strong></span>
                 </div>
-                <div id="bannerLockStateText" style="font-weight:700;"></div>
+                <div id="bannerLockStateText" class="banner-lock-state"></div>
             </div>
 
             <!-- STATS BAR -->
@@ -168,11 +171,11 @@
                     <thead>
                         <tr>
                             <th scope="col" class="sortable" data-sort="name"><button type="button" class="sort-btn">STAFF NAME <span class="sort-ind" aria-hidden="true"></span></button></th>
-                            <th scope="col" class="sortable" data-sort="task"><button type="button" class="sort-btn">TASK (/<span id="thTaskMax">{{ $seedData['weights']['tasks'] ?? 40 }}</span>) <span class="sort-ind" aria-hidden="true"></span></button></th>
-                            <th scope="col" class="sortable" data-sort="att"><button type="button" class="sort-btn">ATTENDANCE (/<span id="thAttMax">{{ $seedData['weights']['attendance'] ?? 20 }}</span>) <span class="sort-ind" aria-hidden="true"></span></button></th>
-                            <th scope="col" class="sortable" data-sort="leader"><button type="button" class="sort-btn">LEADER (/<span id="thLeaderMax">{{ $seedData['weights']['leader'] ?? 40 }}</span>) <span class="sort-ind" aria-hidden="true"></span></button></th>
-                            <th scope="col" class="sortable" data-sort="total"><button type="button" class="sort-btn">TOTAL KPI <span class="sort-ind" aria-hidden="true"></span></button></th>
-                            <th scope="col" class="sortable" data-sort="status"><button type="button" class="sort-btn">STATUS <span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable col-num" data-sort="task"><button type="button" class="sort-btn">TASK (/<span id="thTaskMax">{{ $seedData['weights']['tasks'] ?? 40 }}</span>)<span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable col-num" data-sort="att"><button type="button" class="sort-btn">ATTENDANCE (/<span id="thAttMax">{{ $seedData['weights']['attendance'] ?? 20 }}</span>)<span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable col-num" data-sort="leader"><button type="button" class="sort-btn">LEADER (/<span id="thLeaderMax">{{ $seedData['weights']['leader'] ?? 40 }}</span>)<span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable col-num" data-sort="total"><button type="button" class="sort-btn">TOTAL KPI <span class="sort-ind" aria-hidden="true"></span></button></th>
+                            <th scope="col" class="sortable col-status" data-sort="status"><button type="button" class="sort-btn">STATUS <span class="sort-ind" aria-hidden="true"></span></button></th>
                         </tr>
                     </thead>
                     <tbody id="reportTableBody"></tbody>
@@ -184,7 +187,7 @@
                 <span class="submit-hint" id="submitHint" aria-live="polite"></span>
                 <div class="footer-actions">
                     <button type="button" class="btn-unlock-req" id="btnRequestUnlock" hidden>
-                        <svg class="icon" aria-hidden="true" style="width:15px;height:15px;"><use href="#i-unlock"/></svg>
+                        <svg class="icon" aria-hidden="true"><use href="#i-unlock"/></svg>
                         <span id="btnUnlockText">REQUEST UNLOCK FROM HR</span>
                     </button>
                     <button type="button" class="btn-action btn-export" id="btnExportCsv">
@@ -206,19 +209,20 @@
         </section>
 
     </main>
+    <div id="printSheet" aria-hidden="true"></div>
 @endsection
 
 @push('modals')
     <!-- CONFIRMATION MODAL BEFORE SUBMITTING TO HR -->
-    <dialog class="dept-dialog" id="hrConfirmDialog" aria-labelledby="hrConfirmTitle" aria-describedby="hrConfirmDesc" style="max-width:500px;width:94%;">
+    <dialog class="dept-dialog confirm-dialog" id="hrConfirmDialog" aria-labelledby="hrConfirmTitle" aria-describedby="hrConfirmDesc">
         <form method="dialog">
-            <div class="confirm-body" style="align-items:flex-start;">
+            <div class="confirm-body confirm-body-top">
                 <div class="confirm-icon"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></div>
-                <div style="flex:1;">
+                <div class="confirm-content">
                     <h3 id="hrConfirmTitle">Confirm Quarterly / Monthly Submission to HR?</h3>
-                    <p id="hrConfirmDesc" style="margin-top:4px;"></p>
+                    <p id="hrConfirmDesc" class="confirm-desc-spaced"></p>
                     <div class="confirm-summary-grid" id="hrConfirmGrid"></div>
-                    <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:9px 11px; font-size:0.78rem; color:#991b1b; margin-top:8px;">
+                    <div class="confirm-warning-box">
                         <strong>Important:</strong> Once submitted to HR, all ratings and task counts for this period will be <strong>locked</strong>. Any future edits require HR unlock approval.
                     </div>
                 </div>
@@ -231,28 +235,28 @@
     </dialog>
 
     <!-- REQUEST UNLOCK FROM HR MODAL -->
-    <dialog class="dept-dialog" id="unlockRequestDialog" aria-labelledby="unlockReqTitle" style="max-width:480px;width:94%;">
+    <dialog class="dept-dialog confirm-dialog" id="unlockRequestDialog" aria-labelledby="unlockReqTitle">
         <form id="unlockRequestForm">
-            <div class="confirm-body" style="align-items:flex-start;">
-                <div class="confirm-icon" style="background:#fef3c7; color:#b45309;"><svg class="icon" aria-hidden="true"><use href="#i-unlock"/></svg></div>
-                <div style="flex:1;">
+            <div class="confirm-body confirm-body-top">
+                <div class="confirm-icon confirm-icon-amber"><svg class="icon" aria-hidden="true"><use href="#i-unlock"/></svg></div>
+                <div class="confirm-content">
                     <h3 id="unlockReqTitle">Request Report Unlock from HR</h3>
-                    <p style="font-size:0.82rem; color:#64748b; margin-top:4px;">
+                    <p class="unlock-subtext">
                         Explain why you need to revise ratings or task counts after HR submission. HR will be notified immediately.
                     </p>
-                    <div style="margin-top:10px;">
-                        <label for="unlockReasonInput" style="display:block; font-size:0.75rem; font-weight:700; color:#334155; text-transform:uppercase; margin-bottom:5px;">
+                    <div class="unlock-field-wrap">
+                        <label for="unlockReasonInput" class="unlock-label">
                             Reason for Revision (min. 10 characters) *
                         </label>
                         <textarea id="unlockReasonInput" rows="4" required minlength="10" maxlength="500"
                                   placeholder="e.g., Need to update hard task completion count for staff after late client sign-off..."
-                                  style="width:100%; border:1.5px solid #cbd5e1; border-radius:8px; padding:10px; font-family:inherit; font-size:0.86rem;"></textarea>
+                                  class="unlock-textarea"></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn-modal-secondary" id="btnCancelUnlockReq">Cancel</button>
-                <button type="submit" class="btn-modal-primary" id="btnSendUnlockReq" style="background:#d97706;">Send Unlock Request</button>
+                <button type="submit" class="btn-modal-primary btn-modal-amber" id="btnSendUnlockReq">Send Unlock Request</button>
             </div>
         </form>
     </dialog>
@@ -291,6 +295,8 @@
             inputRating: @json(route('leader.input_rating'))
         };
 
+        const PRINT_LOGO_URL = @json(asset('images/infinite-loop-media-logo.png'));
+
         function getToastRegion() {
             let region = $('toastRegion');
             if (!region) {
@@ -316,7 +322,8 @@
 
         let seedPayload = {};
         try {
-            seedPayload = JSON.parse($('laravelReportsSeed')?.textContent || '{}');
+            const rawSeed = $('laravelReportsSeed')?.textContent || '{}';
+            seedPayload = JSON.parse(rawSeed);
         } catch (e) {
             console.error('Seed parse error:', e);
         }
@@ -410,13 +417,13 @@
 
             if (lockText) {
                 if (lockStatus === 'LOCKED') {
-                    lockText.innerHTML = `🔒 Locked (Submitted to HR)`;
+                    lockText.innerHTML = `<span class="banner-status-badge is-locked">${icon('lock')}<span>Locked (Submitted to HR)</span></span>`;
                 } else if (lockStatus === 'REQUESTED') {
-                    lockText.innerHTML = `⏳ Unlock Requested — Awaiting HR Approval`;
+                    lockText.innerHTML = `<span class="banner-status-badge is-requested">${icon('clock')}<span>Unlock Requested — Awaiting HR Approval</span></span>`;
                 } else if (lockStatus === 'UNLOCKED') {
-                    lockText.innerHTML = `✏️ Unlocked by HR — Ready for Revision & Re-submission`;
+                    lockText.innerHTML = `<span class="banner-status-badge is-unlocked">${icon('edit')}<span>Unlocked by HR — Ready for Revision &amp; Re-submission</span></span>`;
                 } else {
-                    lockText.innerHTML = `🟢 Open for Evaluation`;
+                    lockText.innerHTML = `<span class="banner-status-badge is-open">${icon('check')}<span>Open for Evaluation</span></span>`;
                 }
             }
         }
@@ -481,11 +488,11 @@
             const r = report();
             const rateUrl = `${ROUTES.inputRating}?worker_id=${encodeURIComponent(s.empId || s.id)}`;
             const remarkBlock = s.remark
-                ? `<div style="width:100%;margin-top:8px;padding:8px 12px;background:#f8fafc;border-left:3px solid #2563eb;border-radius:6px;font-size:0.84rem;color:#1e293b;"><strong>Leader Justification:</strong> ${esc(s.remark)}</div>`
+                ? `<div class="detail-remark"><strong>Leader Justification:</strong> ${esc(s.remark)}</div>`
                 : '';
             const actionBlock = s.leader === null
                 ? `<a class="row-cta" href="${rateUrl}">Complete evaluation ${icon('arrow-right')}</a>`
-                : `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;"><span class="detail-note">Evaluated by <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong> • Last saved ${fmtDateTime(r.draftAt)}</span><a class="row-cta" href="${rateUrl}" style="font-size:0.78rem;">View / Edit Rating ${icon('arrow-right')}</a></div>`;
+                : `<div class="detail-meta-actions"><span class="detail-note">Evaluated by <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong> • Last saved ${fmtDateTime(r.draftAt)}</span><a class="row-cta row-cta-sm" href="${rateUrl}">View / Edit Rating ${icon('arrow-right')}</a></div>`;
             return `<div class="detail-inner">
                 <div class="detail-grid">
                     <div class="detail-item"><span>Employee ID</span><strong>${esc(s.empId || s.id)}</strong></div>
@@ -510,11 +517,11 @@
                 const open = state.expanded.has(s.id);
                 return `<tr class="data-row ${open ? 'expanded' : ''}" data-id="${esc(s.id)}" tabindex="0" aria-expanded="${open}">
                     <td class="staff-cell"><button type="button" class="exp-btn" tabindex="-1" aria-hidden="true">${icon('chev-d')}</button><span class="staff-name">${esc(s.name)}</span></td>
-                    <td>${col(s.task)}</td>
-                    <td>${col(s.att)}</td>
-                    <td>${col(s.leader)}</td>
-                    <td>${s.total === null ? `<span class="pending-val">—</span>` : `<span class="total-val">${s.total.toFixed(1)}%</span>`}</td>
-                    <td><span class="status-pill ${s.tier.key}">${icon(s.tier.icon)}${s.tier.label}</span></td>
+                    <td class="col-num">${col(s.task)}</td>
+                    <td class="col-num">${col(s.att)}</td>
+                    <td class="col-num">${col(s.leader)}</td>
+                    <td class="col-num">${s.total === null ? `<span class="pending-val">—</span>` : `<span class="total-val">${s.total.toFixed(1)}%</span>`}</td>
+                    <td class="col-status"><span class="status-pill ${s.tier.key}">${icon(s.tier.icon)}${s.tier.label}</span></td>
                 </tr>
                 <tr class="detail-row" data-detail="${esc(s.id)}" ${open ? '' : 'hidden'}><td colspan="6">${open ? detailHtml(s) : ''}</td></tr>`;
             }).join('');
@@ -646,6 +653,108 @@
             toast(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'} as CSV.`, 'info');
         }
 
+        function buildPrintReportHtml() {
+            const w = getWeights();
+            const r = report();
+            const rows = visibleStaff();
+            const all = r.staff || [];
+            const done = all.filter(s => s.leader !== null);
+            const totals = done.map(totalOf);
+            const avg = totals.length ? round1(totals.reduce((a, b) => a + b, 0) / totals.length) : null;
+            const goldCount = totals.filter(t => t >= state.thresholds.gold).length;
+            const lockStatus = (r.lockStatus || 'OPEN').toUpperCase();
+            const deptTitle = esc(seedPayload.deptLabel || seedPayload.deptName || 'Department');
+            const deptCode = esc(seedPayload.deptName || 'DEPT');
+            const generatedAt = fmtDateTime(new Date());
+
+            const tableRowsHtml = rows.length
+                ? rows.map((s, idx) => {
+                    const fmtNum = v => v === null ? '—' : Number(v).toFixed(1);
+                    const totalStr = s.total === null ? '—' : `${s.total.toFixed(1)}%`;
+                    return `
+                        <tr>
+                            <td class="p-center">${idx + 1}</td>
+                            <td>
+                                <strong>${esc(s.name)}</strong>
+                                <span class="p-emp-id">ID: ${esc(s.empId || s.id)}</span>
+                            </td>
+                            <td class="p-num">${fmtNum(s.task)}</td>
+                            <td class="p-num">${fmtNum(s.att)}</td>
+                            <td class="p-num">${fmtNum(s.leader)}</td>
+                            <td class="p-num"><strong>${totalStr}</strong></td>
+                            <td class="p-center"><span class="p-badge p-${esc(s.tier.key)}">${esc(s.tier.label)}</span></td>
+                        </tr>
+                        ${s.remark ? `<tr class="p-remark-row"><td colspan="7"><strong>Remarks:</strong> ${esc(s.remark)}</td></tr>` : ''}
+                    `;
+                }).join('')
+                : `<tr><td colspan="7" class="p-empty">No staff records match the current report selection.</td></tr>`;
+
+            return `
+                <div class="print-page print-report">
+                    <header class="p-doc-header">
+                        <div class="p-brand-wrap">
+                            <img src="${esc(PRINT_LOGO_URL)}" alt="Infinite Loop Media Sdn Bhd Logo" class="p-logo">
+                            <div>
+                                <div class="p-eyebrow">E-KPI PERFORMANCE MANAGEMENT SYSTEM</div>
+                                <h1 class="p-doc-title">DEPARTMENT KPI EVALUATION REPORT</h1>
+                                <p class="p-doc-sub">${deptTitle} (${deptCode}) &bull; Period: <strong>${esc(r.title)}</strong> (${esc(r.quarter || 'Q1')})</p>
+                            </div>
+                        </div>
+                        <div class="p-meta-box">
+                            <div><span>HR Due Date</span><strong>${esc(r.dueDateLabel || '-')}</strong></div>
+                            <div><span>Report Status</span><strong>${esc(lockStatus)}</strong></div>
+                            <div><span>Generated On</span><strong>${esc(generatedAt)}</strong></div>
+                        </div>
+                    </header>
+
+                    <section class="p-kpis" aria-label="Department KPI summary">
+                        <div class="p-kpi-card">
+                            <span>Department Average</span>
+                            <strong>${avg === null ? '—' : `${avg.toFixed(1)}%`}</strong>
+                        </div>
+                        <div class="p-kpi-card">
+                            <span>Evaluations Completed</span>
+                            <strong>${done.length} of ${all.length}</strong>
+                        </div>
+                        <div class="p-kpi-card">
+                            <span>Gold Qualifiers (&ge;${esc(state.thresholds.gold)}%)</span>
+                            <strong>${goldCount}</strong>
+                        </div>
+                        <div class="p-kpi-card">
+                            <span>Evaluated By</span>
+                            <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong>
+                        </div>
+                    </section>
+
+                    <table class="p-table">
+                        <thead>
+                            <tr>
+                                <th class="p-center" style="width:46px;">#</th>
+                                <th>Staff Name &amp; ID</th>
+                                <th class="p-num" style="width:92px;">Task (/${w.tasks})</th>
+                                <th class="p-num" style="width:118px;">Attendance (/${w.attendance})</th>
+                                <th class="p-num" style="width:96px;">Leader (/${w.leader})</th>
+                                <th class="p-num" style="width:96px;">Total KPI</th>
+                                <th class="p-center" style="width:138px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRowsHtml}
+                        </tbody>
+                    </table>
+
+                    <footer class="p-doc-footer">
+                        <div>
+                            <strong>Filter Applied:</strong> ${esc(state.filter.toUpperCase())}${state.search.trim() ? ` &bull; <strong>Search:</strong> "${esc(state.search.trim())}"` : ''}
+                        </div>
+                        <div>
+                            Showing ${rows.length} of ${all.length} team member${all.length === 1 ? '' : 's'} &bull; System Generated Report
+                        </div>
+                    </footer>
+                </div>
+            `;
+        }
+
         let lastSync = null, syncState = 'idle', firstLoad = true;
         function relTime(ts) { const s = Math.round((Date.now() - ts) / 1000); if (s < 45) return 'just now'; const mn = Math.round(s / 60); return mn < 60 ? `${mn} min ago` : `${Math.round(mn / 60)} h ago`; }
         function renderSync() {
@@ -711,14 +820,16 @@
 
             $('btnExportCsv')?.addEventListener('click', exportCsv);
             $('btnPrintReport')?.addEventListener('click', () => {
-                const prev = new Set(state.expanded);
-                visibleStaff().forEach(s => state.expanded.add(s.id)); renderTable();
-                window.addEventListener('afterprint', () => { state.expanded = prev; renderTable(); }, { once: true });
+                const sheet = $('printSheet');
+                if (!sheet) return;
+                sheet.innerHTML = buildPrintReportHtml();
+                window.addEventListener('afterprint', () => {
+                    sheet.innerHTML = '';
+                }, { once: true });
                 window.print();
             });
             $('btnSubmitHr')?.addEventListener('click', submitToHr);
 
-            // Request Unlock Modal handlers
             $('btnRequestUnlock')?.addEventListener('click', () => {
                 $('unlockReasonInput').value = '';
                 $('unlockRequestDialog')?.showModal();

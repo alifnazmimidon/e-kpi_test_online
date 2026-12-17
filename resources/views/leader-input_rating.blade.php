@@ -282,18 +282,58 @@
         }
         .user-text-group h2 { margin: 0; font-size: 1.12rem; font-weight: 800; color: #0f172a; }
         .user-text-group p { margin: 3px 0 0; font-size: 0.8rem; color: #64748b; }
+        .member-header-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding-bottom: 16px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .user-text-group {
+            min-width: 0;
+            flex: 1 1 260px;
+        }
         .status-badge {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
+            justify-content: center;
+            gap: 7px;
+            height: 32px;
+            padding: 0 14px;
             border-radius: 999px;
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             font-weight: 800;
+            letter-spacing: 0.02em;
+            line-height: 1;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
-        .status-badge.done { background: #dcfce7; color: #166534; }
-        .status-badge.draft { background: #fef3c7; color: #92400e; }
-        .status-badge.pending { background: #f1f5f9; color: #475569; }
+        .status-badge .icon {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2.2;
+            flex-shrink: 0;
+        }
+        .status-badge.done {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .status-badge.draft {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+        .status-badge.pending {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
 
         /* ROW 1: 2 AUTO METRIC CARDS (TASKS & ATTENDANCE) */
         .auto-metrics-grid {
@@ -463,35 +503,154 @@
             flex-direction: column;
             justify-content: space-between;
         }
+        .criterion-row {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 13px 14px;
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .criterion-row:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        }
         .criterion-label {
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
             gap: 8px;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             font-size: 0.82rem;
             font-weight: 700;
             color: #0f172a;
             line-height: 1.35;
         }
         .score-pill {
-            font-size: 0.73rem;
+            font-size: 0.72rem;
             font-weight: 800;
-            padding: 2px 8px;
+            padding: 3px 9px;
             border-radius: 999px;
             background: #fee2e2;
             color: #b91c1c;
             white-space: nowrap;
             flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
         }
-        .score-pill.empty { background: #e2e8f0; color: #64748b; }
-        .score-slider { width: 100%; accent-color: #dc2626; cursor: pointer; }
+        .score-pill.empty {
+            background: #e2e8f0;
+            color: #64748b;
+        }
+
+        /* Unified Custom Range Slider (sepadan dengan .eval-slider) */
+        .slider-wrap {
+            display: flex;
+            flex-direction: column;
+        }
+        .score-slider {
+            --progress: 0%;
+            width: 100%;
+            height: 8px;
+            margin: 2px 0 0;
+            padding: 0;
+            appearance: none;
+            -webkit-appearance: none;
+            border-radius: 999px;
+            cursor: pointer;
+            background: linear-gradient(
+                to right,
+                #dc2626 0%,
+                #dc2626 var(--progress, 0%),
+                #e2e8f0 var(--progress, 0%),
+                #e2e8f0 100%
+            );
+            transition: opacity 0.16s ease;
+        }
+        .score-slider.unset {
+            background: #e2e8f0;
+        }
+        .score-slider::-webkit-slider-thumb {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #dc2626;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .score-slider.unset::-webkit-slider-thumb {
+            border-color: #94a3b8;
+        }
+        .score-slider:hover:not(:disabled)::-webkit-slider-thumb {
+            transform: scale(1.12);
+        }
+        .score-slider:active:not(:disabled)::-webkit-slider-thumb {
+            transform: scale(1.2);
+            box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.14);
+        }
+        .score-slider:focus-visible {
+            outline: 2px solid #dc2626;
+            outline-offset: 4px;
+        }
+        .score-slider:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .score-slider::-moz-range-track {
+            height: 8px;
+            border-radius: 999px;
+            background: transparent;
+        }
+        .score-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #dc2626;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+            cursor: pointer;
+        }
+        .score-slider.unset::-moz-range-thumb {
+            border-color: #94a3b8;
+        }
+
         .slider-ticks {
             display: flex;
             justify-content: space-between;
-            font-size: 0.67rem;
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 6px;
+            font-variant-numeric: tabular-nums;
+            padding: 0 2px;
+        }
+
+        /* Dark mode track & ticks */
+        :is([data-theme="dark"], .dark) .score-slider {
+            background: linear-gradient(
+                to right,
+                #ef4444 0%,
+                #ef4444 var(--progress, 0%),
+                #334155 var(--progress, 0%),
+                #334155 100%
+            );
+        }
+        :is([data-theme="dark"], .dark) .score-slider.unset {
+            background: #334155;
+        }
+        :is([data-theme="dark"], .dark) .score-slider::-webkit-slider-thumb {
+            background: #0f172a;
+            border-color: #ef4444;
+        }
+        :is([data-theme="dark"], .dark) .slider-ticks {
             color: #94a3b8;
-            margin-top: 2px;
         }
 
         /* RIGHT STICKY LIVE SCORECARD */
@@ -1294,12 +1453,15 @@
 
                 if (val === null || val === undefined) {
                     slider.value = 0;
-                    slider.style.setProperty('--p', '0%');
+                    slider.style.setProperty('--progress', '0%');
+                    slider.classList.add('unset');
                     pill.textContent = '— / 10';
                     pill.classList.add('empty');
                 } else {
+                    const pct = Math.max(0, Math.min(100, Number(val) * 10));
                     slider.value = val;
-                    slider.style.setProperty('--p', `${val * 10}%`);
+                    slider.style.setProperty('--progress', `${pct}%`);
+                    slider.classList.remove('unset');
                     pill.textContent = `${Number(val).toFixed(1)} / 10`;
                     pill.classList.remove('empty');
                 }
@@ -1373,20 +1535,25 @@
 
             document.querySelectorAll('.score-slider').forEach(s => { s.disabled = locked; });
 
+            const icoLock    = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+            const icoCheck   = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>`;
+            const icoDraft   = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+            const icoPending = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`;
+
             const badge = $('evalStatusBadge');
             if (badge) {
                 if (hrLocked) {
                     badge.className = 'status-badge done';
-                    badge.innerHTML = `${icon('check')}<span>Locked (Submitted to HR)</span>`;
+                    badge.innerHTML = `${icoLock}<span>Locked (Submitted to HR)</span>`;
                 } else if (isSubmitted(m)) {
                     badge.className = 'status-badge done';
-                    badge.innerHTML = `${icon('check')}<span>Submitted</span>`;
+                    badge.innerHTML = `${icoCheck}<span>Submitted</span>`;
                 } else if (m.status === 'DRAFT') {
                     badge.className = 'status-badge draft';
-                    badge.innerHTML = `${icon('edit')}<span>Draft Saved</span>`;
+                    badge.innerHTML = `${icoDraft}<span>Draft Saved</span>`;
                 } else {
                     badge.className = 'status-badge pending';
-                    badge.innerHTML = `${icon('clock')}<span>Pending Evaluation</span>`;
+                    badge.innerHTML = `${icoPending}<span>Pending Evaluation</span>`;
                 }
             }
 

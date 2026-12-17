@@ -964,3 +964,42 @@ html[data-theme="dark"] .kpi-page-header {
         font-size: 1.2rem;
     }
 }
+
+/* TEAM STATUS */
+:is([data-theme="dark"], .dark) .summary-card {
+    background: #141923;
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+:is([data-theme="dark"], .dark) .summary-card:nth-child(4) {
+    --c: #eab308;
+}
+
+:is([data-theme="dark"], .dark) .card-icon-wrap.red {
+    background: rgba(227, 27, 35, 0.16);
+    color: #fda4af;
+}
+
+:is([data-theme="dark"], .dark) .card-icon-wrap.dark {
+    background: rgba(148, 163, 184, 0.14);
+    color: #e2e8f0;
+}
+
+:is([data-theme="dark"], .dark) .card-icon-wrap.green {
+    background: rgba(22, 163, 74, 0.16);
+    color: #86efac;
+}
+
+:is([data-theme="dark"], .dark) .card-icon-wrap.gold {
+    background: rgba(234, 179, 8, 0.16);
+    color: #fde047;
+}
+
+:is([data-theme="dark"], .dark) .summary-card:nth-child(4) .card-value {
+    color: #fef08a;
+}
+
+:is([data-theme="dark"], .dark) .card-label,
+:is([data-theme="dark"], .dark) .card-sub {
+    color: #94a3b8;
+}

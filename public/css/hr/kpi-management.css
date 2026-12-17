@@ -279,21 +279,24 @@
 }
 
 /* ==========================================================================
-   TAB 1: WEIGHTAGE FORMULA & BADGE THRESHOLDS
+   TAB 1: WEIGHTAGE FORMULA & BADGE THRESHOLDS (REFINED)
    ========================================================================== */
 .formula-dist-bar {
     display: flex;
     width: 100%;
-    height: 8px;
+    height: 10px;
     border-radius: 999px;
     overflow: hidden;
     background: var(--ekpi-muted, #e2e8f0);
     gap: 2px;
+    padding: 1px;
+    border: 1px solid var(--ekpi-border, #e2e8f0);
     margin-bottom: 16px;
 }
 
 .formula-dist-seg {
     height: 100%;
+    border-radius: 999px;
     transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -305,13 +308,18 @@
 
 .formula-row {
     display: grid;
-    grid-template-columns: 260px minmax(140px, 1fr) 132px;
+    grid-template-columns: 265px minmax(150px, 1fr) 136px;
     align-items: center;
     gap: 16px;
-    padding: 11px 16px;
+    padding: 12px 16px;
     border-radius: 12px;
     background: var(--ekpi-subtle, #f8fafc);
     border: 1px solid var(--ekpi-border, #e2e8f0);
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.formula-row:hover {
+    border-color: var(--ekpi-border-strong, #cbd5e1);
 }
 
 .formula-name-wrap {
@@ -347,11 +355,79 @@
     flex-shrink: 0;
 }
 
+/* Custom Range Slider */
+/* Custom Range Slider with Dynamic Fill */
 .formula-slider {
+    --slider-color: var(--ekpi-brand, #dc2626);
+    --slider-pct: 0%;
+    --slider-track-empty: #e2e8f0;
+    --slider-track-border: rgba(15, 23, 42, 0.08);
+    -webkit-appearance: none;
+    appearance: none;
     width: 100%;
-    height: 6px;
-    accent-color: var(--ekpi-brand, #dc2626);
+    height: 22px;
+    background: transparent;
     cursor: pointer;
+    margin: 0;
+}
+
+.formula-slider:focus {
+    outline: none;
+}
+
+.formula-slider::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--slider-color) 0%,
+        var(--slider-color) var(--slider-pct),
+        var(--slider-track-empty) var(--slider-pct),
+        var(--slider-track-empty) 100%
+    );
+    border: 1px solid var(--slider-track-border);
+}
+
+.formula-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--slider-color);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.formula-slider:hover::-webkit-slider-thumb,
+.formula-slider:focus-visible::-webkit-slider-thumb {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.12);
+}
+
+.formula-slider::-moz-range-track {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--slider-track-empty);
+    border: 1px solid var(--slider-track-border);
+}
+
+.formula-slider::-moz-range-progress {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--slider-color);
+}
+
+.formula-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--slider-color);
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .formula-right-controls {
@@ -369,6 +445,7 @@
     border-radius: 8px;
     background: var(--ekpi-surface, #ffffff);
     border: 1.5px solid var(--ekpi-border-strong, #cbd5e1);
+    transition: border-color 0.15s ease;
 }
 
 .pct-input-box:focus-within {
@@ -557,6 +634,134 @@
     font-weight: 700;
     color: var(--ekpi-text-muted, #64748b);
     font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   DARK MODE SYNC (UNIFIED SELECTORS)
+   ========================================================================== */
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-page-header,
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-tabs-bar,
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-section,
+:is([data-theme="dark"], .dark, .dark-mode) .wk-modal-card {
+    background: #111827;
+    border-color: rgba(148, 163, 184, 0.18);
+    color: #f8fafc;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-section-head,
+:is([data-theme="dark"], .dark, .dark-mode) .formula-row,
+:is([data-theme="dark"], .dark, .dark-mode) .formula-action-bar,
+:is([data-theme="dark"], .dark, .dark-mode) .summary-chip {
+    background: #161f30;
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-page-title,
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-section-title,
+:is([data-theme="dark"], .dark, .dark-mode) .formula-name,
+:is([data-theme="dark"], .dark, .dark-mode) .inline-benchmark label,
+:is([data-theme="dark"], .dark, .dark-mode) .summary-chip strong {
+    color: #f8fafc;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-page-subtitle,
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-section-desc,
+:is([data-theme="dark"], .dark, .dark-mode) .inline-benchmark small,
+:is([data-theme="dark"], .dark, .dark-mode) .add-component-strip label,
+:is([data-theme="dark"], .dark, .dark-mode) .pct-input-box span {
+    color: #94a3b8;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .formula-dist-bar {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.22);
+}
+
+
+:is([data-theme="dark"], .dark, .dark-mode) .formula-slider {
+    --slider-track-empty: #263248;
+    --slider-track-border: rgba(148, 163, 184, 0.25);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .formula-slider::-webkit-slider-thumb,
+:is([data-theme="dark"], .dark, .dark-mode) .formula-slider::-moz-range-thumb {
+    border-color: #111827;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .pct-input-box,
+:is([data-theme="dark"], .dark, .dark-mode) .num-input,
+:is([data-theme="dark"], .dark, .dark-mode) .add-component-strip input[type="text"] {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.28);
+    color: #f8fafc;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .pct-input-box input {
+    color: #fca5a5;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .total-pill.valid {
+    background: rgba(22, 163, 74, 0.2);
+    color: #86efac;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .total-pill.invalid {
+    background: rgba(225, 29, 72, 0.2);
+    color: #fda4af;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-alert.success {
+    background: rgba(22, 163, 74, 0.2);
+    border-color: rgba(22, 163, 74, 0.45);
+    color: #86efac;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .kpi-alert.error {
+    background: rgba(225, 29, 72, 0.2);
+    border-color: rgba(225, 29, 72, 0.45);
+    color: #fda4af;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .tier-card.gold {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(251, 191, 36, 0.4);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .tier-card.silver {
+    background: rgba(148, 163, 184, 0.14);
+    border-color: rgba(203, 213, 225, 0.35);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .tier-card.bronze {
+    background: rgba(234, 88, 12, 0.16);
+    border-color: rgba(251, 146, 60, 0.4);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .tier-card.gold .tier-label   { color: #fde68a; }
+:is([data-theme="dark"], .dark, .dark-mode) .tier-card.silver .tier-label { color: #e2e8f0; }
+:is([data-theme="dark"], .dark, .dark-mode) .tier-card.bronze .tier-label { color: #fed7aa; }
+
+:is([data-theme="dark"], .dark, .dark-mode) .quarter-date-row input[type="date"],
+:is([data-theme="dark"], .dark, .dark-mode) .search-box input,
+:is([data-theme="dark"], .dark, .dark-mode) .btn-outline-edit,
+:is([data-theme="dark"], .dark, .dark-mode) .wk-step-btn,
+:is([data-theme="dark"], .dark, .dark-mode) .wk-modal-close {
+    background: #0f172a !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .btn-secondary-solid,
+:is([data-theme="dark"], .dark, .dark-mode) .btn-q-save {
+    background: #dc2626;
+    color: #ffffff;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .status-pill.pending {
+    background: rgba(217, 119, 6, 0.22);
+    color: #fcd34d;
 }
 
 /* ==========================================================================
@@ -1337,6 +1542,68 @@
     }
 }
 
+.lock-100-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--ekpi-surface, #ffffff);
+    border: 1.5px solid var(--ekpi-border-strong, #cbd5e1);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.lock-100-toggle:hover {
+    border-color: var(--ekpi-brand, #dc2626);
+}
+
+.lock-100-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.lock-100-track {
+    position: relative;
+    width: 34px;
+    height: 18px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+}
+
+.lock-100-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lock-100-toggle input:checked + .lock-100-track {
+    background: #16a34a;
+}
+
+.lock-100-toggle input:checked + .lock-100-track::after {
+    transform: translateX(16px);
+}
+
+.lock-100-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--ekpi-text, #0f172a);
+}
+
+
 /* ==========================================================================
    DARK MODE SYNC (MATCHES theme.css)
    ========================================================================== */
@@ -1397,4 +1664,17 @@ html[data-theme="dark"] .btn-q-save {
 html[data-theme="dark"] .status-pill.pending {
     background: rgba(217, 119, 6, 0.22);
     color: #fcd34d;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .lock-100-toggle {
+    background: #0f172a;
+    border-color: rgba(148, 163, 184, 0.28);
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .lock-100-label {
+    color: #f8fafc;
+}
+
+:is([data-theme="dark"], .dark, .dark-mode) .lock-100-track {
+    background: #334155;
 }

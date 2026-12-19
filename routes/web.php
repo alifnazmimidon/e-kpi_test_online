@@ -70,6 +70,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/leader/reports/submit-hr', [LeaderController::class, 'submitReportToHr'])->name('leader.reports.submit');
     Route::post('/leader/reports/unlock-request', [LeaderController::class, 'requestUnlockReport'])->name('leader.reports.unlock_request');
     Route::post('/leader/reports/recalculate', [LeaderController::class, 'recalculateReportScores'])->name('leader.reports.recalculate');
+    Route::post('/leader/reports/ai-insight', [LeaderController::class, 'generateStaffAiInsight'])->name('leader.reports.ai_insight');
     // ---------------------------------------------------------------------
     // HR MODULE
     // ---------------------------------------------------------------------

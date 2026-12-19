@@ -538,7 +538,10 @@ button { touch-action: manipulation; }
 }
 
 /* Report Table */
+/* Pilihan 2: Simpan scroll tapi elak layout melompat ke kiri */
 .table-container {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
     border: 1.5px solid var(--border);
     border-radius: 12px;
     overflow-x: auto;
@@ -668,9 +671,11 @@ button { touch-action: manipulation; }
 .status-pill.below { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; }
 
 /* Expanded Row Details */
+/* Expanded Row Details */
 .detail-row td {
     background: #f8fafc;
     padding: 14px 18px;
+    text-align: left; /* Pastikan semua isi dalam expand rapat kiri */
 }
 .detail-grid {
     display: grid;
@@ -683,24 +688,29 @@ button { touch-action: manipulation; }
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     padding: 8px 12px;
+    text-align: left;
 }
 .detail-item span { display: block; font-size: 11px; color: #64748b; font-weight: 700; }
 .detail-item strong { font-size: 13px; color: #0f172a; font-weight: 800; }
 .detail-remark {
     width: 100%;
     margin-top: 8px;
-    padding: 8px 12px;
+    padding: 10px 14px;
     background: #fff;
     border-left: 3px solid #2563eb;
     border-radius: 6px;
     font-size: 12.5px;
     color: #1e293b;
+    text-align: left; /* Paksa komen leader rapat kiri */
 }
 .detail-meta-actions {
     display: flex;
     align-items: center;
+    justify-content: space-between; /* Tolak butang ke hujung kanan */
     gap: 12px;
     flex-wrap: wrap;
+    width: 100%;
+    margin-top: 4px;
 }
 .detail-note { font-size: 12px; color: #64748b; }
 .row-cta {
@@ -711,9 +721,25 @@ button { touch-action: manipulation; }
     font-weight: 800;
     color: var(--ilm-red);
     text-decoration: none;
+    background: transparent;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background var(--t-fast) ease;
 }
-.row-cta:hover { text-decoration: underline; }
-.empty-row td { text-align: center; padding: 32px 16px; color: #64748b; font-style: italic; }
+.row-cta:hover {
+    background: var(--ilm-red-light);
+    text-decoration: none;
+}
+button.row-cta {
+    border: 1px solid #fecdd3;
+    background: #fff;
+}
+button.row-cta:hover {
+    background: var(--ilm-red-light);
+    border-color: var(--ilm-red);
+}
 
 /* Footer Actions */
 .report-footer {

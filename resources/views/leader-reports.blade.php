@@ -90,6 +90,17 @@
             font-size: 0.9rem;
             color: #0f172a;
         }
+
+        /* Elak bertindih bila print banyak pekerja */
+        .print-staff-page {
+            page-break-after: always;
+            break-after: page;
+        }
+        .print-staff-page:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
+
     </style>
 @endpush
 
@@ -203,6 +214,10 @@
                         <svg class="icon btn-spinner" aria-hidden="true"><use href="#i-loader"/></svg>
                         <span id="submitHrLabel">SUBMIT REPORT TO HR</span>
                     </button>
+                    <button type="button" class="btn-action btn-print" id="btnPrintAllStaff">
+                        <svg class="icon btn-icon" aria-hidden="true"><use href="#i-printer"/></svg>
+                        <span>PRINT FOR ALL STAFF</span>
+                    </button>
                 </div>
             </div>
 
@@ -292,10 +307,11 @@
             data: @json(route('leader.reports.data')),
             submit: @json(route('leader.reports.submit')),
             unlockRequest: @json(route('leader.reports.unlock_request')),
-            inputRating: @json(route('leader.input_rating'))
+            inputRating: @json(route('leader.input_rating')),
+            aiInsight: @json(route('leader.reports.ai_insight'))
         };
 
-        const PRINT_LOGO_URL = @json(asset('images/infinite-loop-media-logo.png'));
+        const PRINT_LOGO_URL = @json(asset('assets/ILMgroups-logo-4.png'));
 
         function getToastRegion() {
             let region = $('toastRegion');
@@ -490,9 +506,10 @@
             const remarkBlock = s.remark
                 ? `<div class="detail-remark"><strong>Leader Justification:</strong> ${esc(s.remark)}</div>`
                 : '';
+            const printBtn = `<button type="button" class="row-cta row-cta-sm" data-print-id="${esc(s.id)}">${icon('printer')} Print Report</button>`;
             const actionBlock = s.leader === null
-                ? `<a class="row-cta" href="${rateUrl}">Complete evaluation ${icon('arrow-right')}</a>`
-                : `<div class="detail-meta-actions"><span class="detail-note">Evaluated by <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong> • Last saved ${fmtDateTime(r.draftAt)}</span><a class="row-cta row-cta-sm" href="${rateUrl}">View / Edit Rating ${icon('arrow-right')}</a></div>`;
+                ? `<div class="detail-meta-actions">${printBtn}<a class="row-cta" href="${rateUrl}">Complete evaluation ${icon('arrow-right')}</a></div>`
+                : `<div class="detail-meta-actions"><span class="detail-note">Evaluated by <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong> • Last saved ${fmtDateTime(r.draftAt)}</span><div style="display:flex;gap:8px;">${printBtn}<a class="row-cta row-cta-sm" href="${rateUrl}">View / Edit Rating ${icon('arrow-right')}</a></div></div>`;
             return `<div class="detail-inner">
                 <div class="detail-grid">
                     <div class="detail-item"><span>Employee ID</span><strong>${esc(s.empId || s.id)}</strong></div>
@@ -651,6 +668,293 @@
             });
             a.click(); URL.revokeObjectURL(a.href);
             toast(`Exported ${rows.length} row${rows.length === 1 ? '' : 's'} as CSV.`, 'info');
+        }
+
+        // Jana HTML 1 muka surat untuk seorang pekerja
+        // Jana HTML 1 muka surat untuk seorang pekerja
+        function buildSingleStaffHtml(s) {
+            const w = getWeights();
+            const r = report();
+            const all = r.staff || [];
+            const done = all.filter(x => x.leader !== null);
+            const total = totalOf(s);
+            const tier = tierOf(total);
+            const fmtNum = v => v === null ? '—' : Number(v).toFixed(1);
+            const pct = (val, max) => (val === null || !max) ? '—' : ((Number(val) / Number(max)) * 100).toFixed(0) + '%';
+
+            const totalWeight = round1((Number(w.tasks) || 0) + (Number(w.attendance) || 0) + (Number(w.leader) || 0));
+
+            const deptTotals = done.map(totalOf).filter(v => v !== null);
+            const deptAvg = deptTotals.length ? round1(deptTotals.reduce((a, b) => a + b, 0) / deptTotals.length) : null;
+            const diff = (total !== null && deptAvg !== null) ? round1(total - deptAvg) : null;
+            const diffText = diff === null ? 'N/A' : (diff >= 0 ? `+${diff.toFixed(1)}% above dept. avg` : `${diff.toFixed(1)}% below dept. avg`);
+
+            const taskPct = w.tasks ? (Number(s.task || 0) / w.tasks) * 100 : 0;
+            const attPct = w.attendance ? (Number(s.att || 0) / w.attendance) * 100 : 0;
+            const aiText = s.aiSummary || (
+                `Based on the evaluation data for ${esc(r.title)}, ${esc(s.name)} achieved an overall KPI score of ${total === null ? 'Pending' : total.toFixed(1) + '%'} (${esc(tier.label)}). ` +
+                `Task completion stands at ${taskPct.toFixed(0)}% while attendance and discipline record stands at ${attPct.toFixed(0)}%. ` +
+                (diff !== null ? `This performance is ${Math.abs(diff).toFixed(1)}% ${diff >= 0 ? 'above' : 'below'} the department average (${deptAvg.toFixed(1)}%). ` : '') +
+                (taskPct < 75
+                    ? 'It is recommended that the supervisor set milestone-based task targets and conduct weekly check-ins for the upcoming quarter.'
+                    : 'Task performance is highly satisfactory and should be maintained or scaled further in the next quarter.')
+            );
+
+            // Auto-papar kriteria tambahan yang HR tambah (is_custom === true) jika ada
+            const criteriaList = Array.isArray(seedPayload.criteriaList) ? seedPayload.criteriaList : [];
+            const customCriteria = criteriaList.filter(c => c.is_custom);
+            const cScores = s.criteriaScores || {};
+
+            const customRowsHtml = customCriteria.map((c, idx) => {
+                const rawScore = cScores[c.key];
+                const hasScore = rawScore !== undefined && rawScore !== null && rawScore !== '';
+                const scoreVal = hasScore ? Number(rawScore) : null;
+                const achPct = scoreVal !== null ? `${Math.round((scoreVal / 10) * 100)}%` : '—';
+                const statusTxt = scoreVal === null ? 'PENDING' : (scoreVal >= 7.5 ? 'ON TARGET' : 'NEEDS FOCUS');
+                return `
+                    <tr style="background:#f8fafc;">
+                        <td class="p-center" style="padding: 4px 6px !important; font-size: 9.5px; color: #64748b; line-height: 1.25;">3.${idx + 1}</td>
+                        <td style="text-align:left; padding: 4px 10px 4px 20px !important; font-size: 9.5px; color: #334155; line-height: 1.25;">
+                            &bull; ${esc(c.label)} <span style="font-size:8.5px; color:#64748b;">(HR Custom Criteria)</span>
+                        </td>
+                        <td class="p-num" style="padding: 4px 10px !important; font-size: 9.5px; color: #475569; line-height: 1.25;">${Number(c.weightage || 0)} pts</td>
+                        <td class="p-num" style="padding: 4px 10px !important; font-size: 9.5px; color: #475569; line-height: 1.25;">${scoreVal === null ? '—' : `${scoreVal.toFixed(1)}/10`}</td>
+                        <td class="p-num" style="padding: 4px 10px !important; font-size: 9.5px; color: #475569; line-height: 1.25;">${achPct}</td>
+                        <td class="p-center" style="padding: 4px 6px !important; font-size: 8.5px; color: #475569; line-height: 1.25;">${statusTxt}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const deptTitle = esc(seedPayload.deptLabel || seedPayload.deptName || 'Department');
+            const generatedAt = fmtDateTime(new Date());
+
+            const secHeadingStyle = 'font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:#0f172a; margin:14px 0 5px; text-align:left;';
+
+            return `
+                <div class="print-page print-report print-staff-page" style="display: flex; flex-direction: column; height: 266mm; box-sizing: border-box;">
+                    <!-- HEADER (CENTER ALIGNED) -->
+                    <header class="p-doc-header" style="align-items: center; margin-bottom: 12px; padding-bottom: 10px;">
+                        <div class="p-brand-wrap" style="align-items: center;">
+                            <img src="${esc(PRINT_LOGO_URL)}" alt="Infinite Loop Media Sdn Bhd Logo" class="p-logo" style="width: 56px;">
+                            <div>
+                                <div class="p-eyebrow">INFINITE LOOP MEDIA SDN BHD &bull; E-KPI SYSTEM</div>
+                                <h1 class="p-doc-title" style="font-size: 16px;">INDIVIDUAL KPI EVALUATION REPORT</h1>
+                                <p class="p-doc-sub">${deptTitle} &bull; Period: <strong>${esc(r.title)}</strong> (${esc(r.quarter || 'Q4')})</p>
+                            </div>
+                        </div>
+                        <div class="p-meta-box" style="padding: 6px 10px; font-size: 9.5px; min-width: 175px;">
+                            <div><span>Employee ID</span><strong>${esc(s.empId || s.id)}</strong></div>
+                            <div><span>Status</span><strong>${esc(tier.label)}</strong></div>
+                            <div><span>Generated On</span><strong>${esc(generatedAt)}</strong></div>
+                            <div><span>Ref. Period</span><strong>${esc(r.quarter || 'Q4')}</strong></div>
+                        </div>
+                    </header>
+
+                    <!-- 1. EXECUTIVE SUMMARY -->
+                    <h3 style="${secHeadingStyle} margin-top: 2px;">1. Executive Summary / Purpose of Report</h3>
+                    <section style="margin-bottom: 10px; padding: 8px 12px; background: #f8fafc; border-left: 3px solid #0f172a; font-size: 9.5px; color: #334155; line-height: 1.45; text-align: left;">
+                        This performance evaluation report is officially generated by the Infinite Loop Media Sdn Bhd E-KPI System for Human Resources (HR) review, quarterly performance verification, and career development planning for <strong>${esc(s.name)}</strong> (${esc(s.empId || s.id)}) for the period of <strong>${esc(r.title)}</strong>.
+                    </section>
+
+                    <!-- KPI SUMMARY CARDS -->
+                    <section class="p-kpis" style="margin-bottom: 4px;">
+                        <div class="p-kpi-card" style="padding: 6px 10px;">
+                            <span>Task (/${w.tasks})</span>
+                            <strong style="font-size: 13px;">${fmtNum(s.task)}</strong>
+                        </div>
+                        <div class="p-kpi-card" style="padding: 6px 10px;">
+                            <span>Attendance (/${w.attendance})</span>
+                            <strong style="font-size: 13px;">${fmtNum(s.att)}</strong>
+                        </div>
+                        <div class="p-kpi-card" style="padding: 6px 10px;">
+                            <span>Leader (/${w.leader})</span>
+                            <strong style="font-size: 13px;">${fmtNum(s.leader)}</strong>
+                        </div>
+                        <div class="p-kpi-card" style="background:#0f172a; color:#fff; padding: 6px 10px;">
+                            <span style="color:#cbd5e1;">Total KPI</span>
+                            <strong style="color:#fff; font-size: 13px;">${total === null ? '—' : total.toFixed(1) + '%'}</strong>
+                        </div>
+                    </section>
+
+                    <!-- 2. DETAILED KPI BREAKDOWN (BALANCED & DINAMIK) -->
+                    <h3 style="${secHeadingStyle}">2. Detailed KPI Breakdown</h3>
+                    <table class="p-table" style="font-size: 10.5px; margin-bottom: 4px; border-collapse: collapse;">
+                        <thead>
+                            <tr>
+                                <th class="p-center" style="width:36px; padding: 5px 6px !important; font-size: 9.5px; line-height: 1.2;">#</th>
+                                <th style="text-align:left; padding: 5px 10px !important; font-size: 9.5px; line-height: 1.2;">Evaluation Component</th>
+                                <th class="p-num" style="width:88px; padding: 5px 10px !important; font-size: 9.5px; line-height: 1.2;">Weightage</th>
+                                <th class="p-num" style="width:74px; padding: 5px 10px !important; font-size: 9.5px; line-height: 1.2;">Score</th>
+                                <th class="p-num" style="width:94px; padding: 5px 10px !important; font-size: 9.5px; line-height: 1.2;">Achievement</th>
+                                <th class="p-center" style="width:124px; padding: 5px 6px !important; font-size: 9.5px; line-height: 1.2;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="p-center" style="padding: 6px 6px !important; font-size: 10.5px; line-height: 1.25;">1</td>
+                                <td style="text-align:left; padding: 6px 10px !important; font-size: 10.5px; font-weight: 600; line-height: 1.25;">Task Completion &amp; Delivery</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${w.tasks} pts</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${fmtNum(s.task)}</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${pct(s.task, w.tasks)}</td>
+                                <td class="p-center" style="padding: 6px 6px !important; font-size: 9.5px; line-height: 1.25;">${taskPct >= 75 ? 'ON TARGET' : 'NEEDS FOCUS'}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-center" style="padding: 6px 6px !important; font-size: 10.5px; line-height: 1.25;">2</td>
+                                <td style="text-align:left; padding: 6px 10px !important; font-size: 10.5px; font-weight: 600; line-height: 1.25;">Attendance &amp; Discipline</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${w.attendance} pts</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${fmtNum(s.att)}</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${pct(s.att, w.attendance)}</td>
+                                <td class="p-center" style="padding: 6px 6px !important; font-size: 9.5px; line-height: 1.25;">${attPct >= 80 ? 'EXCELLENT' : 'MONITOR'}</td>
+                            </tr>
+                            <tr>
+                                <td class="p-center" style="padding: 6px 6px !important; font-size: 10.5px; line-height: 1.25;">3</td>
+                                <td style="text-align:left; padding: 6px 10px !important; font-size: 10.5px; font-weight: 600; line-height: 1.25;">Leader Qualitative Evaluation</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${w.leader} pts</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${fmtNum(s.leader)}</td>
+                                <td class="p-num" style="padding: 6px 10px !important; font-size: 10.5px; line-height: 1.25;">${pct(s.leader, w.leader)}</td>
+                                <td class="p-center" style="padding: 6px 6px !important; font-size: 9.5px; line-height: 1.25;">${s.leader === null ? 'PENDING' : 'COMPLETED'}</td>
+                            </tr>
+                            ${customRowsHtml}
+                            <tr style="background:#f1f5f9;">
+                                <td colspan="2" style="text-align:left; padding: 7px 10px !important; font-size: 10.5px; font-weight: 700; line-height: 1.25;">
+                                    OVERALL KPI SCORE <span style="font-weight: 500; color: #475569; font-size: 9.5px;">(${esc(deptTitle)} Avg: ${deptAvg === null ? '—' : deptAvg.toFixed(1) + '%'})</span>
+                                </td>
+                                <td class="p-num" style="padding: 7px 10px !important; font-size: 10.5px; font-weight: 600; line-height: 1.25;">${totalWeight} pts</td>
+                                <td class="p-num" style="padding: 7px 10px !important; font-size: 10.5px; font-weight: 700; line-height: 1.25;">${total === null ? '—' : total.toFixed(1)}</td>
+                                <td class="p-num" style="padding: 7px 10px !important; font-size: 10.5px; font-weight: 700; line-height: 1.25;">${total === null ? '—' : total.toFixed(1) + '%'}</td>
+                                <td class="p-center" style="padding: 7px 6px !important; line-height: 1.25;"><span class="p-badge p-${esc(tier.key)}" style="font-size: 8.5px; padding: 2px 7px;">${esc(tier.label)}</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- 3. LEADER REMARKS -->
+                    <h3 style="${secHeadingStyle}">3. Leader Justification &amp; Remarks</h3>
+                    <div style="border: 1px solid #cbd5e1; border-left: 3px solid #2563eb; background: #fff; padding: 8px 12px; border-radius: 4px; font-size: 9.5px; color: #1e293b; text-align: left; line-height: 1.5; min-height: 44px;">
+                        ${esc(s.remark || 'No additional remarks were recorded by the Team Leader for this period.')}
+                    </div>
+
+                    <!-- 4. AUTOMATED PERFORMANCE INSIGHTS -->
+                    <h3 style="${secHeadingStyle}">4. Automated Performance Insights &amp; Recommendations</h3>
+                    <div style="border: 1px solid #cbd5e1; background: #f8fafc; padding: 8px 12px; border-radius: 4px; font-size: 9.5px; color: #334155; text-align: left; margin-bottom: 12px; line-height: 1.5;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:9px; color:#475569;">
+                            <strong>Comparison vs Department Average:</strong>
+                            <strong style="color:#0f172a;">${esc(diffText)}</strong>
+                        </div>
+                        <p style="margin:0; text-align:justify;">${aiText}</p>
+                    </div>
+
+                    <!-- ACKNOWLEDGEMENT & SIGNATURES (STICK TO BOTTOM) -->
+                    <div style="margin-top: auto; padding-top: 8px; page-break-inside: avoid;">
+                        <p style="font-size: 9px; color: #475569; text-align: left; margin-bottom: 12px; line-height: 1.4;">
+                            <strong>Official Acknowledgement:</strong> By signing this report, both parties acknowledge that the KPI evaluation results for <strong>${esc(r.title)}</strong> have been reviewed and discussed. Any appeal or request for re-evaluation must be submitted to the Human Resources (HR) Department within 7 working days.
+                        </p>
+
+                        <div class="p-sig-grid" style="margin-top: 0; gap: 36px;">
+                            <div class="p-sig-box">
+                                <div class="p-sig-title" style="margin-bottom: 50px;">Acknowledged By (Staff):</div>
+                                <div class="p-sig-line">
+                                    <strong>${esc(s.name)}</strong>
+                                    <span>${esc(s.empId || s.id)} &bull; Date: ________________</span>
+                                </div>
+                            </div>
+                            <div class="p-sig-box">
+                                <div class="p-sig-title" style="margin-bottom: 50px;">Evaluated By (Team Leader):</div>
+                                <div class="p-sig-line">
+                                    <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong>
+                                    <span>${deptTitle} &bull; Date: ________________</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <footer class="p-doc-footer" style="margin-top: 14px; padding-top: 6px;">
+                            <div><strong>Report Period:</strong> ${esc(r.title)} (${esc(r.quarter || 'Q4')}) &bull; Confidential HR Record</div>
+                            <div>System Generated Individual Report</div>
+                        </footer>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Fungsi panggil AI Gemini (jika belum ada) + buka window.print()
+        async function printStaffList(staffArray) {
+            const sheet = $('printSheet');
+            if (!sheet || !staffArray.length) {
+                toast('Tiada rekod pekerja untuk dicetak.', 'error');
+                return;
+            }
+
+            const originalTitle = document.title;
+            const r = report();
+            const w = getWeights();
+            const done = (r.staff || []).filter(x => x.leader !== null);
+            const deptTotals = done.map(totalOf).filter(v => v !== null);
+            const deptAvg = deptTotals.length ? round1(deptTotals.reduce((a, b) => a + b, 0) / deptTotals.length) : null;
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+            toast('Generating AI insights for report...', 'info', { duration: 4000 });
+
+            // Jana ulasan AI untuk staf yang belum ada aiSummary
+            await Promise.all(staffArray.map(async (s) => {
+                if (s.aiSummary) return;
+                try {
+                    const res = await fetch(ROUTES.aiInsight, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrf
+                        },
+                        body: JSON.stringify({
+                            staff: {
+                                name: s.name,
+                                empId: s.empId || s.id,
+                                task: s.task,
+                                att: s.att,
+                                leader: s.leader,
+                                total: totalOf(s),
+                                tier: tierOf(totalOf(s)).label,
+                                remark: s.remark || ''
+                            },
+                            context: {
+                                periodTitle: r.title,
+                                deptName: seedPayload.deptLabel || seedPayload.deptName || 'Department',
+                                deptAvg,
+                                weights: w
+                            }
+                        })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.success && data.summary) {
+                            s.aiSummary = data.summary;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('AI insight fallback used for', s.name, err);
+                }
+            }));
+
+            const deptLabel = String(seedPayload.deptLabel || seedPayload.deptName || 'Department').trim();
+
+            if (staffArray.length === 1) {
+                const s = staffArray[0];
+                const safeName = String(s.name || 'STAFF').trim();
+                const empId = String(s.empId || s.id || '').trim();
+                document.title = `KPI Report - ${safeName} (${empId}) - ${deptLabel} - ${r.title}`;
+            } else {
+                document.title = `All Staff KPI Reports - ${deptLabel} - ${r.title}`;
+            }
+
+            sheet.innerHTML = staffArray.map(buildSingleStaffHtml).join('');
+
+            window.addEventListener('afterprint', () => {
+                sheet.innerHTML = '';
+                document.title = originalTitle;
+            }, { once: true });
+
+            window.print();
         }
 
         function buildPrintReportHtml() {
@@ -894,6 +1198,36 @@
             $('syncBtn')?.addEventListener('click', fetchReportsFromBackend);
             setInterval(renderSync, 30000);
             fetchReportsFromBackend();
+
+            // 1. Bila klik butang "Print Report" pada 1 pekerja
+            $('reportTableBody')?.addEventListener('click', e => {
+                const printBtn = e.target.closest('[data-print-id]');
+                if (printBtn) {
+                    e.stopPropagation(); // Elak baris tertutup masa klik print
+                    const id = printBtn.dataset.printId;
+                    const staff = (report().staff || []).find(x => String(x.id) === String(id));
+                    if (staff) printStaffList([staff]);
+                    return;
+                }
+            });
+
+            // 2. Bila klik butang "PRINT ALL STAFF"
+            $('btnPrintReport')?.addEventListener('click', () => {
+                const sheet = $('printSheet');
+                if (!sheet) return;
+                const originalTitle = document.title;
+                const deptLabel = String(seedPayload.deptLabel || seedPayload.deptName || 'Department').trim();
+                const r = report();
+
+                document.title = `Department KPI Report - ${deptLabel} - ${r.title}`;
+                sheet.innerHTML = buildPrintReportHtml();
+                window.addEventListener('afterprint', () => {
+                    sheet.innerHTML = '';
+                    document.title = originalTitle;
+                }, { once: true });
+                window.print();
+            });
+
         });
     })();
     </script>

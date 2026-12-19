@@ -911,6 +911,7 @@ class LeaderController extends Controller
         [$matchingDeptIds, $deptName] = $this->resolveLeaderDepartment($user);
 
         $weights        = $this->getActiveKpiWeights();
+        $criteriaList   = $this->getActiveLeaderCriteria();
         $totalLeaderMax = $this->getTotalLeaderWeightage($weights);
         $thresholds     = [
             'gold'   => $weights['gold'],
@@ -1011,14 +1012,23 @@ class LeaderController extends Controller
                     $leaderScore = null;
                 }
 
+                $criteriaScores = null;
+                if ($eval && !empty($eval->criteria_scores)) {
+                    $decoded = json_decode($eval->criteria_scores, true);
+                    if (is_array($decoded)) {
+                        $criteriaScores = $decoded;
+                    }
+                }
+
                 $staffList[] = [
-                    'id'     => (string) $staff->worker_id,
-                    'empId'  => (string) $staff->worker_id,
-                    'name'   => strtoupper($staff->full_name),
-                    'task'   => $taskScore,
-                    'att'    => $attScore,
-                    'leader' => $leaderScore,
-                    'remark' => $remarkText,
+                    'id'             => (string) $staff->worker_id,
+                    'empId'          => (string) $staff->worker_id,
+                    'name'           => strtoupper($staff->full_name),
+                    'task'           => $taskScore,
+                    'att'            => $attScore,
+                    'leader'         => $leaderScore,
+                    'criteriaScores' => $criteriaScores,
+                    'remark'         => $remarkText,
                 ];
             }
 
@@ -1072,6 +1082,7 @@ class LeaderController extends Controller
                 'attendance' => $weights['attendance'],
                 'leader'     => $totalLeaderMax,
             ],
+            'criteriaList' => $criteriaList,
             'thresholds'   => $thresholds,
         ];
     }
@@ -1160,6 +1171,7 @@ class LeaderController extends Controller
                     'lock_status'    => 'LOCKED',
                 ]);
         }
+
         // Tetapkan lencana GOLD & SILVER akhir bagi jabatan untuk bulan ini
         [$matchingDeptIds] = $this->resolveLeaderDepartment($user);
         $weights   = $this->getActiveKpiWeights();
@@ -1261,6 +1273,7 @@ class LeaderController extends Controller
             'message'    => 'Permohonan buka kunci telah dihantar kepada HR untuk kelulusan.',
         ]);
     }
+
     public function recalculateReportScores(Request $request)
     {
         $request->validate(['month' => 'required|string|max:30']);
@@ -1338,6 +1351,21 @@ class LeaderController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'All staff KPI scores recalculated using latest weightages.',
+        ]);
+    }
+    public function generateStaffAiInsight(Request $request, \App\Services\AIAnalysisService $ai)
+    {
+        $validated = $request->validate([
+            'staff'   => 'required|array',
+            'context' => 'required|array',
+        ]);
+
+        $insight = $ai->generateStaffReportInsight($validated['staff'], $validated['context']);
+
+        return response()->json([
+            'success' => true,
+            'summary' => $insight['summary'],
+            'source'  => $insight['source'],
         ]);
     }
 }

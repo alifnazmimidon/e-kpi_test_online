@@ -563,6 +563,83 @@ PROMPT;
         ];
     }
 
+    /** 4. Jana Ulasan Prestasi Individu (Bahagian 4) untuk Leader Individual KPI Report */
+    public function generateStaffReportInsight(array $staffData, array $context): array
+    {
+        $name        = $staffData['name'] ?? 'Staff';
+        $empId       = $staffData['empId'] ?? $staffData['id'] ?? '';
+        $total       = $staffData['total'] ?? null;
+        $task        = $staffData['task'] ?? 0;
+        $att         = $staffData['att'] ?? 0;
+        $leader      = $staffData['leader'] ?? null;
+        $remark      = $staffData['remark'] ?? '';
+        $tier        = $staffData['tier'] ?? 'PENDING';
+        $periodTitle = $context['periodTitle'] ?? date('F Y');
+        $deptName    = $context['deptName'] ?? 'Department';
+        $deptAvg     = $context['deptAvg'] ?? null;
+        $wTasks      = $context['weights']['tasks'] ?? 40;
+        $wAtt        = $context['weights']['attendance'] ?? 20;
+        $wLeader     = $context['weights']['leader'] ?? 40;
+
+        $taskPct = $wTasks > 0 ? round(($task / $wTasks) * 100) : 0;
+        $attPct  = $wAtt > 0 ? round(($att / $wAtt) * 100) : 0;
+        $diff    = ($total !== null && $deptAvg !== null) ? round($total - $deptAvg, 1) : null;
+
+        $payload = [
+            'employee'         => "{$name} ({$empId})",
+            'department'       => $deptName,
+            'period'           => $periodTitle,
+            'overall_score'    => $total !== null ? "{$total}%" : 'Pending',
+            'status_tier'      => $tier,
+            'dept_average'     => $deptAvg !== null ? "{$deptAvg}%" : 'N/A',
+            'task_completion'  => "{$task}/{$wTasks} ({$taskPct}%)",
+            'attendance'       => "{$att}/{$wAtt} ({$attPct}%)",
+            'leader_rating'    => $leader !== null ? "{$leader}/{$wLeader}" : 'Pending',
+            'leader_remarks'   => $remark ?: 'No remarks recorded.',
+        ];
+
+        $prompt = <<<PROMPT
+You are an HR performance analyst for Infinite Loop Media Sdn Bhd.
+Write ONE concise, professional paragraph (2 to 3 sentences, maximum 60 words) for section "4. Automated Performance Insights & Recommendations" in an individual employee KPI evaluation report.
+
+Employee Evaluation Data:
+{$this->toJson($payload)}
+
+STRICT RULES:
+1. Write strictly in clear, professional English. Do NOT use Malay.
+2. NEVER use database column names with underscores.
+3. Reference the employee's real name, overall score, strongest/weakest area, comparison vs department average (if available), and give ONE actionable recommendation for the next quarter.
+
+Return ONLY valid JSON:
+{
+  "summary": "2-3 sentence performance insight and recommendation paragraph."
+}
+PROMPT;
+
+        $result = $this->callGemini($prompt, 0.35);
+
+        if (!empty($result['summary'])) {
+            return [
+                'summary' => trim($result['summary']),
+                'source'  => 'gemini-ai',
+            ];
+        }
+
+        // Fallback pintar jika API Gemini sibuk / tiada internet
+        $diffText = $diff !== null
+            ? 'This performance is ' . abs($diff) . '% ' . ($diff >= 0 ? 'above' : 'below') . " the department average ({$deptAvg}%). "
+            : '';
+
+        $rec = $taskPct < 75
+            ? 'It is recommended that the supervisor set milestone-based task targets and conduct weekly check-ins for the upcoming quarter.'
+            : 'Task performance is highly satisfactory and should be maintained or scaled further in the next quarter.';
+
+        return [
+            'summary' => "Based on the evaluation data for {$periodTitle}, {$name} achieved an overall KPI score of " . ($total !== null ? "{$total}%" : 'Pending') . " ({$tier}). Task completion stands at {$taskPct}% while attendance and discipline record stands at {$attPct}%. {$diffText}{$rec}",
+            'source'  => 'fallback',
+        ];
+    }
+
     /**
      * Fungsi teras menghantar permintaan HTTP ke Google Gemini API
      */

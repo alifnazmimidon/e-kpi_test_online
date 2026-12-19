@@ -450,4 +450,29 @@ class StaffController extends Controller
             'photo_url' => asset($relativePath),
         ]);
     }
+    public function printReport($worker_id)
+    {
+        $user = \App\Models\User::with('department')->findOrFail($worker_id);
+
+        // Contoh dummy/sambung dengan helper KPISharedHelpers korang
+        $weights = ['tasks' => 40, 'attendance' => 20, 'leader' => 40];
+        $taskScore = 35.0;
+        $attScore = 18.0;
+        $leaderScore = 34.0;
+        $totalScore = $taskScore + $attScore + $leaderScore;
+
+        return view('reports.user-report-print', [
+            'user'        => $user,
+            'period'      => 'MARCH 2026',
+            'weights'     => $weights,
+            'taskScore'   => $taskScore,
+            'attScore'    => $attScore,
+            'leaderScore' => $leaderScore,
+            'totalScore'  => $totalScore,
+            'tierLabel'   => 'GOLD QUALIFIER',
+            'remark'      => 'Prestasi konsisten sepanjang bulan.',
+            'leaderName'  => 'Team Leader',
+            'tasks'       => [], // hantar collection Task kalau ada
+        ]);
+    }
 }

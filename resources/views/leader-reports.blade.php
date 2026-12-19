@@ -742,7 +742,23 @@
                             ${tableRowsHtml}
                         </tbody>
                     </table>
-
+                    <div class="p-sig-grid">
+                        <div class="p-sig-box">
+                            <div class="p-sig-title">Prepared & Evaluated By (Team Leader):</div>
+                            <div class="p-sig-line">
+                                <strong>${esc(seedPayload.leaderName || 'Team Leader')}</strong>
+                                <span>${esc(seedPayload.deptLabel || seedPayload.deptName || '')} • Date: ________________</span>
+                            </div>
+                        </div>
+                        <div class="p-sig-box">
+                            <div class="p-sig-title">Verified & Received By (Human Resources):</div>
+                            <div class="p-sig-line">
+                                <strong>Human Resources Department</strong>
+                                <span>Authorized Representative • Date: ________________</span>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <footer class="p-doc-footer">
                         <div>
                             <strong>Filter Applied:</strong> ${esc(state.filter.toUpperCase())}${state.search.trim() ? ` &bull; <strong>Search:</strong> "${esc(state.search.trim())}"` : ''}

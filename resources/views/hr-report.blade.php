@@ -561,15 +561,29 @@
 
     function buildPdfBlob(item, snap) {
         const clean = s => String(s ?? '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-        const trunc = (s, max) => s.length > max ? s.slice(0, Math.max(1, max - 3)) + '...' : s;
+        const trunc = (s, max) => s.length > max ? s.slice(0, Math.max(1, max - 2)) + '..' : s;
 
-        const pageW = 595, pageH = 842, margin = 40;
+        // A4 Landscape untuk elak teks terpotong
+        const pageW = 842, pageH = 595, margin = 40;
         const usableW = pageW - margin * 2;
         const cols = Math.max(1, snap.headers.length);
-        const colW = usableW / cols;
-        const maxChars = Math.max(8, Math.floor((colW - 10) / 5.2));
-        const rowsPerPage = 24;
 
+        // Kira kelebaran lajur secara dinamik mengikut kandungan terpanjang
+        const rawWeights = snap.headers.map((h, c) => {
+            let maxLen = String(h).length;
+            snap.rows.forEach(r => {
+                const len = String(r[c] ?? '').length;
+                if (len > maxLen) maxLen = len;
+            });
+            return Math.min(Math.max(maxLen, 8), 38);
+        });
+        const totalWeight = rawWeights.reduce((a, b) => a + b, 0) || 1;
+        const colWidths = rawWeights.map(w => (w / totalWeight) * usableW);
+        const colOffsets = [];
+        let accX = margin;
+        colWidths.forEach(w => { colOffsets.push(accX); accX += w; });
+
+        const rowsPerPage = 16;
         const chunks = [];
         const totalRows = Math.max(1, snap.rows.length);
         for (let i = 0; i < totalRows; i += rowsPerPage) {
@@ -578,41 +592,81 @@
 
         const pageStreams = chunks.map((pageRows, pIdx) => {
             const ops = [];
-            ops.push('0.89 0.11 0.14 rg');
-            ops.push(`${margin} ${pageH - 58} ${usableW} 4 re f`);
-            ops.push('0.09 0.09 0.11 rg');
-            ops.push(`BT /F2 15 Tf ${margin} ${pageH - 46} Td (E-KPI SYSTEM - ${clean(item.typeName.toUpperCase())}) Tj ET`);
-            ops.push('0.35 0.35 0.40 rg');
-            ops.push(`BT /F1 9 Tf ${margin} ${pageH - 74} Td (File: ${clean(item.title)}   |   Quarter: ${clean(item.quarter)}   |   Department: ${clean(item.deptLabel || item.dept)}   |   Date: ${clean(fmtDate(item.createdAt))}) Tj ET`);
+            const isLastPage = pIdx === chunks.length - 1;
 
-            let y = pageH - 106;
-            const rowH = 24;
-            ops.push('0.09 0.09 0.11 rg');
+            // Header / Letterhead Korporat (Navy Slate)
+            ops.push('0.06 0.09 0.16 rg');
+            ops.push(`${margin} ${pageH - 70} ${usableW} 2.5 re f`);
+            ops.push('0.35 0.40 0.47 rg');
+            ops.push(`BT /F2 8 Tf ${margin} ${pageH - 36} Td (E-KPI PERFORMANCE MANAGEMENT SYSTEM  |  CONFIDENTIAL HR REPORT) Tj ET`);
+            ops.push('0.06 0.09 0.16 rg');
+            ops.push(`BT /F2 16 Tf ${margin} ${pageH - 56} Td (${clean(item.typeName.toUpperCase())}) Tj ET`);
+
+            // Kotak Meta Laporan
+            ops.push('0.97 0.98 0.99 rg');
+            ops.push(`${margin} ${pageH - 102} ${usableW} 22 re f`);
+            ops.push('0.80 0.84 0.88 RG 0.5 w');
+            ops.push(`${margin} ${pageH - 102} ${usableW} 22 re S`);
+            ops.push('0.20 0.25 0.33 rg');
+            const metaText = `File: ${item.title}    |    Period: ${item.quarter}    |    Department: ${item.deptLabel || item.dept}    |    Generated: ${fmtDate(item.createdAt)}`;
+            ops.push(`BT /F1 8.5 Tf ${margin + 8} ${pageH - 94} Td (${clean(metaText)}) Tj ET`);
+
+            // Table Header
+            let y = pageH - 134;
+            const rowH = 22;
+            ops.push('0.06 0.09 0.16 rg');
             ops.push(`${margin} ${y} ${usableW} ${rowH} re f`);
             ops.push('1 1 1 rg');
             snap.headers.forEach((h, c) => {
-                const x = margin + c * colW + 6;
-                ops.push(`BT /F2 9 Tf ${x.toFixed(1)} ${y + 8} Td (${clean(trunc(String(h), maxChars))}) Tj ET`);
+                const maxC = Math.max(8, Math.floor((colWidths[c] - 10) / 4.8));
+                ops.push(`BT /F2 8.5 Tf ${(colOffsets[c] + 6).toFixed(1)} ${y + 7} Td (${clean(trunc(String(h), maxC))}) Tj ET`);
             });
 
+            // Table Rows
             pageRows.forEach((r, rIdx) => {
                 y -= rowH;
                 if (rIdx % 2 === 1) {
-                    ops.push('0.97 0.97 0.98 rg');
+                    ops.push('0.97 0.98 0.99 rg');
                     ops.push(`${margin} ${y} ${usableW} ${rowH} re f`);
                 }
-                ops.push('0.85 0.85 0.88 RG 0.5 w');
+                ops.push('0.80 0.84 0.88 RG 0.4 w');
                 ops.push(`${margin} ${y} m ${margin + usableW} ${y} l S`);
-                ops.push('0.12 0.12 0.15 rg');
+                ops.push('0.06 0.09 0.16 rg');
                 r.forEach((val, c) => {
-                    const x = margin + c * colW + 6;
-                    ops.push(`BT /F1 9 Tf ${x.toFixed(1)} ${y + 8} Td (${clean(trunc(String(val), maxChars))}) Tj ET`);
+                    const maxC = Math.max(8, Math.floor((colWidths[c] - 10) / 4.6));
+                    const isStatus = snap.headers[c] === 'Status';
+                    ops.push(`BT ${isStatus ? '/F2' : '/F1'} 8.5 Tf ${(colOffsets[c] + 6).toFixed(1)} ${y + 7} Td (${clean(trunc(String(val ?? ''), maxC))}) Tj ET`);
                 });
             });
 
-            ops.push('0.45 0.45 0.50 rg');
-            ops.push(`BT /F1 8 Tf ${margin} 28 Td (Generated by ILM Groups E-KPI System) Tj ET`);
-            ops.push(`BT /F1 8 Tf ${pageW - margin - 55} 28 Td (Page ${pIdx + 1} of ${chunks.length}) Tj ET`);
+            // Garis bawah & tepi luar jadual
+            const tableTop = pageH - 134 + rowH;
+            const tableH = tableTop - y;
+            ops.push('0.80 0.84 0.88 RG 0.6 w');
+            ops.push(`${margin} ${y} ${usableW} ${tableH} re S`);
+
+            // Ruangan Tandatangan Rasmi (Muka surat terakhir sahaja)
+            if (isLastPage) {
+                const sigY = Math.max(82, y - 62);
+                ops.push('0.28 0.33 0.41 rg');
+                ops.push(`BT /F2 8 Tf ${margin} ${sigY + 34} Td (PREPARED BY (HUMAN RESOURCES):) Tj ET`);
+                ops.push(`BT /F2 8 Tf ${margin + 320} ${sigY + 34} Td (VERIFIED & APPROVED BY (MANAGEMENT):) Tj ET`);
+
+                ops.push('0.06 0.09 0.16 RG 0.7 w');
+                ops.push(`${margin} ${sigY} m ${margin + 210} ${sigY} l S`);
+                ops.push(`${margin + 320} ${sigY} m ${margin + 530} ${sigY} l S`);
+
+                ops.push('0.39 0.45 0.55 rg');
+                ops.push(`BT /F1 8 Tf ${margin} ${sigY - 12} Td (Name / Designation  |  Date: ____________) Tj ET`);
+                ops.push(`BT /F1 8 Tf ${margin + 320} ${sigY - 12} Td (Name / Designation  |  Date: ____________) Tj ET`);
+            }
+
+            // Footer Dokumen
+            ops.push('0.80 0.84 0.88 RG 0.5 w');
+            ops.push(`${margin} 38 m ${margin + usableW} 38 l S`);
+            ops.push('0.39 0.45 0.55 rg');
+            ops.push(`BT /F1 8 Tf ${margin} 26 Td (Generated by ILM Groups E-KPI System  |  Official Confidential Record) Tj ET`);
+            ops.push(`BT /F1 8 Tf ${pageW - margin - 58} 26 Td (Page ${pIdx + 1} of ${chunks.length}) Tj ET`);
             return ops.join('\n');
         });
 
@@ -645,7 +699,7 @@
 
         return new Blob([pdf], { type: 'application/pdf' });
     }
-
+    
     function buildXlsxBlob(item, snap) {
         const xmlEsc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({
             '&': '\x26amp;',

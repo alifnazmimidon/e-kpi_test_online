@@ -27,6 +27,11 @@
 @section('content')
     <main class="report-main-container" id="main">
 
+        @include('partials.top-section', [
+    'eyebrow'  => 'HR Analytics & Exports',
+    'title'    => 'Reports Generation Center',
+    'subtitle' => 'Generate, preview, and download official PDF, CSV, and XLSX performance reports from live records.',
+    ])
         <!-- METRIC SUMMARY STRIP -->
         <section class="report-stats-grid" aria-label="Report statistics">
             <div class="report-stat-card reveal" style="--i:2">
@@ -79,7 +84,7 @@
                         <option value="dept_summary">Quarterly Department Performance Summary</option>
                         <option value="individual_audit">Employee Individual KPI Evaluation Audit</option>
                         <option value="attendance_impact">Emergency Leave & Attendance Impact</option>
-                        <option value="workload_health">Overload & Workload Health Analysis</option>
+                        <option value="workload_health">At-Risk & Workload Health Analysis</option>
                     </select>
                 </div>
 
@@ -103,12 +108,14 @@
                 <div class="filter-item">
                     <label for="departmentSelect">DEPARTMENT :</label>
                     <select id="departmentSelect" class="select-pill">
-                        <option value="ALL">ALL DEPARTMENTS</option>
-                        <option value="WEBTECH">Webtech</option>
-                        <option value="RND">R&D</option>
-                        <option value="VIDEO">Video Production</option>
-                        <option value="GRAPHIC">Graphic Design</option>
-                    </select>
+                    <option value="ALL">ALL DEPARTMENTS</option>
+                    <option value="WEBTECH">WebTech</option>
+                    <option value="PRODUCTION TEAM">Production Team</option>
+                    <option value="CREATIVE MEDIA">Creative Media</option>
+                    <option value="MARKETING">Marketing</option>
+                    <option value="BUSINESS DEVELOPMENT">Business Development</option>
+                    <option value="MANAGEMENT">Management</option>
+                </select>
                 </div>
 
                 <button type="button" class="reset-filters" id="resetFilters"><svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>Reset</button>
@@ -289,11 +296,11 @@
     const currentQuarterFallback = `Q${Math.ceil((new Date().getMonth() + 1) / 3)}-${new Date().getFullYear()}`;
 
     const DEFAULTS = {
-        exportFormat: 'pdf',
-        reportType: 'dept_summary',
-        quarterSelect: quarterEl?.options[0]?.value || currentQuarterFallback,
-        departmentSelect: 'ALL'
-    };
+    exportFormat: 'pdf',
+    reportType: 'dept_summary',
+    quarterSelect: currentQuarterFallback,
+    departmentSelect: 'ALL'
+};
     const pendingDeletes = new Map();
 
     function relTime(d) {
@@ -513,7 +520,16 @@
         if (card && !prefersReduced) { card.classList.remove('enter', 'new'); card.classList.add('leaving'); setTimeout(done, 220); } else done();
     }
 
-    const ST = { PASSED: ['ok', 'check'], NORMAL: ['ok', 'check'], APPROVED: ['ok', 'check'], GOOD: ['info', 'info'], WATCH: ['warn', 'alert-circle'], RISK: ['bad', 'alert-circle'], DEDUCTED: ['bad', 'alert-circle'] };
+    const ST = {
+        PASSED: ['ok', 'check'],
+        NORMAL: ['ok', 'check'],
+        APPROVED: ['ok', 'check'],
+        GOOD: ['info', 'info'],
+        WATCH: ['warn', 'alert-circle'],
+        RISK: ['bad', 'alert-circle'],
+        'AT-RISK': ['bad', 'alert-circle'],
+        DEDUCTED: ['bad', 'alert-circle']
+    };
 
     function getSnapshot(item) {
         if (item.snapshot && Array.isArray(item.snapshot.headers) && Array.isArray(item.snapshot.rows)) {

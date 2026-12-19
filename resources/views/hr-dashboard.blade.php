@@ -174,7 +174,7 @@
                          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openOverloadModal();}"
                          title="Click to view overloaded staff list">
                         <div class="card-header-row">
-                            <h3>Unhealthy / Overload</h3>
+                            <h3>At-Risk Staff</h3>
                             <div class="card-icon red"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></div>
                         </div>
                         <div class="summary-value danger-value" id="overloadVal">
@@ -508,7 +508,7 @@
             <div class="ai-modal-header">
                 <h3 id="overloadModalTitle">
                     <svg class="icon" style="width:18px;height:18px;color:#fb7185;" aria-hidden="true"><use href="#i-alert"/></svg>
-                    Unhealthy / Overload Staff (<span id="overloadModalCount">{{ $unhealthyStaffCount ?? 0 }}</span>)
+                    At-Risk Staff (<span id="overloadModalCount">{{ $unhealthyStaffCount ?? 0 }}</span>)
                 </h3>
                 <button type="button" class="ai-modal-close" onclick="closeOverloadModal()" aria-label="Close">&times;</button>
             </div>

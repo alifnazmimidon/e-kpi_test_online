@@ -741,7 +741,7 @@
             const secHeadingStyle = 'font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:#0f172a; margin:14px 0 5px; text-align:left;';
 
             return `
-                <div class="print-page print-report print-staff-page" style="display: flex; flex-direction: column; height: 266mm; box-sizing: border-box;">
+                <div class="print-page print-report print-staff-page" style="display: flex; flex-direction: column; height: 285mm; box-sizing: border-box;">
                     <header class="p-doc-header" style="align-items: center; margin-bottom: 12px; padding-bottom: 10px;">
                         <div class="p-brand-wrap" style="align-items: center;">
                             <img src="${esc(PRINT_LOGO_URL)}" alt="Infinite Loop Media Sdn Bhd Logo" class="p-logo" style="width: 56px;">

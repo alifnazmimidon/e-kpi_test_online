@@ -1311,23 +1311,61 @@ button.row-cta:hover {
     font-size: 9px;
     color: #64748b;
 }
-
 @media print {
     @page {
         size: A4 portrait;
-        margin: 14mm 12mm;
+        margin: 0; /* Buang tarikh & URL browser */
     }
+
+    html,
+    body,
+    :is([data-theme="dark"], .dark, .dark-mode) html,
+    :is([data-theme="dark"], .dark, .dark-mode) body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #0f172a !important;
+    }
+
     body > *:not(#printSheet) {
         display: none !important;
     }
+
     #printSheet {
         display: block !important;
-    }
-    body,
-    :is([data-theme="dark"], .dark, .dark-mode) body {
+        padding: 0 !important;
         background: #ffffff !important;
-        color: #0f172a !important;
+        background-image: none !important;
     }
+
+    .print-page {
+        padding: 12mm 14mm 12mm 14mm !important;
+        box-sizing: border-box;
+        height: 297mm !important;      /* Ganti min-height: auto */
+        display: flex !important;      /* Ganti display: block supaya margin-top: auto jalan */
+        flex-direction: column !important;
+        background: #ffffff !important;
+        background-image: none !important;
+        page-break-after: always;
+    }
+    .p-doc-header {
+        padding-bottom: 10px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .p-logo {
+        width: 54px !important;
+    }
+
+    .p-doc-title {
+        font-size: 15px !important;
+    }
+
+    .p-doc-footer {
+        margin-top: 20px !important;
+        padding-top: 8px !important;
+        border-top: 1px solid #cbd5e1;
+    }
+
     * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;

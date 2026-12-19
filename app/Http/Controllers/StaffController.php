@@ -123,13 +123,37 @@ class StaffController extends Controller
             }
         }
 
-        if ($monthlyScore >= 90) {
+        $setting           = KpiSetting::first();
+        $goldThreshold     = (float) ($setting->gold_threshold ?? 85);
+        $bronzeThreshold   = (float) ($setting->bronze_threshold ?? 65);
+        $underKpiThreshold = max(0, $bronzeThreshold - 10);
+
+        $qMeta    = $this->getQuarterMetaForDate((int) date('Y'), (int) date('n'));
+        $daysLeft = (int) ($qMeta['daysLeft'] ?? 99);
+
+        if ($monthlyScore >= $goldThreshold) {
             $this->pushWorkerNotification(
                 $workerId,
                 'kpi',
                 'Gold Tier KPI Achieved',
-                "Great work! Your current KPI score is {$monthlyScore}% (above the 90% Gold Tier benchmark).",
+                "Great work! Your current KPI score is {$monthlyScore}% (above the {$goldThreshold}% Gold Tier benchmark).",
                 "kpi_gold_{$ymKey}"
+            );
+        } elseif ($daysLeft >= 0 && $daysLeft <= 7 && $monthlyScore <= $underKpiThreshold) {
+            $this->pushWorkerNotification(
+                $workerId,
+                'kpi',
+                "KPI Deadline Reminder ({$daysLeft} days left)",
+                "Your current KPI score is {$monthlyScore}% (at-risk: ≤ {$underKpiThreshold}%). Please complete your pending tasks before {$qMeta['dueDateLabel']}.",
+                "kpi_deadline_reminder_{$ymKey}_7d"
+            );
+        } elseif ($monthlyScore <= $underKpiThreshold) {
+            $this->pushWorkerNotification(
+                $workerId,
+                'kpi',
+                'Performance Alert: Needs Attention',
+                "Your current KPI score is {$monthlyScore}% (below the {$underKpiThreshold}% threshold). Focus on completing pending tasks before the quarter deadline ({$qMeta['dueDateLabel']}).",
+                "kpi_at_risk_{$ymKey}"
             );
         } elseif ($monthlyScore < $deptTarget) {
             $this->pushWorkerNotification(

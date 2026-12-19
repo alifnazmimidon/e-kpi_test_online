@@ -6,7 +6,7 @@ use App\Models\Department;
 use App\Models\KpiSetting;
 use App\Models\User;
 use App\Services\AIAnalysisService;
-use App\Traits\KpiSharedHelpers;
+use App\Traits\KPISharedHelpers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -42,6 +42,8 @@ class HRController extends Controller
         $tasksWeight  = (float) ($kpiSetting->tasks_weightage ?? 40);
         $attWeight    = (float) ($kpiSetting->attendance_weightage ?? 20);
         $leaderWeight = (float) ($kpiSetting->leader_weightage ?? 40);
+        $bronzeThreshold   = (float) ($kpiSetting->bronze_threshold ?? 65);
+        $underKpiThreshold = max(0, $bronzeThreshold - 10);
 
         $evalYear  = (int) date('Y');
         $evalMonth = (int) date('n');
@@ -51,12 +53,12 @@ class HRController extends Controller
             ->orderBy('kpi_score', 'asc')
             ->get();
 
-        $rawOverloaded = $allStaff->map(function ($u) use ($deptNamesById, $unfinishedTasksByWorker, $tasksWeight, $attWeight, $leaderWeight, $evalYear, $evalMonth) {
-            $breakdown = $this->getWorkerMonthlyTaskBreakdown($u->worker_id, $evalYear, $evalMonth);
-            $isLowKpi  = (float) ($u->kpi_score ?? 0) < 75;
-            $isOverload = $breakdown['is_overloaded'];
+        $rawOverloaded = $allStaff->map(function ($u) use ($deptNamesById, $unfinishedTasksByWorker, $tasksWeight, $attWeight, $leaderWeight, $underKpiThreshold, $evalYear, $evalMonth) {
+            $kpiScore = (float) ($u->kpi_score ?? 0);
+            $isLowKpi = $kpiScore <= $underKpiThreshold;
 
-            if (!$isLowKpi && !$isOverload) {
+            // Hanya ambil staf yang skor KPI <= (Bronze - 10), contoh: <= 55%
+            if (!$isLowKpi) {
                 return null;
             }
 
@@ -71,8 +73,8 @@ class HRController extends Controller
                         : asset('storage/' . $clean));
             }
 
-            $deptName  = strtoupper(trim($deptNamesById[$u->department_id] ?? 'GENERAL'));
-            $pending   = (int) ($unfinishedTasksByWorker[$u->worker_id] ?? 0);
+            $deptName = strtoupper(trim($deptNamesById[$u->department_id] ?? 'GENERAL'));
+            $pending  = (int) ($unfinishedTasksByWorker[$u->worker_id] ?? 0);
 
             $latestEval = DB::table('monthly_evaluations')
                 ->where('worker_id', $u->worker_id)
@@ -80,25 +82,21 @@ class HRController extends Controller
                 ->orderByDesc('evaluation_month')
                 ->first();
 
-            if ($isOverload && !$isLowKpi) {
-                $issueTag = "Overload ({$breakdown['assigned_points']} pts • +{$breakdown['overload_bonus']}% Bonus)";
-            } elseif ($isOverload && $isLowKpi) {
-                $issueTag = "Overload & Low Completion ({$breakdown['hard_pending']}H, {$breakdown['easy_pending']}E left)";
-            } elseif ($pending >= 3 || ($latestEval && ((float) $latestEval->tasks_score / max(1, $tasksWeight)) < 0.70)) {
-                $issueTag = "Unhealthy: Low Task Completion ({$breakdown['hard_pending']}H, {$breakdown['easy_pending']}E left)";
+            if ($pending >= 3 || ($latestEval && ((float) $latestEval->tasks_score / max(1, $tasksWeight)) < 0.70)) {
+                $issueTag = "Needs Attention: Low Task Completion ({$pending} pending)";
             } elseif ($latestEval && ((float) $latestEval->attendance_score / max(1, $attWeight)) < 0.85) {
-                $issueTag = 'Unhealthy: Attendance Shortfall';
+                $issueTag = 'Needs Attention: Attendance Shortfall';
             } elseif ($latestEval && (float) $latestEval->leader_score > 0 && ((float) $latestEval->leader_score / max(1, $leaderWeight)) < 0.70) {
-                $issueTag = 'Unhealthy: Low Leader Rating';
+                $issueTag = 'Needs Attention: Low Leader Rating';
             } else {
-                $issueTag = 'Unhealthy: KPI Below 75%';
+                $issueTag = "At-Risk: KPI ≤ {$underKpiThreshold}%";
             }
 
             return [
                 'worker_id'        => $u->worker_id,
                 'full_name'        => $u->full_name,
                 'department'       => $deptName,
-                'kpi_score'        => round((float) ($u->kpi_score ?? 0), 1),
+                'kpi_score'        => round($kpiScore, 1),
                 'unfinished_tasks' => $pending,
                 'issue_tag'        => $issueTag,
                 'profile_photo'    => $photoUrl,
@@ -563,7 +561,7 @@ class HRController extends Controller
 
         $formatted = Carbon::parse($dueDate)->format('d M Y');
 
-        return back()->with('success', "Tarikh akhir penghantaran laporan bagi {$quarter} ({$year}) telah ditetapkan kepada {$formatted}.");
+return back()->with('success', "The report submission deadline for {$quarter} ({$year}) has been set to {$formatted}.");
     }
 
     public function updateStaffTasks(Request $request)
@@ -733,7 +731,7 @@ class HRController extends Controller
             'DEPT_SUMMARY'      => ['type' => 'dept_summary',      'label' => 'Quarterly Department Performance Summary'],
             'EOM_WINNERS'       => ['type' => 'individual_audit',  'label' => 'Employee Individual KPI Evaluation Audit'],
             'LEAVE_AUDIT'       => ['type' => 'attendance_impact', 'label' => 'Attendance Performance Impact'],
-            'EXECUTIVE_SUMMARY' => ['type' => 'workload_health',   'label' => 'Overload & Workload Health Analysis'],
+            'EXECUTIVE_SUMMARY' => ['type' => 'workload_health', 'label' => 'At-Risk & Workload Health Analysis'],
         ];
 
         $archives = $rows->map(function ($row) use ($typeReverseMap) {
@@ -792,28 +790,37 @@ class HRController extends Controller
         $qMonths     = $quarterMap[$quarter] ?? [10, 11, 12];
         $monthNames  = [1=>'Jan',2=>'Feb',3=>'Mar',4=>'Apr',5=>'May',6=>'Jun',7=>'Jul',8=>'Aug',9=>'Sep',10=>'Oct',11=>'Nov',12=>'Dec'];
 
-        $deptMap = [
-            'WEBTECH' => 'WebTech',
-            'RND'     => 'R&D',
-            'VIDEO'   => 'Video Production',
-            'GRAPHIC' => 'Graphic Design',
+       $deptMap = [
+            'WEBTECH'              => 'WebTech',
+            'PRODUCTION TEAM'      => 'Production Team',
+            'CREATIVE MEDIA'       => 'Creative Media',
+            'MARKETING'            => 'Marketing',
+            'BUSINESS DEVELOPMENT' => 'Business Development',
+            'MANAGEMENT'           => 'Management',
+            'RND'                  => 'R&D',
+            'VIDEO'                => 'Video Production',
+            'GRAPHIC'              => 'Graphic Design',
         ];
 
         $typeLabels = [
             'dept_summary'      => 'Quarterly Department Performance Summary',
             'individual_audit'  => 'Employee Individual KPI Evaluation Audit',
             'attendance_impact' => 'Attendance Performance Impact',
-            'workload_health'   => 'Overload & Workload Health Analysis',
+            'workload_health'   => 'At-Risk & Workload Health Analysis',
         ];
 
         $deptLabels = [
-            'ALL'     => 'ALL DEPARTMENTS',
-            'WEBTECH' => 'Webtech',
-            'RND'     => 'R&D',
-            'VIDEO'   => 'Video Production',
-            'GRAPHIC' => 'Graphic Design',
+            'ALL'                  => 'ALL DEPARTMENTS',
+            'WEBTECH'              => 'WebTech',
+            'PRODUCTION TEAM'      => 'Production Team',
+            'CREATIVE MEDIA'       => 'Creative Media',
+            'MARKETING'            => 'Marketing',
+            'BUSINESS DEVELOPMENT' => 'Business Development',
+            'MANAGEMENT'           => 'Management',
+            'RND'                  => 'R&D',
+            'VIDEO'                => 'Video Production',
+            'GRAPHIC'              => 'Graphic Design',
         ];
-
         $deptQuery = Department::where('quarter', $quarter);
         if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
             $deptQuery->where('department_name', 'LIKE', '%' . $deptMap[$deptCode] . '%');
@@ -893,30 +900,35 @@ class HRController extends Controller
                 ];
             }
         } elseif ($type === 'workload_health') {
-            $headers = ['Department', 'Total Staff', 'Quarter Tasks', 'Overloaded Staff', 'Status'];
+            $kpiSetting        = KpiSetting::first();
+            $bronzeThreshold   = (float) ($kpiSetting->bronze_threshold ?? 65);
+            $underKpiThreshold = max(0, $bronzeThreshold - 10);
+
+            $headers = ['Department', 'Total Staff', 'Quarter Tasks', 'At-Risk Staff', 'Status'];
 
             foreach ($departments->unique('department_name') as $d) {
-                $allIds = Department::where('department_name', $d->department_name)->pluck('department_id');
-                $staffQuery = User::whereIn('department_id', $allIds)->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER']);
-                $staffCount = (clone $staffQuery)->count();
-                $overloaded = (clone $staffQuery)->where('kpi_score', '<', 75)->count();
-                $workerIds  = (clone $staffQuery)->pluck('worker_id');
+                $allIds      = Department::where('department_name', $d->department_name)->pluck('department_id');
+                $staffQuery  = User::whereIn('department_id', $allIds)->whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER']);
+                $staffCount  = (clone $staffQuery)->count();
+                $atRiskCount = (clone $staffQuery)->where('kpi_score', '<=', $underKpiThreshold)->count();
+                $workerIds   = (clone $staffQuery)->pluck('worker_id');
+
                 $activeTasks = DB::table('tasks_etracker')
                     ->whereIn('worker_id', $workerIds)
                     ->whereRaw('YEAR(COALESCE(completion_date, synced_at)) = ?', [$reportYear])
                     ->whereRaw('MONTH(COALESCE(completion_date, synced_at)) IN (' . implode(',', $qMonths) . ')')
                     ->count();
 
-                $status = $overloaded >= 2 ? 'RISK' : ($overloaded === 1 ? 'WATCH' : 'NORMAL');
+                $status = $atRiskCount >= 2 ? 'RISK' : ($atRiskCount === 1 ? 'WATCH' : 'NORMAL');
                 $rows[] = [
                     $d->department_name,
                     $staffCount . ' Staff',
                     $activeTasks . ' Tasks',
-                    (string) $overloaded,
+                    (string) $atRiskCount,
                     $status
                 ];
             }
-        } else {
+        }else {
             $headers = ['Department', 'Target', 'Quarter Avg', 'Monthly Reports (HR)', 'Status'];
 
             foreach ($departments->unique('department_name') as $d) {

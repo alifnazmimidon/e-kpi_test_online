@@ -428,19 +428,17 @@
 
                 <div class="kpi-section-body">
                     <div class="workload-toolbar">
-                        <div class="dept-filter-pills" id="deptFilterPills">
-                            <button type="button" class="dept-pill-btn active" data-dept="all">
-                                All ({{ $staffCollection->count() }})
-                            </button>
+                        <div class="dept-filter-wrap">
+                            <label for="deptFilterSelect" class="dept-filter-label">Department:</label>
+                            <select id="deptFilterSelect" class="dept-filter-select" aria-label="Filter staff by department">
+                            <option value="all" data-dept-label="All">All</option>
                             @foreach($allDepartments as $deptName)
                                 @php $countInDept = $deptCounts[strtolower(trim($deptName))] ?? 0; @endphp
-                                <button type="button"
-                                        class="dept-pill-btn {{ $countInDept === 0 ? 'empty-dept' : '' }}"
-                                        data-dept="{{ strtolower(trim($deptName)) }}"
-                                        data-dept-label="{{ $deptName }}">
+                                <option value="{{ strtolower(trim($deptName)) }}" data-dept-label="{{ $deptName }}">
                                     {{ $deptName }} ({{ $countInDept }})
-                                </button>
+                                </option>
                             @endforeach
+                        </select>
                         </div>
 
                         <div class="search-box">
@@ -905,14 +903,11 @@
 
         $('staffWorkloadSearch')?.addEventListener('input', filterWorkloadRows);
 
-        document.querySelectorAll('#deptFilterPills .dept-pill-btn').forEach(btn => {
-            btn.addEventListener('click', function () {
-                document.querySelectorAll('#deptFilterPills .dept-pill-btn').forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                activeDeptFilter = (this.getAttribute('data-dept') || 'all').trim();
-                activeDeptLabel  = this.getAttribute('data-dept-label') || 'All';
-                filterWorkloadRows();
-            });
+        $('deptFilterSelect')?.addEventListener('change', function () {
+            const selectedOpt = this.options[this.selectedIndex];
+            activeDeptFilter = (this.value || 'all').trim();
+            activeDeptLabel  = selectedOpt?.getAttribute('data-dept-label') || 'All';
+            filterWorkloadRows();
         });
 
         $('workloadModalBackdrop')?.addEventListener('click', function (e) {

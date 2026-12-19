@@ -631,7 +631,7 @@ button { touch-action: manipulation; }
     position: relative;
 }
 .badge-user.rank-1 .user-avatar { border-color: #f59e0b; }
-.badge-user.rank-2 .user-avatar { border-color: #94a3b8; }
+.badge-user.rank-2 .user-avatar { border-color: #0284c7; }
 .badge-user.rank-3 .user-avatar { border-color: #ea580c; }
 
 .rank-icon {
@@ -641,18 +641,17 @@ button { touch-action: manipulation; }
     font-size: 11px; box-shadow: 0 0 0 1.5px #ffffff;
 }
 .rank-1 .rank-icon { color: #b45309; }
-.rank-2 .rank-icon { color: #475569; }
+.rank-2 .rank-icon { color: #0369a1; }
 .rank-3 .rank-icon { color: #c2410c; }
 
 .badge-user .name { font-size: 14px; font-weight: 600; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge-user .rank-badge {
     font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 12px; flex-shrink: 0; white-space: nowrap;
-    background: #f1f5f9; color: #64748b; font-variant-numeric: tabular-nums;
+    background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; font-variant-numeric: tabular-nums;
 }
-.badge-user.rank-1 .rank-badge { background: #fef3c7; color: #b45309; }
-.badge-user.rank-2 .rank-badge { background: #e2e8f0; color: #475569; }
-.badge-user.rank-3 .rank-badge { background: #ffedd5; color: #c2410c; }
-
+.badge-user.rank-1 .rank-badge { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.badge-user.rank-2 .rank-badge { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+.badge-user.rank-3 .rank-badge { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
 /* AI ANALYTICS */
 .ai-header {
     min-height: 52px; padding: 8px 18px;

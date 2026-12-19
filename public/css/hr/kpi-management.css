@@ -1678,3 +1678,61 @@ html[data-theme="dark"] .status-pill.pending {
 :is([data-theme="dark"], .dark, .dark-mode) .lock-100-track {
     background: #334155;
 }
+/* ==========================================================================
+   DEPARTMENT FILTER DROPDOWN (REPLACES PILLS)
+   ========================================================================== */
+.dept-filter-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dept-filter-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ekpi-text-muted, #64748b);
+    white-space: nowrap;
+}
+
+.dept-filter-select {
+    appearance: none;
+    height: 36px;
+    padding: 0 34px 0 12px;
+    border-radius: 9px;
+    border: 1.5px solid var(--ekpi-border-strong, #cbd5e1);
+    background-color: var(--ekpi-surface, #ffffff);
+    color: var(--ekpi-text, #0f172a);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dept-filter-select:hover {
+    border-color: var(--ekpi-brand, #dc2626);
+}
+
+.dept-filter-select:focus {
+    outline: none;
+    border-color: var(--ekpi-brand, #dc2626);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+/* Dark Mode Sync */
+:is([data-theme="dark"], .dark, .dark-mode) .dept-filter-select {
+    background-color: #0f172a !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 700px) {
+    .dept-filter-wrap,
+    .dept-filter-select {
+        width: 100%;
+    }
+}

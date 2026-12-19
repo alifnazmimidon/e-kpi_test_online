@@ -506,9 +506,10 @@
             const remarkBlock = s.remark
                 ? `<div class="detail-remark"><strong>Leader Justification:</strong> ${esc(s.remark)}</div>`
                 : '';
+            const printBtn = `<button type="button" class="row-cta row-cta-sm" data-print-id="${esc(s.id)}">${icon('printer')} Print Report</button>`;
             const actionBlock = s.leader === null
-                ? `<a class="row-cta" href="${rateUrl}">Complete evaluation ${icon('arrow-right')}</a>`
-                : `<div class="detail-meta-actions"><span class="detail-note">Evaluated by <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong> • Last saved ${fmtDateTime(r.draftAt)}</span><a class="row-cta row-cta-sm" href="${rateUrl}">View / Edit Rating ${icon('arrow-right')}</a></div>`;
+                ? `<div class="detail-meta-actions">${printBtn}<a class="row-cta" href="${rateUrl}">Complete evaluation ${icon('arrow-right')}</a></div>`
+                : `<div class="detail-meta-actions"><span class="detail-note">Evaluated by <strong>${esc(r.submittedBy || seedPayload.leaderName || 'Team Leader')}</strong> • Last saved ${fmtDateTime(r.draftAt)}</span><div style="display:flex;gap:8px;">${printBtn}<a class="row-cta row-cta-sm" href="${rateUrl}">View / Edit Rating ${icon('arrow-right')}</a></div></div>`;
             return `<div class="detail-inner">
                 <div class="detail-grid">
                     <div class="detail-item"><span>Employee ID</span><strong>${esc(s.empId || s.id)}</strong></div>
@@ -1061,7 +1062,7 @@
                             </div>
                         </div>
                     </div>
-
+                    
                     <footer class="p-doc-footer">
                         <div>
                             <strong>Filter Applied:</strong> ${esc(state.filter.toUpperCase())}${state.search.trim() ? ` &bull; <strong>Search:</strong> "${esc(state.search.trim())}"` : ''}
@@ -1069,129 +1070,6 @@
                         <div>
                             Showing ${rows.length} of ${all.length} team member${all.length === 1 ? '' : 's'} &bull; System Generated Report
                         </div>
-                    </footer>
-                </div>
-            `;
-        }
-
-        function buildIndividualPrintHtml(s) {
-            const w = getWeights();
-            const r = report();
-            const total = totalOf(s);
-            const tier = tierOf(total);
-            const deptTitle = esc(seedPayload.deptLabel || seedPayload.deptName || 'Department');
-            const deptCode = esc(seedPayload.deptName || 'DEPT');
-            const generatedAt = fmtDateTime(new Date());
-            const fmtNum = v => v === null ? '—' : Number(v).toFixed(1);
-            const totalStr = total === null ? '—' : `${total.toFixed(1)}%`;
-
-            return `
-                <div class="print-page print-report">
-                    <header class="p-doc-header">
-                        <div class="p-brand-wrap">
-                            <img src="${esc(PRINT_LOGO_URL)}" alt="Infinite Loop Media Sdn Bhd Logo" class="p-logo">
-                            <div>
-                                <div class="p-eyebrow">E-KPI PERFORMANCE MANAGEMENT SYSTEM</div>
-                                <h1 class="p-doc-title">INDIVIDUAL STAFF KPI REPORT</h1>
-                                <p class="p-doc-sub">${deptTitle} (${deptCode}) • Period: <strong>${esc(r.title)}</strong> (${esc(r.quarter || 'Q1')})</p>
-                            </div>
-                        </div>
-                        <div class="p-meta-box">
-                            <div><span>Employee ID</span><strong>${esc(s.empId || s.id)}</strong></div>
-                            <div><span>Report Status</span><strong>${esc((r.lockStatus || 'OPEN').toUpperCase())}</strong></div>
-                            <div><span>Generated On</span><strong>${esc(generatedAt)}</strong></div>
-                        </div>
-                    </header>
-
-                    <section class="p-kpis" style="grid-template-columns: 2fr 1fr 1fr;">
-                        <div class="p-kpi-card">
-                            <span>Staff Name</span>
-                            <strong style="font-size:13px;">${esc(s.name)}</strong>
-                        </div>
-                        <div class="p-kpi-card">
-                            <span>Total KPI Score</span>
-                            <strong>${totalStr}</strong>
-                        </div>
-                        <div class="p-kpi-card">
-                            <span>Achievement Tier</span>
-                            <strong style="font-size:12px;">${esc(tier.label)}</strong>
-                        </div>
-                    </section>
-
-                    <table class="p-table">
-                        <thead>
-                            <tr>
-                                <th class="p-center" style="width:46px;">#</th>
-                                <th style="text-align:left;">Evaluation Component</th>
-                                <th class="p-num" style="width:120px;">Max Marks</th>
-                                <th class="p-num" style="width:120px;">Score Obtained</th>
-                                <th class="p-num" style="width:120px;">Percentage</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="p-center">1</td>
-                                <td style="text-align:left;font-weight:700;">Tasks Completed</td>
-                                <td class="p-num">${w.tasks.toFixed(1)}</td>
-                                <td class="p-num">${fmtNum(s.task)}</td>
-                                <td class="p-num">${w.tasks ? ((Number(s.task || 0) / w.tasks) * 100).toFixed(1) + '%' : '—'}</td>
-                            </tr>
-                            <tr>
-                                <td class="p-center">2</td>
-                                <td style="text-align:left;font-weight:700;">Attendance Record</td>
-                                <td class="p-num">${w.attendance.toFixed(1)}</td>
-                                <td class="p-num">${fmtNum(s.att)}</td>
-                                <td class="p-num">${w.attendance ? ((Number(s.att || 0) / w.attendance) * 100).toFixed(1) + '%' : '—'}</td>
-                            </tr>
-                            <tr>
-                                <td class="p-center">3</td>
-                                <td style="text-align:left;font-weight:700;">Leader Evaluation</td>
-                                <td class="p-num">${w.leader.toFixed(1)}</td>
-                                <td class="p-num">${fmtNum(s.leader)}</td>
-                                <td class="p-num">${s.leader === null || !w.leader ? '—' : ((Number(s.leader) / w.leader) * 100).toFixed(1) + '%'}</td>
-                            </tr>
-                            <tr style="background:#f8fafc;">
-                                <td class="p-center"></td>
-                                <td style="text-align:left;font-weight:800;">OVERALL TOTAL KPI</td>
-                                <td class="p-num"><strong>${(w.tasks + w.attendance + w.leader).toFixed(1)}</strong></td>
-                                <td class="p-num"><strong>${total === null ? '—' : total.toFixed(1)}</strong></td>
-                                <td class="p-num"><strong>${totalStr}</strong></td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <div style="margin-top:16px; border:1px solid #cbd5e1; border-radius:4px; padding:10px 12px; background:#f8fafc; font-size:10px;">
-                        <strong style="display:block; text-transform:uppercase; font-size:8.5px; color:#475569; margin-bottom:4px;">Leader Justification / Remarks:</strong>
-                        <span style="color:#0f172a;">${esc(s.remark || 'No additional remarks provided.')}</span>
-                    </div>
-
-                    <div class="p-sig-grid" style="grid-template-columns: repeat(3, 1fr); gap:28px;">
-                        <div class="p-sig-box">
-                            <div class="p-sig-title">Prepared By (Team Leader):</div>
-                            <div class="p-sig-line">
-                                <strong>${esc(seedPayload.leaderName || 'Team Leader')}</strong>
-                                <span>Date: ______________</span>
-                            </div>
-                        </div>
-                        <div class="p-sig-box">
-                            <div class="p-sig-title">Acknowledged By (Staff):</div>
-                            <div class="p-sig-line">
-                                <strong>${esc(s.name)}</strong>
-                                <span>Date: ______________</span>
-                            </div>
-                        </div>
-                        <div class="p-sig-box">
-                            <div class="p-sig-title">Verified By (HR Dept.):</div>
-                            <div class="p-sig-line">
-                                <strong>Human Resources</strong>
-                                <span>Date: ______________</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <footer class="p-doc-footer">
-                        <div><strong>Employee:</strong> ${esc(s.name)} (${esc(s.empId || s.id)})</div>
-                        <div>Individual Performance Slip • System Generated Report</div>
                     </footer>
                 </div>
             `;
@@ -1257,23 +1135,7 @@
                 state.sort = state.sort.key === key ? { key, dir: state.sort.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: key === 'name' || key === 'status' ? 'asc' : 'desc' };
                 renderSortHeaders(); renderTable();
             }));
-            $('reportTableBody')?.addEventListener('click', e => {
-                const printBtn = e.target.closest('.btn-print-individual');
-                if (printBtn) {
-                    const id = printBtn.dataset.printId;
-                    const s = (report().staff || []).find(x => String(x.id) === String(id));
-                    if (!s) return;
-                    const sheet = $('printSheet');
-                    if (!sheet) return;
-                    sheet.innerHTML = buildIndividualPrintHtml(s);
-                    window.addEventListener('afterprint', () => { sheet.innerHTML = ''; }, { once: true });
-                    window.print();
-                    return;
-                }
-                if (e.target.closest('a') || e.target.closest('button:not(.exp-btn)')) return;
-                const tr = e.target.closest('tr.data-row');
-                if (tr) toggleRow(tr.dataset.id);
-            });
+            $('reportTableBody')?.addEventListener('click', e => { if (e.target.closest('a')) return; const tr = e.target.closest('tr.data-row'); if (tr) toggleRow(tr.dataset.id); });
             $('reportTableBody')?.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const tr = e.target.closest('tr.data-row'); if (tr) { e.preventDefault(); toggleRow(tr.dataset.id); } } });
 
             $('btnExportCsv')?.addEventListener('click', exportCsv);

@@ -157,12 +157,14 @@ class LeaderController extends Controller
             }
 
             return [
-                'id'         => $staff->worker_id,
-                'name'       => $staff->full_name,
-                'kpi'        => $taskScore,
-                'attendance' => $attScore,
-                'rating'     => $isPending ? null : round((float) $eval->leader_score, 1),
-                'remark'     => $remarkText,
+                'id'          => $staff->worker_id,
+                'name'        => $staff->full_name,
+                'designation' => $staff->designation ?? 'Staff',
+                'photo'       => $this->resolveLeaderPhoto($staff),
+                'kpi'         => $taskScore,
+                'attendance'  => $attScore,
+                'rating'      => $isPending ? null : round((float) $eval->leader_score, 1),
+                'remark'      => $remarkText,
             ];
         })->values()->all();
 
@@ -505,6 +507,7 @@ class LeaderController extends Controller
                 'id'              => $staff->worker_id,
                 'name'            => $staff->full_name,
                 'designation'     => $staff->designation ?? 'Staff',
+                'photo'           => $this->resolveLeaderPhoto($staff),
                 'taskScore'       => $taskScore,
                 'taskBreakdown'   => $taskBreakdown,
                 'attendanceScore' => $attScore,
@@ -816,7 +819,7 @@ class LeaderController extends Controller
     }
 
     // =========================================================================
-    // LEADER MODULE - TEAM STATUS
+    // LEADER MODULE - TEAM STATUS (CALIBRATION, WORKLOAD & 6-MONTH TREND)
     // =========================================================================
     private function buildTeamStatusPayload(): array
     {
@@ -840,37 +843,136 @@ class LeaderController extends Controller
             ->orderBy('full_name', 'asc')
             ->get();
 
-        $members = $staffRows->map(function ($staff) use ($evalMonth, $evalYear, $weights) {
-            $eval = DB::table('monthly_evaluations')
-                ->where('worker_id', $staff->worker_id)
-                ->where('evaluation_month', $evalMonth)
-                ->where('evaluation_year', $evalYear)
-                ->first();
+        $staffIds = $staffRows->pluck('worker_id')->all();
+
+        // Bina senarai 6 bulan terakhir (tertua -> semasa) untuk graf trend
+        $currentDate = Carbon::createFromDate($evalYear, $evalMonth, 1)->startOfMonth();
+        $sixMonths = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $d = $currentDate->copy()->subMonths($i);
+            $sixMonths[] = [
+                'year'  => (int) $d->year,
+                'month' => (int) $d->month,
+                'label' => $d->format('M'), // Contoh: Jul, Aug, Sep, Oct, Nov, Dec
+                'key'   => sprintf('%04d-%02d', $d->year, $d->month),
+            ];
+        }
+        $earliest = $sixMonths[0];
+
+        // Tarik semua rekod 6 bulan dalam 1 query (elak N+1)
+        $evalRowsByWorker = [];
+        $evalIds = [];
+        if (!empty($staffIds)) {
+            $allEvals = DB::table('monthly_evaluations')
+                ->whereIn('worker_id', $staffIds)
+                ->where(function ($q) use ($earliest) {
+                    $q->where('evaluation_year', '>', $earliest['year'])
+                      ->orWhere(function ($q2) use ($earliest) {
+                          $q2->where('evaluation_year', $earliest['year'])
+                             ->where('evaluation_month', '>=', $earliest['month']);
+                      });
+                })
+                ->orderBy('evaluation_year', 'asc')
+                ->orderBy('evaluation_month', 'asc')
+                ->get();
+
+            foreach ($allEvals as $row) {
+                $ym = sprintf('%04d-%02d', (int) $row->evaluation_year, (int) $row->evaluation_month);
+                $evalRowsByWorker[$row->worker_id][$ym] = $row;
+                $evalIds[] = $row->evaluation_id;
+            }
+        }
+
+        // Fallback remarks dari leader_rating_details (1 query)
+        $fallbackRemarks = [];
+        if (!empty($evalIds) && Schema::hasTable('leader_rating_details')) {
+            $fallbackRemarks = DB::table('leader_rating_details')
+                ->whereIn('evaluation_id', $evalIds)
+                ->pluck('remarks', 'evaluation_id')
+                ->toArray();
+        }
+
+        $currentKey = sprintf('%04d-%02d', $evalYear, $evalMonth);
+        $prevDate   = $currentDate->copy()->subMonth();
+        $prevKey    = sprintf('%04d-%02d', $prevDate->year, $prevDate->month);
+
+        $members = $staffRows->map(function ($staff) use (
+            $evalYear,
+            $evalMonth,
+            $weights,
+            $sixMonths,
+            $evalRowsByWorker,
+            $fallbackRemarks,
+            $currentKey,
+            $prevKey
+        ) {
+            $workerEvals   = $evalRowsByWorker[$staff->worker_id] ?? [];
+            $eval          = $workerEvals[$currentKey] ?? null;
+            $taskBreakdown = $this->getWorkerMonthlyTaskBreakdown($staff->worker_id, $evalYear, $evalMonth);
 
             if ($eval) {
                 $taskScore = round((float) $eval->tasks_score, 1);
                 $attScore  = round((float) $eval->attendance_score, 1);
             } else {
-                $taskScore = round($this->calculateMonthlyTaskScore($staff->worker_id, $evalYear, $evalMonth), 1);
-                $attScore  = round($weights['attendance'], 1);
+                $taskScore = round((float) ($taskBreakdown['score'] ?? 0), 1);
+                $attScore  = round((float) $weights['attendance'], 1);
             }
 
-            $isPending = !$eval || (strtoupper($eval->evaluation_status ?? 'PENDING') === 'PENDING' && empty($eval->submitted_by_leader));
+            $isPending = !$eval || (
+                strtoupper((string) ($eval->evaluation_status ?? 'PENDING')) === 'PENDING'
+                && empty($eval->submitted_by_leader)
+            );
+
+            $leaderScore = $isPending ? null : round((float) $eval->leader_score, 1);
+            $currentTotal = $isPending ? null : round($taskScore + $attScore + $leaderScore, 1);
 
             $remarkText = $eval->remark ?? '';
-            if (empty($remarkText) && $eval && Schema::hasTable('leader_rating_details')) {
-                $remarkText = (string) (DB::table('leader_rating_details')
-                    ->where('evaluation_id', $eval->evaluation_id)
-                    ->value('remarks') ?? '');
+            if (empty($remarkText) && $eval && isset($fallbackRemarks[$eval->evaluation_id])) {
+                $remarkText = (string) $fallbackRemarks[$eval->evaluation_id];
+            }
+
+            // Bina array history 6 bulan untuk graf SVG
+            $history = [];
+            foreach ($sixMonths as $m) {
+                $row = $workerEvals[$m['key']] ?? null;
+                if (!$row) {
+                    continue;
+                }
+                $rowPending = strtoupper((string) ($row->evaluation_status ?? 'PENDING')) === 'PENDING'
+                    && empty($row->submitted_by_leader);
+                if ($rowPending) {
+                    continue;
+                }
+                $history[] = [
+                    'month' => $m['label'],
+                    'score' => round((float) $row->total_score, 1),
+                ];
+            }
+
+            // Kira delta (beza bulan semasa vs bulan lepas)
+            $delta = null;
+            if (!$isPending && $currentTotal !== null) {
+                $prevEval = $workerEvals[$prevKey] ?? null;
+                if ($prevEval) {
+                    $prevPending = strtoupper((string) ($prevEval->evaluation_status ?? 'PENDING')) === 'PENDING'
+                        && empty($prevEval->submitted_by_leader);
+                    if (!$prevPending) {
+                        $delta = round($currentTotal - (float) $prevEval->total_score, 1);
+                    }
+                }
             }
 
             return [
-                'id'     => $staff->worker_id,
-                'name'   => strtoupper($staff->full_name),
-                'task'   => $taskScore,
-                'att'    => $attScore,
-                'leader' => $isPending ? null : round((float) $eval->leader_score, 1),
-                'remark' => $remarkText,
+                'id'            => $staff->worker_id,
+                'name'          => strtoupper($staff->full_name),
+                'task'          => $taskScore,
+                'att'           => $attScore,
+                'leader'        => $leaderScore,
+                'remark'        => $remarkText,
+                'is_overloaded' => (bool) ($taskBreakdown['is_overloaded'] ?? false),
+                'taskBreakdown' => $taskBreakdown,
+                'delta'         => $delta,
+                'history'       => $history,
             ];
         })->values()->all();
 
@@ -1353,6 +1455,7 @@ class LeaderController extends Controller
             'message' => 'All staff KPI scores recalculated using latest weightages.',
         ]);
     }
+
     public function generateStaffAiInsight(Request $request, \App\Services\AIAnalysisService $ai)
     {
         $validated = $request->validate([

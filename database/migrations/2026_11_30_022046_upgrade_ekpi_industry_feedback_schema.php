@@ -9,25 +9,35 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 1. Tambah peranan 'CEO' pada jadual users (kekalkan HR, LEADER, STAFF)
-        DB::statement("ALTER TABLE `users` MODIFY COLUMN `role` ENUM('HR', 'LEADER', 'STAFF', 'CEO') NOT NULL DEFAULT 'STAFF'");
+        // 1. Tambah peranan 'CEO' pada jadual users (tambah kolum jika belum wujud)
+        if (Schema::hasTable('users')) {
+            if (!Schema::hasColumn('users', 'role')) {
+                DB::statement("ALTER TABLE `users` ADD COLUMN `role` ENUM('HR', 'LEADER', 'STAFF', 'CEO') NOT NULL DEFAULT 'STAFF'");
+            } else {
+                DB::statement("ALTER TABLE `users` MODIFY COLUMN `role` ENUM('HR', 'LEADER', 'STAFF', 'CEO') NOT NULL DEFAULT 'STAFF'");
+            }
+        }
 
         // 2. Tambah kolum tahap kesukaran tugasan (EASY / HARD) pada tasks_etracker
-        Schema::table('tasks_etracker', function (Blueprint $table) {
-            if (!Schema::hasColumn('tasks_etracker', 'difficulty')) {
-                $table->enum('difficulty', ['EASY', 'HARD'])->default('EASY')->after('project_name');
-            }
-        });
+        if (Schema::hasTable('tasks_etracker')) {
+            Schema::table('tasks_etracker', function (Blueprint $table) {
+                if (!Schema::hasColumn('tasks_etracker', 'difficulty')) {
+                    $table->enum('difficulty', ['EASY', 'HARD'])->default('EASY')->after('project_name');
+                }
+            });
+        }
 
         // 3. Tambah kolum remark & half_year pada monthly_evaluations
-        Schema::table('monthly_evaluations', function (Blueprint $table) {
-            if (!Schema::hasColumn('monthly_evaluations', 'remark')) {
-                $table->text('remark')->nullable()->after('criteria_scores');
-            }
-            if (!Schema::hasColumn('monthly_evaluations', 'half_year')) {
-                $table->string('half_year', 10)->nullable()->after('evaluation_year'); // Contoh: H1, H2
-            }
-        });
+        if (Schema::hasTable('monthly_evaluations')) {
+            Schema::table('monthly_evaluations', function (Blueprint $table) {
+                if (!Schema::hasColumn('monthly_evaluations', 'remark')) {
+                    $table->text('remark')->nullable()->after('criteria_scores');
+                }
+                if (!Schema::hasColumn('monthly_evaluations', 'half_year')) {
+                    $table->string('half_year', 10)->nullable()->after('evaluation_year'); // Contoh: H1, H2
+                }
+            });
+        }
 
         // 4. Jadual Komponen Weightage Dinamik (HR boleh tambah/edit kriteria custom)
         if (!Schema::hasTable('kpi_components')) {
@@ -43,7 +53,7 @@ return new class extends Migration
                 $table->timestamps();
             });
 
-            $setting = DB::table('kpi_settings')->first();
+            $setting = Schema::hasTable('kpi_settings') ? DB::table('kpi_settings')->first() : null;
             DB::table('kpi_components')->insert([
                 [
                     'component_code' => 'TASKS',
@@ -93,9 +103,11 @@ return new class extends Migration
                 $table->timestamps();
 
                 $table->unique(['evaluation_id', 'component_id'], 'uq_eval_component');
-                $table->foreign('evaluation_id')
-                      ->references('evaluation_id')->on('monthly_evaluations')
-                      ->onDelete('cascade')->onUpdate('cascade');
+                if (Schema::hasTable('monthly_evaluations')) {
+                    $table->foreign('evaluation_id')
+                          ->references('evaluation_id')->on('monthly_evaluations')
+                          ->onDelete('cascade')->onUpdate('cascade');
+                }
                 $table->foreign('component_id')
                       ->references('component_id')->on('kpi_components')
                       ->onDelete('cascade')->onUpdate('cascade');
@@ -116,9 +128,11 @@ return new class extends Migration
                 $table->timestamp('submitted_at')->useCurrent();
 
                 $table->unique(['worker_id', 'quarter', 'evaluation_year'], 'uq_staff_quarter_report');
-                $table->foreign('worker_id')
-                      ->references('worker_id')->on('users')
-                      ->onDelete('cascade')->onUpdate('cascade');
+                if (Schema::hasTable('users') && Schema::hasColumn('users', 'worker_id')) {
+                    $table->foreign('worker_id')
+                          ->references('worker_id')->on('users')
+                          ->onDelete('cascade')->onUpdate('cascade');
+                }
             });
         }
     }
@@ -129,19 +143,25 @@ return new class extends Migration
         Schema::dropIfExists('evaluation_component_scores');
         Schema::dropIfExists('kpi_components');
 
-        Schema::table('monthly_evaluations', function (Blueprint $table) {
-            $cols = array_filter(['remark', 'half_year'], fn ($c) => Schema::hasColumn('monthly_evaluations', $c));
-            if (!empty($cols)) {
-                $table->dropColumn($cols);
-            }
-        });
+        if (Schema::hasTable('monthly_evaluations')) {
+            Schema::table('monthly_evaluations', function (Blueprint $table) {
+                $cols = array_filter(['remark', 'half_year'], fn ($c) => Schema::hasColumn('monthly_evaluations', $c));
+                if (!empty($cols)) {
+                    $table->dropColumn($cols);
+                }
+            });
+        }
 
-        Schema::table('tasks_etracker', function (Blueprint $table) {
-            if (Schema::hasColumn('tasks_etracker', 'difficulty')) {
-                $table->dropColumn('difficulty');
-            }
-        });
+        if (Schema::hasTable('tasks_etracker')) {
+            Schema::table('tasks_etracker', function (Blueprint $table) {
+                if (Schema::hasColumn('tasks_etracker', 'difficulty')) {
+                    $table->dropColumn('difficulty');
+                }
+            });
+        }
 
-        DB::statement("ALTER TABLE `users` MODIFY COLUMN `role` ENUM('HR', 'LEADER', 'STAFF') NOT NULL DEFAULT 'STAFF'");
+        if (Schema::hasTable('users') && Schema::hasColumn('users', 'role')) {
+            DB::statement("ALTER TABLE `users` MODIFY COLUMN `role` ENUM('HR', 'LEADER', 'STAFF') NOT NULL DEFAULT 'STAFF'");
+        }
     }
 };

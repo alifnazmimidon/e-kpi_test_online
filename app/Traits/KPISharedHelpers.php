@@ -6,7 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-trait KpiSharedHelpers
+trait KPISharedHelpers
 {
     /**
      * Ambil wajaran KPI aktif, ambang lencana, dan penanda aras beban kerja bulanan.

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\KpiSetting;
 use App\Models\User;
-use App\Traits\KpiSharedHelpers;
+use App\Traits\KPISharedHelpers;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

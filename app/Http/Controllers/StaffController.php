@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 
 class StaffController extends Controller
 {
-    use KpiSharedHelpers;
+    use KPISharedHelpers;
 
     private function ensureWorkerNotificationsTable(): void
     {

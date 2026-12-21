@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 
 class HRController extends Controller
 {
-    use KpiSharedHelpers;
+    use KPISharedHelpers;
 
     // =========================================================================
     // HR - DASHBOARD, AI INSIGHTS & UNLOCK APPROVAL

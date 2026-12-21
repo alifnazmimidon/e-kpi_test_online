@@ -1,40 +1,21 @@
-FROM php:8.2-apache
+FROM php:8.3-cli
 
-# Install dependencies & PHP extensions
+# Pasang extension PHP yang Laravel perlukan
 RUN apt-get update && apt-get install -y \
-    git \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
-    libzip-dev \
-    zip \
-    unzip \
-    nodejs \
-    npm
+    git unzip libzip-dev libpng-dev libonig-dev libxml2-dev libpq-dev \
+    && docker-php-ext-install pdo_mysql pdo_pgsql mbstring zip exif pcntl bcmath gd
 
-RUN docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd zip
-
-# Enable Apache mod_rewrite
-RUN a2enmod rewrite
-
-# Set document root ke folder /public milik Laravel
-ENV APACHE_DOCUMENT_ROOT /var/www/html/public
-RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf
-RUN sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
-
-# Install Composer
+# Pasang Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Copy source code
-WORKDIR /var/www/html
+WORKDIR /app
 COPY . .
 
-# Install PHP & Frontend dependencies
+# Install dependencies Laravel
 RUN composer install --no-dev --optimize-autoloader
-RUN npm install && npm run build
 
-# Set permission untuk folder storage & cache
-RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+# Set permission folder storage & cache
+RUN chmod -R 775 storage bootstrap/cache
 
-EXPOSE 80
+# Jalankan Laravel guna port dinamik dari Render
+CMD php artisan config:clear && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=${PORT:-8080}

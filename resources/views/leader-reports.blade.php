@@ -115,6 +115,104 @@
             page-break-after: auto;
             break-after: auto;
         }
+
+        /* ============================================================
+           FIX PDF PRINT: PAKSA A4 + PAKSA LIGHT MODE & WARNA TEKS TAJAM
+           ============================================================ */
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
+        }
+
+        @media print {
+            :root, html, body {
+                color-scheme: light only !important;
+                background: #ffffff !important;
+                background-color: #ffffff !important;
+                color: #0f172a !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            /* Sorok semua UI dashboard bila print */
+            body * {
+                visibility: hidden;
+            }
+
+            /* Tunjuk #printSheet sahaja */
+            #printSheet,
+            #printSheet * {
+                visibility: visible;
+                color-scheme: light only !important;
+            }
+
+            #printSheet {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+
+            /* Paksa kad laporan kekal putih */
+            #printSheet .print-page,
+            #printSheet .print-report,
+            #printSheet .print-staff-page {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                width: 100% !important;
+                height: auto !important;
+                min-height: 270mm;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            /* Paksa SEMUA tajuk (h1, h2, h3, strong) jadi hitam tajam #0f172a */
+            #printSheet h1,
+            #printSheet h2,
+            #printSheet h3,
+            #printSheet .p-doc-title,
+            #printSheet .p-eyebrow,
+            #printSheet .p-doc-sub,
+            #printSheet strong,
+            #printSheet p,
+            #printSheet span,
+            #printSheet div {
+                color: #0f172a !important;
+            }
+
+            /* Kekalkan warna teks putih HANYA dalam kotak hitam TOTAL KPI */
+            #printSheet .p-kpi-card[style*="#0f172a"],
+            #printSheet .p-kpi-card[style*="#0f172a"] span,
+            #printSheet .p-kpi-card[style*="#0f172a"] strong {
+                background-color: #0f172a !important;
+                color: #ffffff !important;
+            }
+
+            #printSheet .p-kpi-card[style*="#0f172a"] span {
+                color: #cbd5e1 !important;
+            }
+
+            /* Kekalkan warna badge GOLD / SILVER / BRONZE */
+            #printSheet .p-badge {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            /* Kemaskan jadual */
+            #printSheet table,
+            #printSheet th,
+            #printSheet td {
+                border-color: #cbd5e1 !important;
+            }
+
+            #printSheet th {
+                background-color: #f1f5f9 !important;
+                color: #0f172a !important;
+            }
+        }
     </style>
 @endpush
 

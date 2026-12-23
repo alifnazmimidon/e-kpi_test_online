@@ -31,7 +31,7 @@
         @hasSection('header_left')
             @yield('header_left')
         @else
-            <div class="ilm-logo"><img src="{{ asset('assets/ILM GROUP LOGO.png') }}" alt="ILM Groups logo"></div>
+            <div class="ilm-logo"><img src="{{ asset('assets/ILM LOGO.png') }}" alt="ILM Groups logo"></div>
             <div class="header-line" aria-hidden="true"></div>
             <span class="system-title">E-KPI SYSTEM</span>
         @endif

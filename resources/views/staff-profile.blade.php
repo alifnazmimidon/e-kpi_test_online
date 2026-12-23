@@ -7,6 +7,277 @@
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/staff/dashboard.css') }}">
     <style>
+        /* Context bar & breadcrumb */
+        .profile-context-bar {
+            width: 82%;
+            max-width: 1350px;
+            margin: 14px auto 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .profile-breadcrumb {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+        .profile-breadcrumb a {
+            color: #334155;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border-radius: 7px;
+            transition: background 0.18s ease, color 0.18s ease;
+        }
+        .profile-breadcrumb a:hover {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .profile-meta-note {
+            font-size: 0.78rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        /* Sentuhan warna kad profil kiri */
+        .profile-card {
+            position: relative;
+            overflow: hidden;
+            padding-top: 34px;
+            background: linear-gradient(180deg, #fff5f5 0%, #ffffff 135px);
+            border-color: #e4d4d6;
+        }
+
+        .profile-card::before {
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 108px;
+            background: linear-gradient(135deg, #5c1115 0%, #991b1b 55%, #e31b23 100%);
+            pointer-events: none;
+        }
+
+        .profile-card > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .profile-image {
+            background: linear-gradient(145deg, #ffffff, #ffe4e6);
+            border: 4px solid #ffffff;
+            box-shadow: 0 0 0 2px rgba(227, 27, 35, 0.25), 0 10px 24px rgba(127, 29, 29, 0.18);
+        }
+
+        .worker-name {
+            color: #18181b;
+            margin-bottom: 18px;
+        }
+
+        .worker-subtitle {
+            margin: -10px 0 10px;
+            color: #7f1d1d;
+            font-weight: 700;
+        }
+
+        /* Kad Positions vs Staff ID */
+        .worker-info:nth-of-type(2) .worker-card-header {
+            background: linear-gradient(90deg, #7f1d1d 0%, #b91c1c 100%);
+        }
+
+        .worker-card-body--copyable {
+            background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+        }
+
+        #workerId {
+            color: #7f1d1d;
+            background: #fff1f2;
+            border: 1px solid #fecdd3;
+            padding: 4px 10px;
+            border-radius: 8px;
+        }
+
+        /* Metadata bawah */
+        .worker-meta-list {
+            background: #fff8f8;
+            border: 1px solid #fecdd3;
+            border-left: 3.5px solid var(--ilm-red, #e31b23);
+        }
+
+        .worker-meta-row strong {
+            color: #7f1d1d;
+        }
+
+        /* Butang Edit Profile lebih berdimensi */
+        .edit-profile-button {
+            background: linear-gradient(135deg, #b91c1c 0%, #e31b23 100%);
+            box-shadow: 0 6px 16px rgba(227, 27, 35, 0.22);
+        }
+
+        /* Dark Mode */
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .profile-card {
+            background: linear-gradient(180deg, #1f1418 0%, #0f172a 140px);
+            border-color: #3f262c;
+        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-subtitle {
+            color: #fda4af;
+        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) #workerId {
+            color: #fecdd3;
+            background: rgba(225, 29, 72, 0.16);
+            border-color: rgba(251, 113, 133, 0.35);
+        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-meta-list {
+            background: #1a1216;
+            border-color: #3f262c;
+            border-left-color: #fb7185;
+        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-meta-row strong {
+            color: #fda4af;
+        }
+
+        /* Identity extras on left card */
+        .worker-subtitle {
+            margin: -22px 0 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #64748b;
+            text-align: center;
+        }
+        .worker-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            margin-bottom: 22px;
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+        .worker-status-pill.warn {
+            background: #fff1f2;
+            color: #be123c;
+            border-color: #fecdd3;
+        }
+        .worker-status-pill.good {
+            background: #dcfce7;
+            color: #15803d;
+            border-color: #bbf7d0;
+        }
+        .worker-meta-list {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin: 4px 0 18px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 0.8rem;
+        }
+        .worker-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .worker-meta-row span { color: #64748b; font-weight: 500; }
+        .worker-meta-row strong { color: #0f172a; font-weight: 700; text-align: right; }
+
+        .worker-card-body--copyable {
+            position: relative;
+            padding-bottom: 20px;
+        }
+
+        .copy-feedback {
+            position: absolute;
+            left: 50%;
+            bottom: 2px;
+            transform: translate(-50%, 8px);
+            margin-top: 0;
+            min-height: 0;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 0.71rem;
+            font-weight: 700;
+            line-height: 1.35;
+            color: #15803d;
+            background: #dcfce7;
+            border: 1px solid #bbf7d0;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .copy-feedback.is-visible {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .copy-feedback {
+            color: #4ade80;
+            background: rgba(22, 163, 74, 0.18);
+            border-color: rgba(74, 222, 128, 0.35);
+        }
+
+        /* KPI context hint & dynamic bar colors */
+        .kpi-context-note {
+            font-size: 0.78rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        .kpi-score.is-low, .task-progress-pct.is-low { color: #e11d48; }
+        .kpi-score.is-mid, .task-progress-pct.is-mid { color: #d97706; }
+        .kpi-score.is-high, .task-progress-pct.is-high { color: #16a34a; }
+
+        .progress-bar.is-low { background: linear-gradient(90deg, #e11d48, #fb7185); }
+        .progress-bar.is-mid { background: linear-gradient(90deg, #d97706, #fbbf24); }
+        .progress-bar.is-high { background: linear-gradient(90deg, #16a34a, #22c55e); }
+
+        .task-empty-hint {
+            margin: 0 24px 16px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            font-size: 0.8rem;
+            color: #475569;
+            display: none;
+        }
+        .task-empty-hint.visible { display: block; }
+
+        /* Chart point value labels */
+        .worker-plot-label {
+            position: absolute;
+            transform: translate(-50%, -135%);
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #334155;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 1px 6px;
+            border-radius: 999px;
+            border: 1px solid #e2e8f0;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .worker-plot-dot:hover + .worker-plot-label,
+        .worker-plot-dot:focus-visible + .worker-plot-label {
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+
         /* Emergency Leave Button & Modal */
         .emergency-leave-trigger-btn {
             display: inline-flex;
@@ -198,29 +469,43 @@
         .el-btn-submit:hover { background: #700000; }
         .el-btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
-        /* Dark Mode support for Past Performance Records Popup */
+        /* Dark Mode support */
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .profile-breadcrumb { color: #94a3b8; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .profile-breadcrumb a { color: #e2e8f0; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .profile-breadcrumb a:hover { background: rgba(225, 29, 72, 0.2); color: #fda4af; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-subtitle,
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .profile-meta-note,
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .kpi-context-note { color: #94a3b8; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-meta-list,
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .task-empty-hint {
+            background: #0f172a;
+            border-color: #334155;
+            color: #cbd5e1;
+        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-meta-row strong { color: #f8fafc; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-status-pill {
+            background: #1e293b;
+            color: #cbd5e1;
+            border-color: #334155;
+        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-plot-label {
+            background: rgba(15, 23, 42, 0.92);
+            color: #f8fafc;
+            border-color: #334155;
+        }
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-card {
             background: #1e293b;
             color: #f1f5f9;
             box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
         }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-body {
-            background: #1e293b;
-        }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-summary-text {
-            color: #cbd5e1;
-        }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-filter-select {
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-body { background: #1e293b; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-summary-text { color: #cbd5e1; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-filter-select,
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table-wrap,
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table {
             background: #0f172a;
             color: #f1f5f9;
             border-color: #334155;
-        }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table-wrap {
-            background: #0f172a;
-            border-color: #334155;
-        }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table {
-            background: #0f172a;
         }
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table th {
             background: #1e293b;
@@ -240,13 +525,8 @@
             color: #e2e8f0;
             border-color: #475569;
         }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-footer .el-btn-cancel:hover {
-            background: #334155;
-        }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-score-pill {
-            background: rgba(22, 163, 74, 0.2);
-            color: #4ade80;
-        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-modal-footer .el-btn-cancel:hover { background: #334155; }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-score-pill,
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-delta-pill.up {
             background: rgba(22, 163, 74, 0.2);
             color: #4ade80;
@@ -263,9 +543,7 @@
             background: #ffffff;
             color: rgb(107, 0, 0);
         }
-        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr {
-            background: #0f172a;
-        }
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr { background: #0f172a; }
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr:hover,
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr:hover td {
             background: #1e293b !important;
@@ -275,6 +553,32 @@
         :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .pr-table tbody tr:hover td.empty-cell {
             background: #0f172a !important;
             color: #94a3b8;
+        }
+
+        /* Hover & focus Edit Profile */
+        .edit-profile-button:hover,
+        .edit-profile-button:focus-visible {
+            background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(127, 29, 29, 0.35);
+        }
+
+        /* Dark Mode: Staff ID & kad salinan */
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .worker-card-body--copyable {
+            background: #0f172a;
+        }
+
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) #workerId {
+            color: #ffffff;
+            background: #881337;
+            border-color: #fb7185;
+        }
+
+        :is(body.dark-mode, body.dark, [data-theme="dark"], .dark-theme) .copy-btn {
+            background: #1e293b;
+            color: #f8fafc;
+            border-color: #475569;
         }
     </style>
 @endpush
@@ -287,6 +591,7 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
     <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
     <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
     <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-medal" viewBox="0 0 24 24"><path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2M13 12l5.9-9.8M8 7h8"/><circle cx="12" cy="17" r="5"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
@@ -298,6 +603,33 @@
 @endpush
 
 @section('content')
+    @php
+        $currentUser = $user ?? Auth::user();
+        $roleSource  = $navUser ?? $currentUser;
+        $navRole     = strtoupper(trim($roleSource->role ?? 'STAFF'));
+        $deptLabel   = $currentUser->department->department_name ?? ($currentUser->department_name ?? 'Management');
+
+        $dashboardRoute = match($navRole) {
+            'HR'     => Route::has('hr.dashboard') ? route('hr.dashboard') : null,
+            'LEADER' => Route::has('leader.dashboard') ? route('leader.dashboard') : null,
+            default  => null,
+        };
+    @endphp
+
+    <div class="profile-context-bar reveal" style="--i:1">
+        <nav class="profile-breadcrumb" aria-label="Breadcrumb">
+            @if ($dashboardRoute)
+                <a href="{{ $dashboardRoute }}">
+                    <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                    Dashboard
+                </a>
+                <span aria-hidden="true">/</span>
+            @endif
+            <span>Staff Profile</span>
+        </nav>
+        <span class="profile-meta-note">Department: <strong>{{ $deptLabel }}</strong></span>
+    </div>
+
     <h1 class="page-title reveal" style="--i:2">STAFF PROFILE</h1>
 
     <!-- ============================== MAIN CONTENT ============================== -->
@@ -314,7 +646,9 @@
                 <input type="file" id="workerPhotoInput" accept="image/png,image/jpeg,image/webp" style="display: none;">
             </div>
 
-            <h2 class="worker-name" id="workerName">{{ ($user ?? Auth::user())->full_name ?? ($user ?? Auth::user())->name ?? 'Worker Name' }}</h2>
+            <h2 class="worker-name" id="workerName">{{ $currentUser->full_name ?? $currentUser->name ?? 'Worker Name' }}</h2>
+            <p class="worker-subtitle" id="workerDeptSubtitle">{{ $deptLabel }} Department</p>
+            <div class="worker-status-pill" id="workerTierPill">Evaluating KPI</div>
 
             <div class="worker-info">
                 <div class="worker-card">
@@ -332,26 +666,32 @@
                         <svg class="icon" aria-hidden="true"><use href="#i-id"/></svg>
                         <strong>Staff ID</strong>
                     </div>
-                    <div class="worker-card-body">
+                    <div class="worker-card-body worker-card-body--copyable">
                         <div class="id-row">
-                            <span id="workerId">{{ ($user ?? Auth::user())->worker_id ?? 'ILM1234' }}</span>
+                            <span id="workerId">{{ $currentUser->worker_id ?? 'ILM1234' }}</span>
                             <button type="button" class="copy-btn" id="copyIdBtn" aria-label="Copy Staff ID" title="Copy Staff ID">
                                 <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>
                             </button>
                         </div>
+                        <div class="copy-feedback" id="copyFeedback" role="status" aria-live="polite"></div>
                     </div>
+                </div>
+            </div>
+
+            <div class="worker-meta-list" aria-label="Profile metadata">
+                <div class="worker-meta-row">
+                    <span>Department</span>
+                    <strong>{{ $deptLabel }}</strong>
+                </div>
+                <div class="worker-meta-row">
+                    <span>Evaluation Cycle</span>
+                    <strong id="metaCycleLabel">{{ date('Y') }} (Q1–Q4)</strong>
                 </div>
             </div>
 
             <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}" class="edit-profile-button">
                 <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Edit Profile
             </a>
-
-            {{-- <button type="button" class="emergency-leave-trigger-btn" id="openEmergencyLeaveModalBtn">
-                <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"/></svg>
-                <span>Request Emergency Leave</span>
-                <span class="el-pending-pill" id="elPendingBadge" style="display: none;">0 Pending</span>
-            </button> --}}
         </section>
 
         <!-- ========== RIGHT CONTENT (UNIFIED & STANDARDIZED) ========== -->
@@ -401,7 +741,10 @@
                 <!-- Embedded Quarterly Trend -->
                 <div class="kpi-trend-body kpi-trend-embedded">
                     <div class="kpi-trend-header-row">
-                        <h3>Quarterly KPI Trend (Q1–Q4)</h3>
+                        <div>
+                            <h3>Quarterly KPI Trend (Q1–Q4)</h3>
+                            <span class="kpi-context-note">Hover or focus each quarter point for exact score</span>
+                        </div>
                         <div class="kpi-trend-legend">
                             <span><i></i> KPI Progress (%)</span>
                         </div>
@@ -464,7 +807,7 @@
                             <span class="job-stat-dot" aria-hidden="true"></span>
                         </div>
                         <div class="job-stat-num" id="statTaskComplete">0</div>
-                        <div class="job-stat-sub" id="statTaskCompleteSub">0% completed</div>
+                        <div class="job-stat-sub" id="statTaskCompleteSub">0% of 0 total tasks</div>
                     </div>
 
                     <div class="job-stat-card incomplete">
@@ -494,6 +837,10 @@
                         <div class="job-stat-sub" id="statTaskHardSub">High complexity</div>
                     </div>
                 </div>
+
+                <p class="task-empty-hint" id="taskEmptyHint">
+                    No tasks are assigned for this cycle yet. Current KPI score reflects leader/system evaluation independently from task counts.
+                </p>
 
                 <!-- Overall Completion Bar -->
                 <div class="task-progress-footer">
@@ -642,6 +989,13 @@
 
 @push('scripts')
     <script>
+
+        function scoreToneClass(val, bronze = 80) {
+            if (val >= bronze) return 'is-high';
+            if (val >= 50) return 'is-mid';
+            return 'is-low';
+        }
+
         (() => {
             const SEED = {{ \Illuminate\Support\Js::from([
                 'user'             => $user ?? Auth::user(),
@@ -757,6 +1111,8 @@
             });
 
             // COPY STAFF ID
+            let copyFeedbackTimer = null;
+
             $('copyIdBtn')?.addEventListener('click', async () => {
                 const btn = $('copyIdBtn');
                 const code = $('workerId')?.textContent?.trim() || '';
@@ -765,6 +1121,23 @@
                     await navigator.clipboard.writeText(code);
                     btn.classList.add('copied');
                     btn.innerHTML = icon('tick');
+
+                    const fb = $('copyFeedback');
+                    if (fb) {
+                        clearTimeout(copyFeedbackTimer);
+                        fb.textContent = 'Copied!';
+                        fb.classList.remove('is-visible');
+                        void fb.offsetWidth; // reset transisi supaya animasi naik-turun main semula
+                        fb.classList.add('is-visible');
+
+                        copyFeedbackTimer = setTimeout(() => {
+                            fb.classList.remove('is-visible');
+                            setTimeout(() => {
+                                if (!fb.classList.contains('is-visible')) fb.textContent = '';
+                            }, 260);
+                        }, 1500);
+                    }
+
                     toast(`Staff ID "${code}" copied to clipboard`);
                     setTimeout(() => {
                         btn.classList.remove('copied');
@@ -831,29 +1204,58 @@
             }
 
             // RENDER KPI SCORES & CHIPS
+            let BRONZE_THRESHOLD = 80;
+
             function renderKpiScores(kpi = {}, thresholds = {}) {
                 const cur = Math.max(0, Math.min(100, Number(kpi.current || 0)));
                 const dept = Math.max(0, Math.min(100, Number(kpi.department || 0)));
                 const comp = Math.max(0, Math.min(100, Number(kpi.company || 0)));
 
+                const gold = Number(thresholds?.gold_threshold ?? 90);
+                const silver = Number(thresholds?.silver_threshold ?? 85);
+                const bronze = Number(thresholds?.bronze_threshold ?? 80);
+                BRONZE_THRESHOLD = bronze;
+
                 animateCount($('kpiCurrentVal'), cur);
                 animateCount($('kpiDeptVal'), dept);
                 animateCount($('kpiCompanyVal'), comp);
 
-                const setBar = (barId, trackId, val, delay) => {
+                const curTone = scoreToneClass(cur, bronze);
+                const deptTone = scoreToneClass(dept, bronze);
+                const compTone = scoreToneClass(comp, bronze);
+
+                $('kpiCurrentVal')?.classList.remove('is-low', 'is-mid', 'is-high');
+                $('kpiDeptVal')?.classList.remove('is-low', 'is-mid', 'is-high');
+                $('kpiCompanyVal')?.classList.remove('is-low', 'is-mid', 'is-high');
+                $('kpiCurrentVal')?.classList.add(curTone);
+                $('kpiDeptVal')?.classList.add(deptTone);
+                $('kpiCompanyVal')?.classList.add(compTone);
+
+                const setBar = (barId, trackId, val, delay, tone) => {
                     const bar = $(barId), track = $(trackId);
-                    if (bar) { bar.style.setProperty('--w', `${val}%`); bar.style.setProperty('--d', `${delay}ms`); }
+                    if (bar) {
+                        bar.classList.remove('is-low', 'is-mid', 'is-high');
+                        bar.classList.add(tone);
+                        bar.style.setProperty('--w', `${val}%`);
+                        bar.style.setProperty('--d', `${delay}ms`);
+                    }
                     if (track) track.setAttribute('aria-valuenow', Math.round(val));
                 };
-                setBar('kpiCurrentBar', 'kpiCurrentTrack', cur, 80);
-                setBar('kpiDeptBar', 'kpiDeptTrack', dept, 180);
-                setBar('kpiCompanyBar', 'kpiCompanyTrack', comp, 280);
+                setBar('kpiCurrentBar', 'kpiCurrentTrack', cur, 80, curTone);
+                setBar('kpiDeptBar', 'kpiDeptTrack', dept, 180, deptTone);
+                setBar('kpiCompanyBar', 'kpiCompanyTrack', comp, 280, compTone);
+
+                const tierPill = $('workerTierPill');
+                if (tierPill) {
+                    tierPill.classList.remove('good', 'warn');
+                    if (cur >= gold) { tierPill.textContent = 'Gold Tier'; tierPill.classList.add('good'); }
+                    else if (cur >= silver) { tierPill.textContent = 'Silver Tier'; tierPill.classList.add('good'); }
+                    else if (cur >= bronze) { tierPill.textContent = 'Bronze Tier'; tierPill.classList.add('good'); }
+                    else { tierPill.textContent = 'Below Badge Range'; tierPill.classList.add('warn'); }
+                }
 
                 const curChip = $('kpiCurrentChip');
                 if (curChip) {
-                    const gold = Number(thresholds?.gold_threshold ?? 90);
-                    const silver = Number(thresholds?.silver_threshold ?? 85);
-                    const bronze = Number(thresholds?.bronze_threshold ?? 80);
                     curChip.hidden = false;
                     if (cur >= gold) {
                         curChip.className = 'kpi-chip gold';
@@ -913,8 +1315,10 @@
 
                 dotsWrap.innerHTML = vals.map((v, i) => {
                     const topPct = (100 - v).toFixed(1);
+                    const valText = `${Math.round(v)}%`;
                     return `<button type="button" class="worker-plot-dot" style="left:${xPcts[i]}%; top:${topPct}%; --i:${i}"
-                            data-tip="${labels[i]}: ${Math.round(v)}%" aria-label="${labels[i]} KPI score ${Math.round(v)}%"></button>`;
+                            data-tip="${labels[i]}: ${valText}" aria-label="${labels[i]} KPI score ${valText}"></button>
+                            <span class="worker-plot-label" style="left:${xPcts[i]}%; top:${topPct}%;">${valText}</span>`;
                 }).join('');
             }
 
@@ -936,13 +1340,22 @@
 
                 const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
 
+                const hint = $('taskEmptyHint');
+                if (hint) hint.classList.toggle('visible', total === 0);
+
+                const overallPctEl = $('taskOverallPct');
+                if (overallPctEl) {
+                    overallPctEl.textContent = `${pct}%`;
+                    overallPctEl.classList.remove('is-low', 'is-mid', 'is-high');
+                    overallPctEl.classList.add(scoreToneClass(pct, BRONZE_THRESHOLD));
+                }
+
                 animateCount($('statTaskComplete'), completed, { suffix: '', duration: 700 });
                 animateCount($('statTaskIncomplete'), incomplete, { suffix: '', duration: 700 });
                 animateCount($('statTaskEasy'), easy, { suffix: '', duration: 700 });
                 animateCount($('statTaskHard'), hard, { suffix: '', duration: 700 });
 
                 if ($('statTaskCompleteSub')) $('statTaskCompleteSub').textContent = `${pct}% of ${total} total tasks`;
-                if ($('taskOverallPct')) $('taskOverallPct').textContent = `${pct}%`;
                 if ($('taskOverallBar')) $('taskOverallBar').style.setProperty('--w', `${pct}%`);
                 if ($('taskOverallTrack')) $('taskOverallTrack').setAttribute('aria-valuenow', pct);
             }

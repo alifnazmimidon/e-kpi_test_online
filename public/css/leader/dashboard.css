@@ -529,6 +529,144 @@ th[aria-sort="ascending"] .sort-btn .icon, th[aria-sort="descending"] .sort-btn 
 #ratingDialog { max-height: 92vh; }
     #ratingDialog .modal-body { max-height: calc(92vh - 135px); overflow-y: auto; }
 
+
+/* =====================================================
+   LEADER RATING SLIDERS (LIGHT & DARK MODE COMPATIBLE)
+===================================================== */
+.criteria-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.criteria-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.criteria-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.criteria-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.criteria-controls input[type="range"].ekpi-range {
+    --pct: 0%;
+    --track-fill: #e11d48;
+    --track-empty: #e2e8f0;
+    --thumb-bg: #ffffff;
+    --thumb-border: #e11d48;
+
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 7px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--track-fill) 0%,
+        var(--track-fill) var(--pct),
+        var(--track-empty) var(--pct),
+        var(--track-empty) 100%
+    );
+    cursor: pointer;
+    outline: none;
+    transition: box-shadow var(--t-fast) ease;
+}
+
+.criteria-controls input[type="range"].ekpi-range:focus-visible {
+    box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.22);
+}
+
+.criteria-controls input[type="range"].ekpi-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--thumb-bg);
+    border: 2.5px solid var(--thumb-border);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    cursor: grab;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.criteria-controls input[type="range"].ekpi-range::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+}
+
+.criteria-controls input[type="range"].ekpi-range:active::-webkit-slider-thumb {
+    cursor: grabbing;
+    transform: scale(1.16);
+    box-shadow: 0 0 0 5px rgba(225, 29, 72, 0.18);
+}
+
+.criteria-controls input[type="range"].ekpi-range::-moz-range-track {
+    height: 7px;
+    border-radius: 999px;
+    background: transparent;
+}
+
+.criteria-controls input[type="range"].ekpi-range::-moz-range-progress {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--track-fill);
+}
+
+.criteria-controls input[type="range"].ekpi-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--thumb-bg);
+    border: 2.5px solid var(--thumb-border);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+    cursor: grab;
+}
+
+.criteria-num-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 2px 7px;
+}
+
+.criteria-num-wrap input[type="number"] {
+    width: 48px;
+    border: none;
+    outline: none;
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-align: right;
+    color: #0f172a;
+    background: transparent;
+}
+
+.criteria-num-wrap span {
+    font-size: 0.75rem;
+    color: #64748b;
+    font-weight: 600;
+}
+
+#ratingDialog { max-height: 92vh; }
+#ratingDialog .modal-body { max-height: calc(92vh - 135px); overflow-y: auto; }
+
+
 /* =====================================================
    REDUCED MOTION - final states render immediately
 ===================================================== */

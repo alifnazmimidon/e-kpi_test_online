@@ -366,8 +366,8 @@ button { touch-action: manipulation; }
 /* ---------- right column ---------- */
 .right-content { display: flex; flex-direction: column; gap: 23px; min-width: 0; }
 
-.kpi-section, .job-report { border: 1.5px solid var(--border); border-radius: 17px; overflow: hidden; background: rgb(107, 0, 0); box-shadow: 0 7px 22px rgba(0, 0, 0, 0.05); }
-.section-heading { min-height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 32px; border-bottom: 1.5px solid var(--border); font-size: 18px; font-weight: 400; color: #fff; }
+.kpi-section, .job-report {border: 1.5px solid var(--border); border-radius: 17px; overflow: hidden; background: #ffffff; box-shadow: 0 7px 22px rgba(0, 0, 0, 0.05);}
+.section-heading {min-height: 58px; display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0 28px; background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 100%); border-bottom: 1.5px solid var(--border); font-size: 17px; font-weight: 600; color: #fff;}
 .section-heading .icon { font-size: 20px; }
 
 .kpi-content { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 20px 32px 22px; background: #fff; }

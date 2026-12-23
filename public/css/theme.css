@@ -2,41 +2,52 @@
    E-KPI SYSTEM - PLUG & PLAY DARK MODE (ENHANCED)
 ===================================================== */
 
-/* ---------- FLOATING THEME MENU (PENJURU KIRI BAWAH) ---------- */
+/* ---------- FLOATING THEME MENU (EDGE-PEEK KIRI BAWAH) ---------- */
 .ekpi-theme-dock {
     position: fixed;
-    left: 22px;
-    bottom: 22px;
+    left: max(0px, env(safe-area-inset-left, 0px));
+    bottom: max(18px, env(safe-area-inset-bottom, 0px));
     z-index: 2900;
     font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
 }
 
+.ekpi-theme-dock::before,
+.ekpi-theme-trigger::after {
+    content: none;
+}
+
 .ekpi-theme-trigger {
-    height: 44px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 1.5px solid #cbd5e1;
-    background: #ffffff;
+    position: relative;
+    height: 40px;
+    padding: 0 14px 0 12px;
+    border-radius: 0 999px 999px 0;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    border-left: none;
+    background: rgba(255, 255, 255, 0.96);
     color: #0f172a;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    backdrop-filter: blur(8px);
+    box-shadow: 4px 8px 20px rgba(15, 23, 42, 0.12);
+
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    white-space: nowrap;
     font-size: 12.5px;
     font-weight: 700;
+    line-height: 1;
     cursor: pointer;
-    transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-}
 
-.ekpi-theme-trigger:hover {
-    transform: translateY(-2px);
-    border-color: #e11d48;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+    transform: translateX(calc(-100% + 56px));
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 180ms ease,
+                border-color 180ms ease,
+                background-color 180ms ease;
 }
 
 .ekpi-theme-trigger svg {
     width: 17px;
     height: 17px;
+    flex-shrink: 0;
     stroke: #e11d48;
     fill: none;
     stroke-width: 2;
@@ -44,9 +55,51 @@
     stroke-linejoin: round;
 }
 
+.ekpi-theme-trigger #ekpiThemeLabel {
+    display: inline-block;
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    transition: opacity 150ms ease, max-width 180ms ease;
+}
+
+.ekpi-theme-dock:hover .ekpi-theme-trigger,
+.ekpi-theme-dock:focus-within .ekpi-theme-trigger,
+.ekpi-theme-dock.open .ekpi-theme-trigger {
+    border-radius: 999px;
+    border: 1px solid #e11d48;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+    transform: translateX(14px);
+}
+
+.ekpi-theme-dock:hover .ekpi-theme-trigger #ekpiThemeLabel,
+.ekpi-theme-dock:focus-within .ekpi-theme-trigger #ekpiThemeLabel,
+.ekpi-theme-dock.open .ekpi-theme-trigger #ekpiThemeLabel {
+    opacity: 1;
+    max-width: 90px;
+}
+
+.ekpi-theme-dock.is-scrolling .ekpi-theme-trigger {
+    border-radius: 0 999px 999px 0;
+    border-left: none;
+    transform: translateX(calc(-100% + 60px));
+}
+
+.ekpi-theme-dock.is-scrolling .ekpi-theme-trigger #ekpiThemeLabel {
+    opacity: 0;
+    max-width: 0;
+}
+
+.ekpi-theme-dock.is-scrolling .ekpi-theme-popover {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 .ekpi-theme-popover {
     position: absolute;
-    left: 0;
+    left: 14px;
     bottom: calc(100% + 10px);
     width: 215px;
     background: #ffffff;
@@ -145,10 +198,16 @@ html[data-theme="dark"] body {
 
 /* Floating Menu dalam Dark Mode */
 html[data-theme="dark"] .ekpi-theme-trigger {
-    background: #1e293b;
-    border-color: #334155;
+    background: rgba(30, 41, 59, 0.96);
+    border-color: rgba(71, 85, 105, 0.7);
     color: #f8fafc;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    box-shadow: 4px 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .ekpi-theme-dock:hover .ekpi-theme-trigger,
+html[data-theme="dark"] .ekpi-theme-dock:focus-within .ekpi-theme-trigger,
+html[data-theme="dark"] .ekpi-theme-dock.open .ekpi-theme-trigger {
+    border-color: #fb7185;
 }
 
 html[data-theme="dark"] .ekpi-theme-popover {
@@ -328,7 +387,6 @@ html[data-theme="dark"] .badge-header h3 {
 }
 
 /* Jadual (Tables) */
-
 html[data-theme="dark"] main table th,
 html[data-theme="dark"] .table-container table th,
 html[data-theme="dark"] .performance-table th,
@@ -346,7 +404,6 @@ html[data-theme="dark"] .department-table td {
     border-color: #334155 !important;
 }
 
-/* Elak baris jadual bertukar putih semasa hover pada semua halaman */
 html[data-theme="dark"] main table tbody tr:hover,
 html[data-theme="dark"] main table tbody tr:hover > td,
 html[data-theme="dark"] .table-container table tbody tr:hover,
@@ -358,7 +415,6 @@ html[data-theme="dark"] .sort-btn:hover {
     background-color: rgba(51, 65, 85, 0.55) !important;
 }
 
-/* Kekalkan kontras teks utama & sekunder semasa baris di-hover */
 html[data-theme="dark"] main table tbody tr:hover [data-ekpi-dark-text="primary"],
 html[data-theme="dark"] main table tbody tr:hover strong {
     color: #f8fafc !important;
@@ -368,7 +424,6 @@ html[data-theme="dark"] main table tbody tr:hover [data-ekpi-dark-text="secondar
     color: #94a3b8 !important;
 }
 
-/* Kekalkan warna gelap lencana status (Complete / Approved / Pending / Rejected) semasa hover */
 html[data-theme="dark"] tr:hover .complete,
 html[data-theme="dark"] tr:hover .approved,
 html[data-theme="dark"] .status-badge.complete,
@@ -393,30 +448,6 @@ html[data-theme="dark"] .status-badge.draft {
     border-color: rgba(217, 119, 6, 0.4) !important;
     color: #fcd34d !important;
 }
-
-/* html[data-theme="dark"] .performance-table th,
-html[data-theme="dark"] .department-table th {
-    background: #0f172a !important;
-    color: #cbd5e1 !important;
-    border-color: #334155 !important;
-}
-
-html[data-theme="dark"] .performance-table td,
-html[data-theme="dark"] .department-table td {
-    color: #e2e8f0 !important;
-    border-color: #334155 !important;
-}
-
-html[data-theme="dark"] .performance-table tbody tr:hover,
-html[data-theme="dark"] .department-table tbody tr:hover,
-html[data-theme="dark"] .sort-btn:hover {
-    background: rgba(51, 65, 85, 0.45) !important;
-}
-
-html[data-theme="dark"] .dept-count-badge {
-    background: #0f172a !important;
-    color: #cbd5e1 !important;
-} */
 
 /* Input, Select & Butang Sekunder */
 html[data-theme="dark"] input[type="text"],
@@ -529,7 +560,7 @@ html[data-theme="dark"] .position-badge.current {
 }
 
 /* =====================================================
-   BADGE RANKING (GOLD, SILVER, BRONZE) - DARK MODE FIX - 24 NOV
+   BADGE RANKING (GOLD, SILVER, BRONZE) - DARK MODE FIX
 ===================================================== */
 html[data-theme="dark"] .badge-section .rank-badge,
 html[data-theme="dark"] .badge-section .score-badge,
@@ -542,7 +573,6 @@ html[data-theme="dark"] .badge-list [class*="rank-badge"] {
     border: 1px solid rgba(203, 213, 225, 0.35) !important;
 }
 
-/* #1 Gold */
 html[data-theme="dark"] .badge-section .badge-user.rank-1 .rank-badge,
 html[data-theme="dark"] .badge-section .rank-1 .rank-badge,
 html[data-theme="dark"] .badge-section .rank-1 [class*="badge"],
@@ -555,7 +585,6 @@ html[data-theme="dark"] .badge-section [data-rank="1"] .score-badge {
     border: 1px solid rgba(251, 191, 36, 0.55) !important;
 }
 
-/* #2 Silver */
 html[data-theme="dark"] .badge-section .badge-user.rank-2 .rank-badge,
 html[data-theme="dark"] .badge-section .rank-2 .rank-badge,
 html[data-theme="dark"] .badge-section .rank-2 [class*="badge"],
@@ -568,7 +597,6 @@ html[data-theme="dark"] .badge-section [data-rank="2"] .score-badge {
     border: 1px solid rgba(203, 213, 225, 0.45) !important;
 }
 
-/* #3 Bronze */
 html[data-theme="dark"] .badge-section .badge-user.rank-3 .rank-badge,
 html[data-theme="dark"] .badge-section .rank-3 .rank-badge,
 html[data-theme="dark"] .badge-section .rank-3 [class*="badge"],
@@ -675,7 +703,6 @@ html[data-theme="dark"] {
     --ekpi-brand-text: #fda4af;
 }
 
-/* Permukaan Kad & Sub-kad Input Rating (Selaras dengan #1e293b & #0f172a theme.css) */
 .team-sidebar,
 .rating-panel {
     background-color: var(--ekpi-surface) !important;
@@ -739,7 +766,6 @@ html[data-theme="dark"] {
     color: var(--ekpi-text-muted) !important;
 }
 
-/* Unified Buttons (Tiada kilatan putih semasa klik/hover) */
 .btn-primary,
 .ux-task-save-btn,
 .btn-modal-primary {
@@ -767,104 +793,6 @@ html[data-theme="dark"] {
 .btn-secondary:hover:not(:disabled),
 .btn-modal-secondary:hover:not(:disabled) {
     background-color: var(--ekpi-hover) !important;
-}
-
-/* =====================================================
-   UNIFIED PAGE HEADER & SUMMARY CHIPS (ALL PAGES)
-===================================================== */
-.kpi-page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 18px;
-    padding: 18px 24px;
-    background: var(--ekpi-surface, #ffffff);
-    border: 1px solid var(--ekpi-border, #e2e8f0);
-    border-radius: 16px;
-    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
-}
-
-.kpi-page-title-group {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-}
-
-.kpi-eyebrow {
-    font-size: 0.72rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--ekpi-brand, #dc2626);
-}
-
-.kpi-page-title {
-    margin: 0;
-    font-size: 1.4rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--ekpi-text, #0f172a);
-    line-height: 1.2;
-}
-
-.kpi-page-subtitle {
-    margin: 0;
-    font-size: 0.84rem;
-    font-weight: 500;
-    color: var(--ekpi-text-muted, #64748b);
-}
-
-.kpi-summary-bar {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.summary-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 13px;
-    border-radius: 10px;
-    background: var(--ekpi-subtle, #f8fafc);
-    border: 1px solid var(--ekpi-border, #e2e8f0);
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--ekpi-text-muted, #64748b);
-}
-
-.summary-chip strong {
-    font-weight: 800;
-    color: var(--ekpi-text, #0f172a);
-    font-variant-numeric: tabular-nums;
-}
-
-.chip-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ekpi-brand, #dc2626);
-}
-
-.chip-dot.ok {
-    background: #16a34a;
-}
-
-html[data-theme="dark"] .kpi-page-header {
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
-}
-
-@media (max-width: 700px) {
-    .kpi-page-header {
-        padding: 16px;
-    }
-
-    .kpi-page-title {
-        font-size: 1.2rem;
-    }
 }
 
 /* =====================================================
@@ -1002,4 +930,157 @@ html[data-theme="dark"] .kpi-page-header {
 :is([data-theme="dark"], .dark) .card-label,
 :is([data-theme="dark"], .dark) .card-sub {
     color: #94a3b8;
+}
+
+/* =====================================================
+   LEADER RATING DIALOG - DARK MODE SYNC
+===================================================== */
+html[data-theme="dark"] .criteria-controls input[type="range"].ekpi-range {
+    --track-fill: #fb7185;
+    --track-empty: #334155;
+    --thumb-bg: #0f172a;
+    --thumb-border: #fb7185;
+}
+
+html[data-theme="dark"] #modalRemark {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] #modalRemark::placeholder {
+    color: #64748b;
+}
+
+html[data-theme="dark"] .receipt-cell {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .receipt-cell span {
+    color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .receipt-cell strong {
+    color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .receipt-remark-box {
+    background: #0f172a !important;
+    border-left-color: #38bdf8 !important;
+    color: #e2e8f0 !important;
+}
+
+/* Elak ikon matahari berkelip semasa tukar halaman dalam dark mode */
+html[data-theme="dark"] #ekpiIconSun,
+html.ekpi-is-dark #ekpiIconSun {
+    display: none !important;
+}
+
+html[data-theme="dark"] #ekpiIconMoon,
+html.ekpi-is-dark #ekpiIconMoon {
+    display: block !important;
+}
+
+/* Rapat ke sisi kiri pada phone & tablet (tiada gap) */
+@media (max-width: 1024px) {
+    .ekpi-theme-dock {
+        left: 0 !important;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .ekpi-theme-trigger {
+        padding-left: calc(12px + env(safe-area-inset-left, 0px));
+        transform: translateX(calc(-100% + 46px));
+    }
+}
+
+/* Hiasan aksen kanan pada trigger (estetika edge-dock E-KPI) */
+.ekpi-theme-trigger {
+    padding-right: 22px;
+    overflow: hidden;
+}
+
+.ekpi-dock-accent {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    bottom: 6px;
+    width: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fb7185 0%, #dc2626 100%);
+    box-shadow: 0 0 8px rgba(220, 38, 38, 0.35);
+    transition: width 180ms ease, opacity 180ms ease, transform 180ms ease;
+}
+
+.ekpi-theme-dock:hover .ekpi-dock-accent,
+.ekpi-theme-dock:focus-within .ekpi-dock-accent,
+.ekpi-theme-dock.open .ekpi-dock-accent {
+    width: 5px;
+    opacity: 0.95;
+}
+
+/* Polish popover (header aksen + border lebih halus) */
+.ekpi-theme-popover {
+    border-radius: 16px;
+    padding: 8px;
+    backdrop-filter: blur(12px);
+}
+
+.ekpi-theme-popover-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ekpi-theme-popover-title::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+html[data-theme="dark"] .ekpi-dock-accent {
+    background: linear-gradient(180deg, #fda4af 0%, #e11d48 100%);
+    box-shadow: 0 0 10px rgba(251, 113, 133, 0.4);
+}
+
+/* 1. Rapat ke sisi kiri di semua saiz (telefon, tablet & PC) */
+.ekpi-theme-dock {
+    left: 0 !important;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.ekpi-theme-trigger {
+    padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: 18px;
+    overflow: hidden;
+}
+
+/* 2. Bar merah lebih halus, nipis & kemas di hujung kanan */
+.ekpi-dock-accent {
+    position: absolute;
+    top: 9px;
+    right: 6px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fb7185 0%, #dc2626 100%);
+    box-shadow: 0 0 4px rgba(220, 38, 38, 0.22);
+    opacity: 0.85;
+    transition: opacity 180ms ease, transform 180ms ease, width 180ms ease;
+}
+
+.ekpi-theme-dock:hover .ekpi-dock-accent,
+.ekpi-theme-dock:focus-within .ekpi-dock-accent,
+.ekpi-theme-dock.open .ekpi-dock-accent {
+    opacity: 0;
+    width: 2px;
+}
+
+html[data-theme="dark"] .ekpi-dock-accent {
+    background: linear-gradient(180deg, #fda4af 0%, #e11d48 100%);
+    box-shadow: 0 0 5px rgba(251, 113, 133, 0.28);
 }

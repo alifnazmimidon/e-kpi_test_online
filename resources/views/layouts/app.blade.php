@@ -10,6 +10,19 @@
     <link rel="stylesheet" href="{{ asset('css/reset.css') }}">
     <link rel="stylesheet" href="{{ asset('css/layout.css') }}">
 
+    <script>
+    (() => {
+        try {
+            const saved = localStorage.getItem('ekpi_theme_mode') || localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = saved === 'dark' || (saved === 'system' && prefersDark);
+            const root = document.documentElement;
+            root.dataset.theme = isDark ? 'dark' : 'light';
+            root.classList.toggle('ekpi-is-dark', isDark);
+        } catch (_) {}
+    })();
+    </script>
+
     {{-- Page-Specific CSS --}}
     @stack('styles')
 

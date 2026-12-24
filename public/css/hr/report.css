@@ -462,9 +462,41 @@ button { touch-action: manipulation; }
 .preview-row { font-size: 12px; color: #334155; }
 .preview-row strong { color: #0f172a; }
 .preview-sample-table h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
-.table-scroll { overflow-x: auto; }
-.preview-sample-table table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 460px; }
-.preview-sample-table th, .preview-sample-table td { padding: 8px 12px; border: 1px solid #e2e8f0; text-align: left; font-variant-numeric: tabular-nums; }
+.preview-sample-table h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch; /* scroll licin kat iPhone */
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.preview-sample-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    min-width: 560px; /* paksa scroll ke tepi pada mobile */
+    table-layout: auto;
+}
+
+.preview-sample-table th,
+.preview-sample-table td {
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap; /* elak teks bertindih atau potong pelik */
+}
+
+/* Bagi kolum pertama (nama fail / department) boleh wrap dengan kemas */
+.preview-sample-table td:first-child {
+    white-space: normal;
+    word-break: break-word;
+    min-width: 160px;
+}
+
 .preview-sample-table th { background: #f1f5f9; font-weight: 700; color: #475569; }
 .preview-sample-table tbody tr { animation: rise 0.4s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
 .st { font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }

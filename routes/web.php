@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HRController;
@@ -8,18 +9,30 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StaffController;
 
-Route::get('/', function () {
-    return redirect()->route('login');
-});
+// Helper ringkas untuk redirect pengguna ikut role
+$redirectByRole = function () {
+    return match (strtolower(Auth::user()->role ?? '')) {
+        'hr'     => redirect()->route('hr.dashboard'),
+        'leader' => redirect()->route('leader.dashboard'),
+        'staff'  => redirect()->route('staff.profile'),
+        default  => redirect()->route('login'),
+    };
+};
 
 // =========================================================================
-// AUTHENTICATION & PASSWORD RESET (DENGAN RATE LIMITING)
+// ROOT & GUEST AUTHENTICATION (DENGAN RATE LIMITING)
 // =========================================================================
-Route::get('/login', fn() => view('login'))->name('login');
+Route::get('/', function () use ($redirectByRole) {
+    return Auth::check() ? $redirectByRole() : redirect()->route('login');
+});
+
+Route::get('/login', function () use ($redirectByRole) {
+    return Auth::check() ? $redirectByRole() : view('login');
+})->name('login');
+
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:5,1')
     ->name('login.post');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
 Route::post('/forgot-password', [AuthController::class, 'verifyForgotPassword'])
@@ -37,6 +50,9 @@ Route::post('/reset-password', [AuthController::class, 'updateResetPassword'])
 // PROTECTED ROUTES (AUTH REQUIRED)
 // =========================================================================
 Route::middleware(['auth'])->group(function () {
+
+    // LOGOUT (Hanya pengguna yang sudah login)
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // GLOBAL NOTIFICATIONS (Semua Role: HR, Leader, Staff)
     Route::get('/notifications/feed', [NotificationController::class, 'getGlobalNotifications'])->name('notifications.feed');

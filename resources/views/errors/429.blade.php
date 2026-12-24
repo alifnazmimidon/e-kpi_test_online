@@ -1,5 +1,9 @@
-@extends('errors::minimal')
+@extends('errors.layout')
 
-@section('title', __('Too Many Requests'))
 @section('code', '429')
-@section('message', __('Too Many Requests'))
+@section('title', 'Too Many Requests')
+@section('message', 'For security reasons, we have temporarily paused your access due to too many attempts. Please wait 1 minute before trying again.')
+
+@section('action')
+    <a href="{{ route('login') }}" class="btn btn-primary">Back to Login</a>
+@endsection

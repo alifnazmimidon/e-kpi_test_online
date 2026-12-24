@@ -363,7 +363,7 @@
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     @if(($pendingUnlockCount ?? 0) > 0)
                         <span class="lock-badge requested" style="font-size:0.78rem; padding:5px 12px;">
-                            🔓 {{ $pendingUnlockCount }} Unlock Request{{ $pendingUnlockCount > 1 ? 's' : '' }} Pending
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>{{ $pendingUnlockCount }} Unlock Request{{ $pendingUnlockCount > 1 ? 's' : '' }} Pending
                         </span>
                     @endif
                     <span class="dept-count-badge" id="deptCount">
@@ -441,7 +441,7 @@
                                             class="unlock-review-btn"
                                             data-unlock-id="{{ $dept->submission_id }}"
                                             onclick='openUnlockReviewModal(@json($unlockPayload, JSON_HEX_APOS))'>
-                                        🔓 Review Unlock
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> Review Unlock
                                     </button>
                                 @elseif(!empty($dept->target_worker_id) && (!$isComplete || ($dept->avg_kpi ?? 0) < 80))
                                     <button type="button"
@@ -475,7 +475,7 @@
          onclick="if(event.target === this) closeUnlockReviewModal()">
         <div class="ai-modal-card" style="max-width:500px;">
             <div class="ai-modal-header" style="background:#78350f;">
-                <h3 id="unlockModalTitle">🔓 Report Unlock Request (<span id="unlockModalDept">DEPT</span>)</h3>
+                <h3 id="unlockModalTitle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:4px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>Report Unlock Request (<span id="unlockModalDept">DEPT</span>)</h3>
                 <button type="button" class="ai-modal-close" onclick="closeUnlockReviewModal()" aria-label="Close">&times;</button>
             </div>
             <div class="ai-modal-body">

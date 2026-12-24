@@ -13,17 +13,25 @@ Route::get('/', function () {
 });
 
 // =========================================================================
-// AUTHENTICATION & PASSWORD RESET
+// AUTHENTICATION & PASSWORD RESET (DENGAN RATE LIMITING)
 // =========================================================================
 Route::get('/login', fn() => view('login'))->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-Route::post('/forgot-password', [AuthController::class, 'verifyForgotPassword'])->name('password.verify');
-Route::post('/forgot-password/resend', [AuthController::class, 'resendForgotOtp'])->name('password.resend');
+Route::post('/forgot-password', [AuthController::class, 'verifyForgotPassword'])
+    ->middleware('throttle:3,1')
+    ->name('password.verify');
+Route::post('/forgot-password/resend', [AuthController::class, 'resendForgotOtp'])
+    ->middleware('throttle:3,1')
+    ->name('password.resend');
 Route::get('/reset-password', [AuthController::class, 'showResetPassword'])->name('password.reset');
-Route::post('/reset-password', [AuthController::class, 'updateResetPassword'])->name('password.update');
+Route::post('/reset-password', [AuthController::class, 'updateResetPassword'])
+    ->middleware('throttle:5,1')
+    ->name('password.update');
 
 // =========================================================================
 // PROTECTED ROUTES (AUTH REQUIRED)

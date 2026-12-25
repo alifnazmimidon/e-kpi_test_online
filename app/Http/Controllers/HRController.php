@@ -721,6 +721,158 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
     // =========================================================================
     // HR - REPORT ARCHIVE & GENERATION
     // =========================================================================
+
+    // Helper baru untuk bina data jabatan + perbandingan quarter lepas
+    private function buildDeptSummaryData(string $quarter = 'Q3', int $year = 2026, string $deptCode = 'ALL'): array
+    {
+        $quarterMap = [
+            'Q1' => [1, 2, 3],
+            'Q2' => [4, 5, 6],
+            'Q3' => [7, 8, 9],
+            'Q4' => [10, 11, 12],
+        ];
+        $prevMap = ['Q1' => 'Q4', 'Q2' => 'Q1', 'Q3' => 'Q2', 'Q4' => 'Q3'];
+
+        $qMonths     = $quarterMap[$quarter] ?? [7, 8, 9];
+        $prevQuarter = $prevMap[$quarter] ?? 'Q2';
+        $prevYear    = $quarter === 'Q1' ? $year - 1 : $year;
+        $prevMonths  = $quarterMap[$prevQuarter];
+        $monthNames  = [1=>'Jan',2=>'Feb',3=>'Mar',4=>'Apr',5=>'May',6=>'Jun',7=>'Jul',8=>'Aug',9=>'Sep',10=>'Oct',11=>'Nov',12=>'Dec'];
+
+        $deptMap = [
+            'WEBTECH'              => 'WebTech',
+            'PRODUCTION TEAM'      => 'Production Team',
+            'CREATIVE MEDIA'       => 'Creative Media',
+            'MARKETING'            => 'Marketing',
+            'BUSINESS DEVELOPMENT' => 'Business Development',
+            'MANAGEMENT'           => 'Management',
+        ];
+
+        $masterDepts = array_values($deptMap);
+        if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
+            $masterDepts = [$deptMap[$deptCode]];
+        }
+
+        $masterDepts = array_values($deptMap);
+        if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
+            $masterDepts = [$deptMap[$deptCode]];
+        }
+
+        $headers = ['Department', 'Target', "{$quarter} Avg", "{$prevQuarter} Avg", 'Trend', 'Monthly Reports (HR)', 'Status'];
+        $rows = [];
+        $details = [];
+
+        foreach ($masterDepts as $deptName) {
+            $allIds = Department::where('department_name', 'LIKE', '%' . $deptName . '%')->pluck('department_id');
+            $deptRec = Department::where('department_name', 'LIKE', '%' . $deptName . '%')
+                ->where('quarter', $quarter)->first();
+            $target = (float) ($deptRec->target_score ?? 80);
+
+            $staffQuery = User::whereIn('department_id', $allIds)
+                ->whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER']);
+            $staffList = (clone $staffQuery)->orderBy('kpi_score', 'desc')->get();
+            $workerIds = $staffList->pluck('worker_id');
+
+            // Prestasi Quarter Semasa
+            $subs = DB::table('hr_submissions')
+                ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($deptName)))
+                ->where('evaluation_year', $year)
+                ->whereIn('evaluation_month', $qMonths)
+                ->orderBy('evaluation_month')
+                ->get();
+
+            $qEvals = DB::table('monthly_evaluations')
+                ->whereIn('worker_id', $workerIds)
+                ->where('evaluation_year', $year)
+                ->whereIn('evaluation_month', $qMonths)
+                ->where('evaluation_status', '!=', 'PENDING')
+                ->get();
+
+            $avgKpi = $subs->isNotEmpty()
+                ? round((float) $subs->avg('dept_avg_score'), 1)
+                : ($qEvals->isNotEmpty()
+                    ? round((float) $qEvals->avg('total_score'), 1)
+                    : round((clone $staffQuery)->avg('kpi_score') ?? 0, 1));
+
+            // Prestasi Quarter Lepas (untuk perbandingan)
+            $prevSubs = DB::table('hr_submissions')
+                ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($deptName)))
+                ->where('evaluation_year', $prevYear)
+                ->whereIn('evaluation_month', $prevMonths)
+                ->get();
+
+            $prevEvals = DB::table('monthly_evaluations')
+                ->whereIn('worker_id', $workerIds)
+                ->where('evaluation_year', $prevYear)
+                ->whereIn('evaluation_month', $prevMonths)
+                ->where('evaluation_status', '!=', 'PENDING')
+                ->get();
+
+            $prevAvg = $prevSubs->isNotEmpty()
+                ? round((float) $prevSubs->avg('dept_avg_score'), 1)
+                : ($prevEvals->isNotEmpty()
+                    ? round((float) $prevEvals->avg('total_score'), 1)
+                    : round((float) (Department::where('department_name', 'LIKE', '%' . $deptName . '%')->where('quarter', $prevQuarter)->value('target_score') ?? $avgKpi), 1));
+
+            $diff = round($avgKpi - $prevAvg, 1);
+            $trendStr = ($diff > 0 ? "+{$diff}%" : ($diff < 0 ? "{$diff}%" : '0.0%'));
+
+            $subMonthsLabels = $subs->pluck('evaluation_month')->unique()
+                ->map(fn($m) => $monthNames[(int) $m] ?? $m)->implode(', ');
+            $subSummary = $subs->count() . '/3 Months' . ($subMonthsLabels ? " ({$subMonthsLabels})" : ' (Pending)');
+
+            $status = $avgKpi >= $target ? 'PASSED' : ($avgKpi >= ($target - 5) ? 'GOOD' : 'WATCH');
+
+            $rows[] = [
+                $deptName,
+                number_format($target, 1) . '%',
+                number_format($avgKpi, 1) . '%',
+                number_format($prevAvg, 1) . '%',
+                $trendStr,
+                $subSummary,
+                $status,
+            ];
+
+            // Feedback automatik / AI summary per jabatan
+            $topStaff = $staffList->first();
+            $lowStaff = $staffList->last();
+            $feedback = "{$deptName} achieved {$avgKpi}% in {$quarter} {$year} (vs {$prevAvg}% in {$prevQuarter} {$prevYear}, {$trendStr}). ";
+            if ($avgKpi >= $target) {
+                $feedback .= "Department successfully exceeded its {$target}% target. ";
+            } else {
+                $feedback .= "Department is " . round($target - $avgKpi, 1) . "% below its {$target}% target and requires focused follow-up. ";
+            }
+            if ($topStaff) {
+                $feedback .= "Top performer: {$topStaff->full_name} (" . round((float) $topStaff->kpi_score, 1) . "%).";
+            }
+
+            $details[] = [
+                'department'   => $deptName,
+                'target'       => $target,
+                'avgKpi'       => $avgKpi,
+                'prevAvg'      => $prevAvg,
+                'prevQuarter'  => "{$prevQuarter} {$prevYear}",
+                'diff'         => $diff,
+                'trendStr'     => $trendStr,
+                'staffCount'   => $staffList->count(),
+                'subSummary'   => $subSummary,
+                'status'       => $status,
+                'feedback'     => $feedback,
+                'staff'        => $staffList->map(fn($u) => [
+                    'name'  => $u->full_name,
+                    'role'  => $u->role,
+                    'score' => round((float) ($u->kpi_score ?? 0), 1),
+                ])->values()->all(),
+            ];
+        }
+
+        return [
+            'headers' => $headers,
+            'rows'    => $rows,
+            'details' => $details,
+        ];
+    }
+
     public function report()
     {
         $rows = DB::table('reports_archive')
@@ -740,6 +892,21 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
             $mapped = $typeReverseMap[$row->report_type] ?? ['type' => 'dept_summary', 'label' => $row->report_type];
             $extFormat = strtoupper(pathinfo($row->report_title, PATHINFO_EXTENSION) ?: $row->file_format);
 
+            $qLabel  = $meta['quarter'] ?? 'Q3 2026';
+            $qParts  = explode(' ', $qLabel);
+            $qCode   = $qParts[0] ?? 'Q3';
+            $qYear   = (int) ($qParts[1] ?? date('Y'));
+            $deptKey = $meta['dept'] ?? 'ALL';
+
+            $reportType = $meta['type'] ?? $mapped['type'];
+            $snapshot   = $meta['snapshot'] ?? null;
+
+            if ($reportType === 'dept_summary' && (!$snapshot || !isset($snapshot['details']))) {
+                $snapshot = $this->buildDeptSummaryData($qCode, $qYear, $deptKey);
+            } elseif (!$snapshot) {
+                $snapshot = ['headers' => [], 'rows' => []];
+            }
+
             return [
                 'id'        => (int) $row->report_id,
                 'title'     => $row->report_title,
@@ -748,13 +915,10 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
                 'createdAt' => Carbon::parse($row->generated_at)->toIso8601String(),
                 'format'    => $extFormat,
                 'bytes'     => (int) ($meta['bytes'] ?? 1572864),
-                'dept'      => $meta['dept'] ?? 'ALL',
+                'dept'      => $deptKey,
                 'deptLabel' => $meta['deptLabel'] ?? 'ALL DEPARTMENTS',
-                'quarter'   => $meta['quarter'] ?? 'Q3 2026',
-                'snapshot'  => $meta['snapshot'] ?? [
-                    'headers' => ['Report Title', 'Type', 'Format', 'Generated By', 'Generated At'],
-                    'rows'    => [[$row->report_title, $row->report_type, $row->file_format, $row->generated_by, $row->generated_at]],
-                ],
+                'quarter'   => $qLabel,
+                'snapshot'  => $snapshot,
             ];
         })->values()->all();
 
@@ -838,7 +1002,27 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
         $headers = [];
         $rows = [];
 
+        $kpiSetting          = KpiSetting::first();
+        $goldThreshold       = (float) ($kpiSetting->gold_threshold ?? 90);
+        $silverThreshold     = (float) ($kpiSetting->silver_threshold ?? 75);
+        $bronzeThreshold     = (float) ($kpiSetting->bronze_threshold ?? 65);
+        $underKpiThreshold   = max(0, $bronzeThreshold - 10);
+        $attWeight           = (float) ($kpiSetting->attendance_weightage ?? 20);
+        $attOptimalThreshold = round($attWeight * 0.90, 1); // Kekalkan nisbah 90% (asal: 18/20)
+        $taskBenchmark       = (int) ($kpiSetting->monthly_task_benchmark ?? 8);
+        $quarterTaskLimit    = $taskBenchmark * 3;
+
+        $statusLegend = [];
+
         if ($type === 'individual_audit') {
+
+            $statusLegend = [
+                ['badge' => 'PASSED', 'tier' => 'Gold',    'rule' => "≥ {$goldThreshold}%",   'desc' => 'Exceeds Gold target',            'bg' => '#dcfce7', 'color' => '#166534'],
+                ['badge' => 'GOOD',   'tier' => 'Silver',  'rule' => "≥ {$silverThreshold}%", 'desc' => 'Meets Silver benchmark',         'bg' => '#dbeafe', 'color' => '#1d4ed8'],
+                ['badge' => 'BRONZE', 'tier' => 'Bronze',  'rule' => "≥ {$bronzeThreshold}%", 'desc' => 'Meets minimum baseline',         'bg' => '#fef3c7', 'color' => '#92400e'],
+                ['badge' => 'WATCH',  'tier' => 'At-Risk', 'rule' => "< {$bronzeThreshold}%", 'desc' => 'Below baseline; review needed',  'bg' => '#ffe4e6', 'color' => '#9f1239'],
+            ];
+
             $headers = ['Employee', 'Department', 'Role', 'Quarter Avg KPI', 'Months Evaluated', 'Status'];
 
             $userQuery = User::where('role', '!=', 'HR');
@@ -851,7 +1035,7 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
             $users = $userQuery->orderBy('full_name', 'asc')->get();
             foreach ($users as $u) {
                 $deptObj = Department::where('department_id', $u->department_id)->first();
-                $qEvals   = DB::table('monthly_evaluations')
+                $qEvals  = DB::table('monthly_evaluations')
                     ->where('worker_id', $u->worker_id)
                     ->where('evaluation_year', $reportYear)
                     ->whereIn('evaluation_month', $qMonths)
@@ -859,10 +1043,15 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
                     ->get();
 
                 $evalMonthsCount = $qEvals->pluck('evaluation_month')->unique()->count();
-                $score  = $qEvals->isNotEmpty()
+                $score = $qEvals->isNotEmpty()
                     ? round((float) $qEvals->avg('total_score'), 1)
                     : (float) ($u->kpi_score ?? 0);
-                $status = $score >= 85 ? 'PASSED' : ($score >= 70 ? 'GOOD' : 'WATCH');
+
+                $status = $score >= $goldThreshold
+                    ? 'PASSED'
+                    : ($score >= $silverThreshold
+                        ? 'GOOD'
+                        : ($score >= $bronzeThreshold ? 'BRONZE' : 'WATCH'));
 
                 $rows[] = [
                     $u->full_name,
@@ -874,7 +1063,13 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
                 ];
             }
         } elseif ($type === 'attendance_impact') {
-            $headers = ['Employee', 'Department', 'Attendance Record', 'KPI Impact', 'Status'];
+
+            $statusLegend = [
+                ['badge' => 'OPTIMAL', 'tier' => 'Full Score',   'rule' => "≥ {$attOptimalThreshold}/{$attWeight}", 'desc' => '90% or above attendance target', 'bg' => '#dcfce7', 'color' => '#166534'],
+                ['badge' => 'WATCH',   'tier' => 'Below Target', 'rule' => "< {$attOptimalThreshold}/{$attWeight}", 'desc' => 'Attendance shortfall; HR review', 'bg' => '#ffe4e6', 'color' => '#9f1239'],
+            ];
+
+            $headers = ['Employee', 'Department', "Quarter Attendance (/{$attWeight})", 'KPI Impact', 'Status'];
 
             $userQuery = User::where('role', '!=', 'HR');
             if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
@@ -890,21 +1085,65 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
                     ->where('evaluation_year', $reportYear)
                     ->whereIn('evaluation_month', $qMonths)
                     ->avg('attendance_score');
-                $attScore = $qAtt !== null ? round((float) $qAtt, 1) : 20.0;
+
+                $attScore  = $qAtt !== null ? round((float) $qAtt, 1) : $attWeight;
+                $isOptimal = $attScore >= $attOptimalThreshold;
+
                 $rows[] = [
                     $u->full_name,
                     $deptObj->department_name ?? 'General',
-                    'Quarter Attendance (' . $attScore . '/20)',
-                    $attScore >= 18 ? 'Full Score' : 'Below Target',
-                    $attScore >= 18 ? 'OPTIMAL' : 'WATCH'
+                    "{$attScore} / {$attWeight}",
+                    $isOptimal ? 'Full Score' : 'Below Target',
+                    $isOptimal ? 'OPTIMAL' : 'WATCH'
                 ];
             }
         } elseif ($type === 'workload_health') {
             $kpiSetting        = KpiSetting::first();
             $bronzeThreshold   = (float) ($kpiSetting->bronze_threshold ?? 65);
             $underKpiThreshold = max(0, $bronzeThreshold - 10);
+            $taskBenchmark     = (int) ($kpiSetting->monthly_task_benchmark ?? 8);
+            $quarterTaskLimit  = $taskBenchmark * 3;
 
-            $headers = ['Department', 'Total Staff', 'Quarter Tasks', 'At-Risk Staff', 'Status'];
+        if ($deptCode !== 'ALL') {
+            // MOD DRILL-DOWN: 1 Jabatan dipilih -> Papar setiap staf!
+            $headers = ['Staff Name', 'Role', 'Easy Tasks', 'Hard Tasks', 'Total Tasks', 'KPI Score', 'Status'];
+
+            $d = $departments->first();
+            if ($d) {
+                $allIds    = Department::where('department_name', $d->department_name)->pluck('department_id');
+                $staffList = User::whereIn('department_id', $allIds)
+                    ->whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER'])
+                    ->orderBy('full_name', 'asc')
+                    ->get();
+
+                foreach ($staffList as $u) {
+                    $baseTaskQuery = DB::table('tasks_etracker')
+                        ->where('worker_id', $u->worker_id)
+                        ->whereRaw('YEAR(COALESCE(completion_date, synced_at)) = ?', [$reportYear])
+                        ->whereRaw('MONTH(COALESCE(completion_date, synced_at)) IN (' . implode(',', $qMonths) . ')');
+
+                    $easyTasks  = (clone $baseTaskQuery)->whereRaw('UPPER(TRIM(difficulty)) = ?', ['EASY'])->count();
+                    $hardTasks  = (clone $baseTaskQuery)->whereRaw('UPPER(TRIM(difficulty)) = ?', ['HARD'])->count();
+                    $totalTasks = (clone $baseTaskQuery)->count();
+                    $score      = round((float) ($u->kpi_score ?? 0), 1);
+                    $status = $score <= $underKpiThreshold
+                    ? 'RISK'
+                    : ($totalTasks >= $quarterTaskLimit ? 'WATCH' : 'NORMAL');
+
+                    $rows[] = [
+                        $u->full_name,
+                        $u->role,
+                        (string) $easyTasks,
+                        (string) $hardTasks,
+                        $totalTasks . ' Tasks',
+                        number_format($score, 1) . '%',
+                        $status
+                    ];
+                }
+            }
+        } else {
+            // MOD OVERVIEW: ALL DEPARTMENTS -> Papar ringkasan jabatan
+            $headers = ['Department', 'Total Staff', 'Easy Tasks', 'Hard Tasks', 'Total Tasks', 'At-Risk Staff', 'Status'];
 
             foreach ($departments->unique('department_name') as $d) {
                 $allIds      = Department::where('department_name', $d->department_name)->pluck('department_id');
@@ -913,68 +1152,35 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
                 $atRiskCount = (clone $staffQuery)->where('kpi_score', '<=', $underKpiThreshold)->count();
                 $workerIds   = (clone $staffQuery)->pluck('worker_id');
 
-                $activeTasks = DB::table('tasks_etracker')
+                $baseTaskQuery = DB::table('tasks_etracker')
                     ->whereIn('worker_id', $workerIds)
                     ->whereRaw('YEAR(COALESCE(completion_date, synced_at)) = ?', [$reportYear])
-                    ->whereRaw('MONTH(COALESCE(completion_date, synced_at)) IN (' . implode(',', $qMonths) . ')')
-                    ->count();
+                    ->whereRaw('MONTH(COALESCE(completion_date, synced_at)) IN (' . implode(',', $qMonths) . ')');
+
+                $easyTasks  = (clone $baseTaskQuery)->whereRaw('UPPER(TRIM(difficulty)) = ?', ['EASY'])->count();
+                $hardTasks  = (clone $baseTaskQuery)->whereRaw('UPPER(TRIM(difficulty)) = ?', ['HARD'])->count();
+                $totalTasks = (clone $baseTaskQuery)->count();
 
                 $status = $atRiskCount >= 2 ? 'RISK' : ($atRiskCount === 1 ? 'WATCH' : 'NORMAL');
                 $rows[] = [
-                    $d->department_name,
-                    $staffCount . ' Staff',
-                    $activeTasks . ' Tasks',
-                    (string) $atRiskCount,
-                    $status
-                ];
-            }
-        }else {
-            $headers = ['Department', 'Target', 'Quarter Avg', 'Monthly Reports (HR)', 'Status'];
-
-            foreach ($departments->unique('department_name') as $d) {
-                $allIds = Department::where('department_name', $d->department_name)->pluck('department_id');
-                $staffQuery = User::whereIn('department_id', $allIds)->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER']);
-                $workerIds  = (clone $staffQuery)->pluck('worker_id');
-                $target     = (float) ($d->target_score ?? 80);
-
-                $subs = DB::table('hr_submissions')
-                    ->where(DB::raw('UPPER(department_name)'), strtoupper(trim($d->department_name)))
-                    ->where('evaluation_year', $reportYear)
-                    ->whereIn('evaluation_month', $qMonths)
-                    ->orderBy('evaluation_month')
-                    ->get();
-
-                $qEvals = DB::table('monthly_evaluations')
-                    ->whereIn('worker_id', $workerIds)
-                    ->where('evaluation_year', $reportYear)
-                    ->whereIn('evaluation_month', $qMonths)
-                    ->where('evaluation_status', '!=', 'PENDING')
-                    ->get();
-
-                if ($subs->isNotEmpty()) {
-                    $avgKpi = round((float) $subs->avg('dept_avg_score'), 1);
-                } elseif ($qEvals->isNotEmpty()) {
-                    $avgKpi = round((float) $qEvals->avg('total_score'), 1);
-                } else {
-                    $avgKpi = round((clone $staffQuery)->avg('kpi_score') ?? 0, 1);
+                        $d->department_name,
+                        $staffCount . ' Staff',
+                        (string) $easyTasks,
+                        (string) $hardTasks,
+                        $totalTasks . ' Tasks',
+                        (string) $atRiskCount,
+                        $status
+                    ];
                 }
-
-                $subMonthsLabels = $subs->pluck('evaluation_month')
-                    ->unique()
-                    ->map(fn($m) => $monthNames[(int) $m] ?? $m)
-                    ->implode(', ');
-                $subSummary = $subs->count() . '/3 Months' . ($subMonthsLabels ? " ({$subMonthsLabels})" : ' (Pending)');
-
-                $status = $avgKpi >= $target ? 'PASSED' : ($avgKpi >= ($target - 5) ? 'GOOD' : 'WATCH');
-                $rows[] = [
-                    $d->department_name,
-                    $target . '%',
-                    number_format($avgKpi, 1) . '%',
-                    $subSummary,
-                    $status
-                ];
             }
+        } else {
+            $deptData = $this->buildDeptSummaryData($quarter, $reportYear, $deptCode);
+            $headers  = $deptData['headers'];
+            $rows     = $deptData['rows'];
+            $details  = $deptData['details'];
         }
+
+        $baseName = str_replace('-', '_', $quarterKey) . "_{$deptCode}_{$type}";
 
         $baseName = str_replace('-', '_', $quarterKey) . "_{$deptCode}_{$type}";
         $fileName = "{$baseName}.{$format}";
@@ -1020,9 +1226,11 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
             'dept'      => $deptCode,
             'deptLabel' => $deptLabels[$deptCode] ?? $deptCode,
             'quarter'   => str_replace('-', ' ', $quarterKey),
-            'snapshot'  => [
+            'snapshot' => [
                 'headers' => $headers,
                 'rows'    => $rows,
+                'details' => $details ?? null,
+                'legend'  => $statusLegend,
             ],
         ];
 

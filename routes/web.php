@@ -63,13 +63,18 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
 
     // ---------------------------------------------------------------------
-    // STAFF MODULE (Hanya STAFF)
+    // PROFIL & DASHBOARD STAF (Boleh diakses oleh Staff, Leader & HR)
     // ---------------------------------------------------------------------
-    Route::middleware(['role:staff'])->group(function () {
+    Route::middleware(['role:staff,leader,hr'])->group(function () {
         Route::get('/staff/profile', [StaffController::class, 'profile'])->name('staff.profile');
         Route::post('/staff/profile/photo', [StaffController::class, 'updateProfilePhoto'])->name('staff.photo.update');
         Route::post('/staff/notifications/mark-read', [StaffController::class, 'markNotificationsRead'])->name('staff.notifications.read');
+    });
 
+    // ---------------------------------------------------------------------
+    // STAFF MODULE (Hanya STAFF)
+    // ---------------------------------------------------------------------
+    Route::middleware(['role:staff'])->group(function () {
         if (config('app.features.emergency_leave')) {
             Route::post('/staff/emergency-leave', [StaffController::class, 'submitEmergencyLeave'])->name('staff.emergency_leave.submit');
         }

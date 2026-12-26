@@ -4,18 +4,16 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 
 class ProfileController extends Controller
 {
     public function edit()
     {
+        /** @var \App\Models\User $user */
         $user = Auth::user();
-        if (!$user) {
-            return redirect()->route('login');
-        }
+        $user->load('department');
 
         return view('profile-edit', compact('user'));
     }
@@ -24,95 +22,95 @@ class ProfileController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthenticated.'], 401);
-        }
 
         $validated = $request->validate([
-            'name'            => ['required', 'string', 'min:2', 'max:100'],
-            'email'           => [
-                'required',
-                'email',
-                'max:150',
-                Rule::unique('users', 'email')->ignore($user->worker_id, 'worker_id'),
-            ],
-            'phone'           => ['nullable', 'string', 'max:25', 'regex:/^\+?[0-9\s\-()]{8,20}$/'],
-            'positions'       => ['nullable', 'array', 'max:20'],
+            'name'            => ['required', 'string', 'min:2', 'max:255'],
+            'email'           => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'phone'           => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-()]+$/'],
+            'positions'       => ['nullable', 'array'],
             'positions.*'     => ['string', 'min:2', 'max:60'],
-            'profile_pic_url' => ['nullable', 'string'],
+            'profile_pic_url' => ['nullable', 'string'], // Untuk Base64 crop atau string kosong (buang gambar)
         ]);
 
-        // 1. Nama penuh & emel (kolum wajib jadual users)
-        $user->full_name = $validated['name'];
-        $user->email     = $validated['email'];
+        // 1. LOGIK MERGE-ONLY UNTUK JAWATAN (Halang pemadaman rekod lama)
+        $existingPositions = is_array($user->positions)
+            ? $user->positions
+            : (json_decode($user->positions ?? '[]', true) ?: []);
 
-        // 2. Nombor telefon (jika kolum wujud)
-        if (Schema::hasColumn('users', 'phone')) {
-            $user->phone = $validated['phone'] ?? null;
-        } elseif (Schema::hasColumn('users', 'phone_number')) {
-            $user->phone_number = $validated['phone'] ?? null;
+        $incomingPositions = collect($validated['positions'] ?? [])
+            ->map(fn ($p) => trim(preg_replace('/\s+/', ' ', $p)))
+            ->filter(fn ($p) => $p !== '')
+            ->values()
+            ->all();
+
+        // Gabungkan tanpa duplikasi (case-insensitive)
+        $mergedPositions = $existingPositions;
+        $lowerExisting = array_map('strtolower', $existingPositions);
+
+        foreach ($incomingPositions as $pos) {
+            if (!in_array(strtolower($pos), $lowerExisting, true)) {
+                $mergedPositions[] = $pos;
+                $lowerExisting[] = strtolower($pos);
+            }
         }
 
-        // 3. Sejarah jawatan & jawatan terkini
-        // 3. Sejarah jawatan & jawatan terkini
-        $positions = array_values(array_filter($validated['positions'] ?? [], fn($p) => trim($p) !== '' && trim($p) !== '[]'));
-        if (empty($positions) && !empty($user->designation)) {
-            $positions = [$user->designation];
-        }
-        if (Schema::hasColumn('users', 'positions')) {
-            $user->positions = count($positions) > 0 ? json_encode($positions) : null;
-        }
-        if (Schema::hasColumn('users', 'designation') && count($positions) > 0) {
-            $user->designation = end($positions);
-        }
+        // 2. VALIDASI & SIMPAN GAMBAR PROFIL (BASE64) DENGAN SELAMAT
+        $finalPhotoPath = $user->profile_photo;
 
-        // 4. Muat naik atau padam gambar profil dengan pengesahan binari
-        $photoColumn = Schema::hasColumn('users', 'profile_photo')
-            ? 'profile_photo'
-            : (Schema::hasColumn('users', 'profile_pic_url') ? 'profile_pic_url' : null);
+        if ($request->has('profile_pic_url')) {
+            $rawPic = trim((string) $request->input('profile_pic_url', ''));
 
-        $finalPhotoUrl = $photoColumn ? ($user->{$photoColumn} ?? '') : '';
-
-        if ($photoColumn && $request->has('profile_pic_url')) {
-            $rawImg = (string) $request->input('profile_pic_url');
-
-            if ($rawImg === '') {
-                if (!empty($user->{$photoColumn}) && Storage::disk('public')->exists($user->{$photoColumn})) {
-                    Storage::disk('public')->delete($user->{$photoColumn});
+            if ($rawPic === '') {
+                // Pengguna klik "Remove photo"
+                if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo)) {
+                    Storage::disk('public')->delete($user->profile_photo);
                 }
-                $user->{$photoColumn} = null;
-                $finalPhotoUrl = '';
-            } elseif (preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/i', $rawImg, $matches)) {
-                $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
-                $binary = base64_decode($matches[2], true);
-
-                if ($binary === false || strlen($binary) > 2 * 1024 * 1024 || @getimagesizefromstring($binary) === false) {
+                $finalPhotoPath = null;
+            } elseif (Str::startsWith($rawPic, 'data:image/')) {
+                // Validasi format Base64 image
+                if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/', $rawPic, $matches)) {
                     return response()->json([
-                        'message' => 'Validation failed.',
-                        'errors'  => ['profile_pic_url' => ['Fail gambar tidak sah atau melebihi 2MB.']],
+                        'message' => 'Format gambar tidak sah.',
+                        'errors'  => ['profile_pic_url' => ['Hanya fail PNG, JPG, atau WEBP dibenarkan.']]
                     ], 422);
                 }
 
-                if (!empty($user->{$photoColumn}) && Storage::disk('public')->exists($user->{$photoColumn})) {
-                    Storage::disk('public')->delete($user->{$photoColumn});
+                $ext = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
+                $base64Data = substr($rawPic, strpos($rawPic, ',') + 1);
+                $binary = base64_decode($base64Data, true);
+
+                // Had saiz 5MB (selepas decode)
+                if ($binary === false || strlen($binary) > 5 * 1024 * 1024) {
+                    return response()->json([
+                        'message' => 'Saiz gambar terlalu besar atau rosak.',
+                        'errors'  => ['profile_pic_url' => ['Gambar mesti kurang daripada 5 MB.']]
+                    ], 422);
                 }
 
-                $filename = 'avatars/' . $user->worker_id . '_' . time() . '.' . $ext;
-                Storage::disk('public')->put($filename, $binary);
+                // Padam gambar lama jika ada
+                if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo)) {
+                    Storage::disk('public')->delete($user->profile_photo);
+                }
 
-                $user->{$photoColumn} = $filename;
-                $finalPhotoUrl = asset('storage/' . $filename);
+                // Simpan guna nama rawak UUID (elak overwrite / path traversal)
+                $filename = 'profile-photos/' . Str::uuid() . '.' . $ext;
+                Storage::disk('public')->put($filename, $binary);
+                $finalPhotoPath = $filename;
             }
-        } elseif ($finalPhotoUrl && !str_starts_with($finalPhotoUrl, 'http') && !str_starts_with($finalPhotoUrl, '/')) {
-            $finalPhotoUrl = asset('storage/' . ltrim($finalPhotoUrl, '/'));
         }
 
+        // 3. KEMAS KINI PANGKALAN DATA
+        $user->full_name     = $validated['name'];
+        $user->email         = $validated['email'];
+        $user->phone         = $validated['phone'] ?? null;
+        $user->positions     = $mergedPositions;
+        $user->profile_photo = $finalPhotoPath;
         $user->save();
 
         return response()->json([
             'message'         => 'Profile details updated and saved!',
-            'positions'       => array_values($positions),
-            'profile_pic_url' => $finalPhotoUrl,
+            'positions'       => $mergedPositions,
+            'profile_pic_url' => $finalPhotoPath ? asset('storage/' . $finalPhotoPath) : '',
         ]);
     }
 }

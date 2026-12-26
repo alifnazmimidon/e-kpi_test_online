@@ -9,6 +9,20 @@
     {{-- Global Reset & Layout CSS --}}
     <link rel="stylesheet" href="{{ asset('css/reset.css') }}">
     <link rel="stylesheet" href="{{ asset('css/layout.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/layout.css') }}?v=nav2">
+
+    <script>
+    (() => {
+        try {
+            const saved = localStorage.getItem('ekpi_theme_mode') || localStorage.getItem('theme') || 'system';
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const isDark = saved === 'dark' || (saved === 'system' && prefersDark);
+            const root = document.documentElement;
+            root.dataset.theme = isDark ? 'dark' : 'light';
+            root.classList.toggle('ekpi-is-dark', isDark);
+        } catch (_) {}
+    })();
+    </script>
 
     {{-- Page-Specific CSS --}}
     @stack('styles')
@@ -244,7 +258,6 @@
                 height: auto !important;
                 min-height: 0 !important;
                 overflow: visible !important;
-                overflow-x: visible !important;
                 flex-direction: column !important;
                 align-items: stretch !important;
                 gap: 4px !important;
@@ -254,11 +267,14 @@
                 padding: 10px;
                 box-shadow: 0 12px 28px rgba(15, 23, 42, 0.10);
                 display: none !important;
+                transform-origin: top center;
             }
 
             .navigation.mobile-open {
                 display: flex !important;
-                animation: dropFade 0.18s ease-out;
+                opacity: 1 !important;
+                transform: translateY(0) scaleY(1) !important;
+                animation: ekpiNavDrop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
             }
 
             .navigation .nav-link {
@@ -333,6 +349,13 @@
                         menuBtn.setAttribute('aria-expanded', 'false');
                     }
                 });
+
+                window.addEventListener('resize', () => {
+                if (window.innerWidth > 768 && navEl.classList.contains('mobile-open')) {
+                    navEl.classList.remove('mobile-open');
+                    menuBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
             }
         });
     </script>

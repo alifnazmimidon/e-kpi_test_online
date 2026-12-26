@@ -40,7 +40,8 @@
     <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></symbol>
     <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
     <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
-@endpush
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    @endpush
 
 @section('content')
     @php
@@ -181,7 +182,7 @@
                             <label for="critQ1">1. Work Quality &amp; Output Accuracy</label>
                         </div>
                         <div class="criteria-controls">
-                            <input type="range" id="sliderQ1" min="0" max="10" step="0.5" value="0" aria-label="Work Quality slider">
+                            <input type="range" class="ekpi-range" id="sliderQ1" min="0" max="10" step="0.5" value="0" aria-label="Work Quality slider">
                             <div class="criteria-num-wrap">
                                 <input type="number" id="critQ1" data-slider="sliderQ1" min="0" max="10" step="0.5" placeholder="0.0" required>
                                 <span>/10</span>
@@ -194,7 +195,7 @@
                             <label for="critQ2">2. Problem Solving &amp; Technical Skill</label>
                         </div>
                         <div class="criteria-controls">
-                            <input type="range" id="sliderQ2" min="0" max="10" step="0.5" value="0" aria-label="Problem Solving slider">
+                            <input type="range" class="ekpi-range" id="sliderQ2" min="0" max="10" step="0.5" value="0" aria-label="Work Quality slider">
                             <div class="criteria-num-wrap">
                                 <input type="number" id="critQ2" data-slider="sliderQ2" min="0" max="10" step="0.5" placeholder="0.0" required>
                                 <span>/10</span>
@@ -207,7 +208,7 @@
                             <label for="critQ3">3. Teamwork &amp; Communication</label>
                         </div>
                         <div class="criteria-controls">
-                            <input type="range" id="sliderQ3" min="0" max="10" step="0.5" value="0" aria-label="Teamwork slider">
+                            <input type="range" class="ekpi-range" id="sliderQ3" min="0" max="10" step="0.5" value="0" aria-label="Work Quality slider">
                             <div class="criteria-num-wrap">
                                 <input type="number" id="critQ3" data-slider="sliderQ3" min="0" max="10" step="0.5" placeholder="0.0" required>
                                 <span>/10</span>
@@ -220,7 +221,7 @@
                             <label for="critQ4">4. Initiative &amp; Discipline</label>
                         </div>
                         <div class="criteria-controls">
-                            <input type="range" id="sliderQ4" min="0" max="10" step="0.5" value="0" aria-label="Initiative slider">
+                            <input type="range" class="ekpi-range" id="sliderQ4" min="0" max="10" step="0.5" value="0" aria-label="Work Quality slider">
                             <div class="criteria-num-wrap">
                                 <input type="number" id="critQ4" data-slider="sliderQ4" min="0" max="10" step="0.5" placeholder="0.0" required>
                                 <span>/10</span>
@@ -574,6 +575,16 @@
             e.hidden = !msg;
             e.innerHTML = msg ? icon('alert-circle') + esc(msg) : '';
         }
+        
+        function syncSliderTrack(sliderEl, val) {
+            if (!sliderEl) return;
+            const min = parseFloat(sliderEl.min) || 0;
+            const max = parseFloat(sliderEl.max) || 10;
+            const clamped = Math.min(max, Math.max(min, Number.isFinite(val) ? val : min));
+            const pct = ((clamped - min) / (max - min)) * 100;
+            sliderEl.value = clamped;
+            sliderEl.style.setProperty('--pct', `${pct}%`);
+        }
 
         function openRatingModal(id) {
             const s = staffList.find(x => String(x.id) === String(id));
@@ -590,9 +601,10 @@
             $('modalKpiVal').textContent = Number(s.kpi).toFixed(1);
             $('modalAttVal').textContent = Number(s.attendance).toFixed(1);
 
-            ['critQ1', 'critQ2', 'critQ3', 'critQ4'].forEach((id, idx) => {
-                $(id).value = '';
-                $(`sliderQ${idx + 1}`).value = 0;
+            ['critQ1', 'critQ2', 'critQ3', 'critQ4'].forEach((critId, idx) => {
+                const sldEl = $(`sliderQ${idx + 1}`);
+                $(critId).value = '';
+                syncSliderTrack(sldEl, 0);
             });
             if ($('modalRemark')) $('modalRemark').value = '';
 
@@ -796,7 +808,9 @@
                 const sldEl = $(`slider${code}`);
 
                 sldEl.addEventListener('input', () => {
-                    numEl.value = sldEl.value;
+                    const v = parseFloat(sldEl.value);
+                    numEl.value = Number.isFinite(v) ? v.toFixed(1) : '0.0';
+                    syncSliderTrack(sldEl, v);
                     setRatingError('');
                     previewTotals();
                 });
@@ -804,7 +818,9 @@
                 numEl.addEventListener('input', () => {
                     const v = parseFloat(numEl.value);
                     if (Number.isFinite(v)) {
-                        sldEl.value = Math.min(10, Math.max(0, v));
+                        syncSliderTrack(sldEl, v);
+                    } else {
+                        syncSliderTrack(sldEl, 0);
                     }
                     setRatingError('');
                     previewTotals();
@@ -830,5 +846,8 @@
             fetchDeptDataFromBackend();
         });
     })();
+
+    
+
     </script>
 @endpush

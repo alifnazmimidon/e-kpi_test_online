@@ -6,6 +6,301 @@
     <link rel="stylesheet" href="{{ asset('css/hr/report.css') }}">
 @endpush
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/hr/report.css') }}">
+    <style>
+        /* Sembunyikan printSheet masa paparan skrin biasa */
+        #printSheet { display: none; }
+
+        /* Gaya asas dokumen cetak (ikut template Leader) */
+        .print-page {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            background: #ffffff;
+            color: #0f172a;
+            width: 100%;
+            min-height: auto;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+        .p-doc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            gap: 14px;
+        }
+        .p-brand-wrap { display: flex; align-items: center; gap: 12px; }
+        .p-logo { width: 50px; height: auto; object-fit: contain; }
+        .p-eyebrow { font-size: 9.5px; font-weight: 700; letter-spacing: 0.5px; color: #475569; text-transform: uppercase; }
+        .p-doc-title { font-size: 15px; font-weight: 700; color: #0f172a; margin: 2px 0; }
+        .p-doc-sub { font-size: 11px; color: #475569; margin: 0; }
+        .p-meta-box {
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            border-radius: 5px;
+            padding: 7px 10px;
+            font-size: 10.5px;
+            min-width: 190px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .p-meta-box div { display: flex; justify-content: space-between; gap: 12px; }
+        .p-meta-box span { color: #64748b; }
+        .p-meta-box strong { color: #0f172a; font-weight: 700; }
+
+        .p-kpis {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .p-kpi-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            padding: 7px 10px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .p-kpi-card span { font-size: 9px; font-weight: 700; text-transform: uppercase; color: #64748b; }
+        .p-kpi-card strong { font-size: 13px; font-weight: 700; color: #0f172a; }
+        .p-kpi-card.dark { background: #0f172a !important; border-color: #0f172a !important; }
+        .p-kpi-card.dark span { color: #cbd5e1 !important; }
+        .p-kpi-card.dark strong { color: #ffffff !important; }
+
+        .p-sec-heading {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #0f172a;
+            margin: 12px 0 6px;
+        }
+        .p-summary-note {
+            padding: 8px 11px;
+            background: #f8fafc;
+            border-left: 3px solid #0f172a;
+            font-size: 11px;
+            color: #334155;
+            line-height: 1.45;
+            margin-bottom: 10px;
+        }
+
+        .p-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-bottom: 12px;
+            table-layout: fixed;
+        }
+        .p-table th, .p-table td {
+            padding: 6px 6px;
+            vertical-align: middle;
+            line-height: 1.3;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .p-table th {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            font-weight: 700;
+            font-size: 10px;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            border-color: #0f172a;
+        }
+        .p-table tbody tr:nth-child(even) {
+            background: #f8fafc !important;
+        }
+        .p-table td {
+            border-left: none;
+            border-right: none;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .p-table td.col-dept {
+            font-weight: 700;
+            color: #0f172a;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .p-table td.col-nowrap {
+            text-align: center;
+            white-space: normal;
+        }
+        .trend-up { color: #16a34a !important; font-weight: 700; }
+        .trend-down { color: #dc2626 !important; font-weight: 700; }
+        .trend-flat { color: #64748b !important; font-weight: 600; }
+
+        .p-ai-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .p-ai-card {
+            border: 1px solid #e2e8f0;
+            border-left: 3px solid #0f172a;
+            background: #f8fafc;
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-size: 10.5px;
+            line-height: 1.35;
+            color: #334155;
+            break-inside: avoid;
+        }
+        .p-ai-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3px;
+            gap: 6px;
+        }
+        .p-ai-card-top strong {
+            font-size: 11px;
+            color: #0f172a;
+            font-weight: 700;
+        }
+        .p-ai-meta {
+            font-size: 10.5px;
+            color: #334155;
+            margin-bottom: 2px;
+        }
+        .p-ai-action {
+            font-size: 10px;
+            color: #475569;
+            margin: 0;
+        }
+
+        .p-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+        .p-badge.ok   { background: #dcfce7 !important; color: #166534 !important; }
+        .p-badge.info { background: #dbeafe !important; color: #1d4ed8 !important; }
+        .p-badge.warn { background: #fef3c7 !important; color: #92400e !important; }
+        .p-badge.bad  { background: #ffe4e6 !important; color: #9f1239 !important; }
+
+        .p-sig-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 36px;
+            margin-top: 28px;
+            page-break-inside: avoid;
+        }
+        .p-sig-title {
+            font-size: 10px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 44px;
+        }
+        .p-sig-line {
+            border-top: 1px solid #0f172a;
+            padding-top: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            font-size: 10px;
+        }
+        .p-sig-line span {
+            font-size: 9px;
+            color: #64748b;
+        }
+
+        .p-doc-footer {
+            margin-top: auto;
+            padding-top: 8px;
+            border-top: 1px solid #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            font-size: 9.5px;
+            color: #64748b;
+        }
+
+        /* ============================================================
+           FIX PDF PRINT: A4 PORTRAIT + 1 PAGE + NO OVERLAP
+           ============================================================ */
+        @page {
+            size: A4 portrait;
+            margin: 10mm 10mm 16mm 10mm;
+
+            @bottom-left {
+                content: "Confidential HR Record • Infinite Loop Media Sdn Bhd • E-KPI System";
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 8.5px;
+                color: #64748b;
+                border-top: 1px solid #cbd5e1;
+                padding-top: 5px;
+                vertical-align: top;
+            }
+
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 8.5px;
+                font-weight: 700;
+                color: #334155;
+                border-top: 1px solid #cbd5e1;
+                padding-top: 5px;
+                white-space: nowrap;
+                vertical-align: top;
+            }
+        }
+        @media print {
+            :root, html, body {
+                color-scheme: light only !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            /* Hide everything else completely so it doesn't add a blank 2nd page */
+            body > *:not(#printSheet) {
+                display: none !important;
+            }
+            .p-table thead { display: table-header-group; }
+            .p-table tr { break-inside: avoid; page-break-inside: avoid; }
+            .p-end-block { break-inside: avoid; page-break-inside: avoid; }
+            #printSheet {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                background: #ffffff !important;
+            }
+            #printSheet,
+            #printSheet .print-page,
+            #printSheet .p-doc-title,
+            #printSheet .p-sec-heading,
+            #printSheet .p-sig-title,
+            #printSheet .p-sig-line strong,
+            #printSheet h1,
+            #printSheet h3 {
+                color: #0f172a !important;
+            }
+            #printSheet .p-doc-header {
+                border-bottom-color: #0f172a !important;
+            }
+            #printSheet .p-summary-note {
+                border-left-color: #0f172a !important;
+                color: #334155 !important;
+            }
+            .p-table tr { page-break-inside: avoid; }
+        }
+    </style>
+@endpush
+
 @push('svg_symbols')
     <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
@@ -187,6 +482,7 @@
 
         </div>
     </main>
+    <div id="printSheet" aria-hidden="true"></div>
 @endsection
 
 @push('modals')
@@ -208,6 +504,7 @@
 @endpush
 
 @push('scripts')
+@include('partials.report-print-templates')
     <!-- LARAVEL SEED DATA -->
     <script type="application/json" id="laravelReportSeed">
         <?php echo json_encode([
@@ -223,7 +520,7 @@
         generate: @json(route('hr.report.generate')),
         deleteTemplate: @json(route('hr.report.delete', ['id' => '__ID__'])),
     };
-
+    const PRINT_LOGO_URL = @json(asset('assets/ILMgroups-logo-4.png'));
     const $ = id => document.getElementById(id);
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -717,12 +1014,14 @@
     
     function buildXlsxBlob(item, snap) {
         const xmlEsc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({
-            '&': '\x26amp;',
-            '<': '\x26lt;',
-            '>': '\x26gt;',
-            '"': '\x26quot;',
-            "'": '\x26apos;'
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&apos;'
         }[ch]));
+        const XML_DECL = '<' + '?xml version="1.0" encoding="UTF-8" standalone="yes"?' + '>';
+
         const colName = idx => {
             let s = '';
             for (let n = idx + 1; n > 0; n = Math.floor((n - 1) / 26)) {
@@ -731,41 +1030,125 @@
             return s;
         };
 
-        const allRows = [
-            [`${item.typeName} (${item.quarter} - ${item.deptLabel || item.dept})`],
-            [],
-            snap.headers,
-            ...snap.rows
-        ];
+        const headers = Array.isArray(snap.headers) ? snap.headers : [];
+        const rows = Array.isArray(snap.rows) ? snap.rows : [];
+        const statusIdx = headers.findIndex(h => String(h).toLowerCase() === 'status');
+        const colCount = Math.max(1, headers.length);
+        const lastCol = colName(colCount - 1);
 
-        const sheetRowsXml = allRows.map((row, rIdx) => {
-            const cells = row.map((val, cIdx) => {
-                const ref = `${colName(cIdx)}${rIdx + 1}`;
-                return `<c r="${ref}" t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
-            }).join('');
-            return `<row r="${rIdx + 1}">${cells}</row>`;
+        // Kira lebar lajur secara automatik supaya teks tak terpotong
+        const colsXml = headers.map((h, cIdx) => {
+            let maxLen = String(h ?? '').length;
+            rows.forEach(r => {
+                const len = String(r[cIdx] ?? '').length;
+                if (len > maxLen) maxLen = len;
+            });
+            const width = Math.min(Math.max(maxLen + 4, 12), 45);
+            return `<col min="${cIdx + 1}" max="${cIdx + 1}" width="${width}" customWidth="1"/>`;
         }).join('');
+
+        // Indeks style merujuk kepada xl/styles.xml di bawah:
+        // 0: default | 1: Title | 2: Subtitle | 3: Header | 4: Body Left | 5: Body Center
+        // 6: Status OK (Hijau) | 7: Status WARN (Kuning) | 8: Status BAD (Merah)
+        const statusStyle = v => {
+            const s = String(v || '').toUpperCase();
+            if (['ON TRACK', 'PASSED', 'OPTIMAL', 'NORMAL', 'APPROVED'].includes(s)) return 6;
+            if (['WATCH', 'GOOD', 'BRONZE'].includes(s)) return 7;
+            if (['AT-RISK', 'RISK', 'DEDUCTED', 'ACTION NEEDED'].includes(s)) return 8;
+            return 5;
+        };
+
+        const makeCell = (ref, val, styleId) =>
+            `<c r="${ref}" t="inlineStr" s="${styleId}"><is><t>${xmlEsc(val)}</t></is></c>`;
+
+        const title = `${item.typeName} (${item.quarter} - ${item.deptLabel || item.dept})`;
+        const subtitle = `Generated On: ${fmtDate(item.createdAt)}  |  Total Records: ${rows.length}`;
+
+        const sheetRows = [];
+        sheetRows.push(`<row r="1" ht="24" customHeight="1">${makeCell('A1', title, 1)}</row>`);
+        sheetRows.push(`<row r="2" ht="18" customHeight="1">${makeCell('A2', subtitle, 2)}</row>`);
+        sheetRows.push(`<row r="3" ht="8" customHeight="1"></row>`);
+
+        const headerCells = headers.map((h, cIdx) => makeCell(`${colName(cIdx)}4`, h, 3)).join('');
+        sheetRows.push(`<row r="4" ht="22" customHeight="1">${headerCells}</row>`);
+
+        rows.forEach((row, rIdx) => {
+            const rNum = rIdx + 5;
+            const cells = row.map((val, cIdx) => {
+                const ref = `${colName(cIdx)}${rNum}`;
+                if (cIdx === statusIdx) return makeCell(ref, val, statusStyle(val));
+                return makeCell(ref, val, cIdx === 0 ? 4 : 5);
+            }).join('');
+            sheetRows.push(`<row r="${rNum}" ht="19" customHeight="1">${cells}</row>`);
+        });
+
+        const stylesXml = `${XML_DECL}
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="7">
+    <font><sz val="10"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><sz val="9.5"/><color rgb="FF475569"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="9.5"/><color rgb="FF166534"/><name val="Calibri"/></font>
+    <font><b/><sz val="9.5"/><color rgb="FF92400E"/><name val="Calibri"/></font>
+    <font><b/><sz val="9.5"/><color rgb="FF9F1239"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="6">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F172A"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFE4E6"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="9">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+  </cellXfs>
+</styleSheet>`;
 
         const files = [
             {
                 name: '[Content_Types].xml',
-                data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`
+                data: `${XML_DECL}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`
             },
             {
                 name: '_rels/.rels',
-                data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`
+                data: `${XML_DECL}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`
             },
             {
                 name: 'xl/workbook.xml',
-                data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="KPI Report" sheetId="1" r:id="rId1"/></sheets></workbook>`
+                data: `${XML_DECL}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="KPI Report" sheetId="1" r:id="rId1"/></sheets></workbook>`
             },
             {
                 name: 'xl/_rels/workbook.xml.rels',
-                data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`
+                data: `${XML_DECL}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`
+            },
+            {
+                name: 'xl/styles.xml',
+                data: stylesXml
             },
             {
                 name: 'xl/worksheets/sheet1.xml',
-                data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRowsXml}</sheetData></worksheet>`
+                data: `${XML_DECL}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${colsXml}</cols><sheetData>${sheetRows.join('')}</sheetData><mergeCells count="2"><mergeCell ref="A1:${lastCol}1"/><mergeCell ref="A2:${lastCol}2"/></mergeCells></worksheet>`
             }
         ];
 
@@ -843,6 +1226,354 @@
         setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
+    function buildHrPrintHtml(item, snap) {
+        const type = String(item.reportType || item.type || '').toLowerCase();
+        const titleLower = String(item.title || '').toLowerCase();
+
+        if (type === 'individual_audit' || titleLower.includes('individual_audit')) {
+            return window.HR_REPORT_TEMPLATES.individual_audit(item, snap, PRINT_LOGO_URL);
+        }
+        if (type === 'attendance_impact' || titleLower.includes('attendance_impact')) {
+            return window.HR_REPORT_TEMPLATES.rich_report(item, snap, PRINT_LOGO_URL, {
+                shortLabel: 'Attendance Impact',
+                tableTitle: 'Emergency Leave & Attendance Impact Breakdown',
+                summary: `Detailed review of emergency leave, attendance compliance, and KPI impact deductions for <strong>${esc(item.quarter)}</strong> across <strong>${esc(item.deptLabel || item.dept)}</strong>.`,
+                okLabel: 'Optimal / Normal',
+                warnLabel: 'Deducted / Watch',
+                recommendation: 'Coordinate with Department Leads for staff with repeated emergency leaves or deductions to review workload support and attendance policy compliance.'
+            });
+        }
+        if (type === 'workload_health' || titleLower.includes('workload_health')) {
+            return window.HR_REPORT_TEMPLATES.rich_report(item, snap, PRINT_LOGO_URL, {
+                shortLabel: 'Workload Health',
+                tableTitle: 'At-Risk & Workload Health Analysis',
+                summary: `Early-warning analysis identifying potential burnout risks, workload imbalances, and performance dips for <strong>${esc(item.quarter)}</strong> across <strong>${esc(item.deptLabel || item.dept)}</strong>.`,
+                okLabel: 'Healthy / Optimal',
+                warnLabel: 'At-Risk / Watch',
+                recommendation: 'Prioritize 1-on-1 wellbeing check-ins and task redistribution for any department or employee flagged under Watch / At-Risk to prevent sustained performance decline.'
+            });
+        }
+
+        const rows = Array.isArray(snap.rows) ? snap.rows : [];
+        const headers = Array.isArray(snap.headers) ? snap.headers : [];
+        const details = Array.isArray(snap.details) ? snap.details : [];
+        const statusIdx = headers.findIndex(h => String(h).toLowerCase() === 'status');
+
+        const badgeClass = v => {
+            const s = String(v || '').toUpperCase();
+            if (['ON TRACK', 'PASSED', 'OPTIMAL', 'NORMAL', 'APPROVED'].includes(s)) return 'ok';
+            if (['WATCH', 'GOOD', 'BRONZE'].includes(s)) return 'warn';
+            if (['AT-RISK', 'RISK', 'DEDUCTED', 'ACTION NEEDED'].includes(s)) return 'bad';
+            return 'info';
+        };
+
+        const totalRecords = rows.length;
+        let okCount = 0, watchRiskCount = 0;
+        if (details.length) {
+            details.forEach(d => {
+                const diff = Number(d.avgKpi) - Number(d.target);
+                if (diff >= 0) okCount++;
+                else watchRiskCount++;
+            });
+        } else {
+            rows.forEach(r => {
+                const st = statusIdx >= 0 ? String(r[statusIdx] || '').toUpperCase() : '';
+                if (['ON TRACK', 'PASSED', 'OPTIMAL'].includes(st)) okCount++;
+                if (['WATCH', 'AT-RISK', 'RISK', 'DEDUCTED'].includes(st)) watchRiskCount++;
+            });
+        }
+
+        const trendIdx = headers.findIndex(h => String(h).toLowerCase() === 'trend');
+        const overviewRowsHtml = rows.length
+            ? rows.map((r, idx) => `
+                <tr>
+                    <td class="p-center" style="width:28px; color:#64748b;">${idx + 1}</td>
+                    ${r.map((val, cIdx) => {
+                        if (cIdx === 0) return `<td class="col-dept">${esc(val)}</td>`;
+                        if (cIdx === statusIdx) {
+                            const d = details[idx];
+                            let label = String(val || '').toUpperCase();
+                            if (d) {
+                                const diff = Number(d.avgKpi) - Number(d.target);
+                                label = diff >= 0 ? 'ON TRACK' : (diff >= -15 ? 'WATCH' : 'AT-RISK');
+                            }
+                            return `<td class="p-center"><span class="p-badge ${badgeClass(label)}">${esc(label)}</span></td>`;
+                        }
+                        if (cIdx === trendIdx) {
+                            const s = String(val || '');
+                            const cls = s.startsWith('+') ? 'trend-up' : (s.startsWith('-') ? 'trend-down' : 'trend-flat');
+                            return `<td class="col-nowrap ${cls}">${esc(val)}</td>`;
+                        }
+                        return `<td class="col-nowrap">${esc(val)}</td>`;
+                    }).join('')}
+                </tr>
+            `).join('')
+            : `<tr><td colspan="${headers.length + 1}" class="p-center">No records available.</td></tr>`;
+
+        const aiOverviewCards = details.map(d => {
+            const isNoData = Number(d.avgKpi) === 0;
+            const isHit = d.avgKpi >= d.target;
+            const gap = Math.abs(d.target - d.avgKpi).toFixed(1);
+            const cardCls = isNoData ? 'pending' : (d.diff > 0 ? 'up' : (d.diff < 0 ? 'down' : ''));
+            const trendBadge = d.diff > 0
+                ? `<span class="trend-up">▲ +${d.diff}%</span>`
+                : (d.diff < 0 ? `<span class="trend-down">▼ ${d.diff}%</span>` : `<span class="trend-flat">0.0%</span>`);
+            const action = isNoData
+                ? `No KPI records submitted yet. Follow up for ${Number(d.target).toFixed(1)}% target.`
+                : (isHit
+                    ? `Target met (${Number(d.target).toFixed(1)}%). Maintain current momentum.`
+                    : `${gap}% below target (${Number(d.target).toFixed(1)}%). Schedule focused review.`);
+
+            return `
+                <div class="p-ai-card ${cardCls}">
+                    <div class="p-ai-card-top">
+                        <strong>${esc(d.department)}</strong>
+                        ${trendBadge}
+                    </div>
+                    <div class="p-ai-meta">
+                        Avg: <strong>${Number(d.avgKpi).toFixed(1)}%</strong> &bull; vs ${esc(d.prevQuarter)} (${Number(d.prevAvg).toFixed(1)}%)
+                    </div>
+                    <p class="p-ai-action">${action}</p>
+                </div>
+            `;
+        }).join('');
+
+        // Halaman 1: Ringkasan Semua Jabatan + AI Overview
+        let html = `
+            <div class="print-page">
+                <header class="p-doc-header" style="margin-bottom: 10px; padding-bottom: 8px;">
+                    <div class="p-brand-wrap">
+                        <img src="${esc(PRINT_LOGO_URL)}" alt="Infinite Loop Media Sdn Bhd Logo" class="p-logo" style="width: 50px;">
+                        <div>
+                            <div class="p-eyebrow">INFINITE LOOP MEDIA SDN BHD &bull; E-KPI SYSTEM</div>
+                            <h1 class="p-doc-title" style="font-size: 15.5px;">${esc(String(item.typeName || 'HR REPORT').toUpperCase())}</h1>
+                            <p class="p-doc-sub">Department: <strong>${esc(item.deptLabel || item.dept)}</strong> &bull; Period: <strong>${esc(item.quarter)}</strong></p>
+                        </div>
+                    </div>
+                    <div class="p-meta-box" style="padding: 6px 10px; min-width: 170px;">
+                        <div><span>Period</span><strong>${esc(item.quarter)}</strong></div>
+                        <div><span>Total Depts</span><strong>${totalRecords}</strong></div>
+                        <div><span>Generated On</span><strong>${fmtDate(item.createdAt)}</strong></div>
+                    </div>
+                </header>
+
+                <h3 class="p-sec-heading" style="margin-top: 4px;">1. Executive Summary &amp; Quarter Comparison</h3>
+                <div class="p-summary-note" style="padding: 7px 10px; margin-bottom: 10px;">
+                    Official overview comparing performance across all selected departments for <strong>${esc(item.quarter)}</strong> against the previous quarter. Detailed department-by-department breakdowns follow on the next pages.
+                </div>
+
+                <section class="p-kpis" style="margin-bottom: 10px;">
+                    <div class="p-kpi-card" style="padding: 6px 10px;"><span>Departments</span><strong>${totalRecords}</strong></div>
+                    <div class="p-kpi-card" style="padding: 6px 10px;"><span>On Track / Passed</span><strong>${okCount}</strong></div>
+                    <div class="p-kpi-card" style="padding: 6px 10px;"><span>Watch / At-Risk</span><strong>${watchRiskCount}</strong></div>
+                    <div class="p-kpi-card dark" style="padding: 6px 10px;"><span>Report Period</span><strong>${esc(item.quarter)}</strong></div>
+                </section>
+               <div style="margin: 4px 0 8px; padding: 4px 8px; border: 1px solid #cbd5e1; border-left: 3px solid #0f172a; border-radius: 5px; background: #f8fafc;">
+                    <div style="font-size: 7px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #475569; margin-bottom: 3px;">
+                        Status Indicator Guide
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 3px 6px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1px;">
+                                <span class="p-badge ok" style="font-size: 7px; padding: 1px 5px;">ON TRACK</span>
+                                <span style="font-size: 7px; font-weight: 700; color: #0f172a;">&ge; Target</span>
+                            </div>
+                            <div style="font-size: 6.5px; color: #64748b; line-height: 1.2;">Meets or exceeds target</div>
+                        </div>
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 3px 6px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1px;">
+                                <span class="p-badge warn" style="font-size: 7px; padding: 1px 5px;">WATCH</span>
+                                <span style="font-size: 7px; font-weight: 700; color: #0f172a;">-0.1% to -15%</span>
+                            </div>
+                            <div style="font-size: 6.5px; color: #64748b; line-height: 1.2;">Below target; follow-up check-in</div>
+                        </div>
+                        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 3px 6px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1px;">
+                                <span class="p-badge bad" style="font-size: 7px; padding: 1px 5px;">AT-RISK</span>
+                                <span style="font-size: 7px; font-weight: 700; color: #0f172a;">&lt; -15%</span>
+                            </div>
+                            <div style="font-size: 6.5px; color: #64748b; line-height: 1.2;">Significantly below; HR coaching / PIP</div>
+                        </div>
+                    </div>
+                </div>
+                <h3 class="p-sec-heading">2. Overall Department Performance Table</h3>
+                <table class="p-table">
+                    <colgroup>
+                        <col style="width: 4%;">
+                        <col style="width: 24%;">
+                        <col style="width: 9%;">
+                        <col style="width: 9%;">
+                        <col style="width: 9%;">
+                        <col style="width: 10%;">
+                        <col style="width: 22%;">
+                        <col style="width: 13%;">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="p-center" style="width:28px;">#</th>
+                            ${headers.map((h, cIdx) => `<th class="${cIdx === 0 ? '' : 'p-center'}">${esc(h)}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>${overviewRowsHtml}</tbody>
+                </table>
+
+                ${details.length ? `
+                <h3 class="p-sec-heading">3. AI Department Performance Overview &amp; Recommendations</h3>
+                <div class="p-ai-grid">${aiOverviewCards}</div>` : ''}
+            </div>
+        `;
+
+        // Halaman 2..N: 1 Halaman Penuh Untuk Setiap Jabatan (HR View + Footer Bawah)
+        details.forEach((d, idx) => {
+            const staffList = Array.isArray(d.staff) ? d.staff : [];
+            const targetVal = Number(d.target || 0);
+            const avgVal = Number(d.avgKpi || 0);
+            const variance = (avgVal - targetVal).toFixed(1);
+            const varianceLabel = (avgVal - targetVal) >= 0 ? `+${variance}%` : `${variance}%`;
+
+            // Kira agihan prestasi untuk HR (tanpa sentuh skor Leader)
+            let onTrackCount = 0;
+            let watchCount = 0;
+            let pipCount = 0;
+
+            const staffRows = staffList.length
+                ? staffList.map((st, sIdx) => {
+                    const score = Number(st.score || 0);
+                    const gap = (score - targetVal).toFixed(1);
+                    const gapStr = (score - targetVal) >= 0 ? `+${gap}%` : `${gap}%`;
+                    const gapCls = (score - targetVal) >= 0 ? 'trend-up' : 'trend-down';
+
+                    let hrStatus = 'ON TRACK';
+                    let hrBadge = 'ok';
+                    let hrAction = 'Maintain performance';
+                    if (score >= targetVal) {
+                        onTrackCount++;
+                    } else if (score >= targetVal - 15) {
+                        watchCount++;
+                        hrStatus = 'WATCH';
+                        hrBadge = 'warn';
+                        hrAction = 'Follow-up check-in';
+                    } else {
+                        pipCount++;
+                        hrStatus = 'AT-RISK';
+                        hrBadge = 'bad';
+                        hrAction = 'HR coaching / PIP review';
+                    }
+
+                    return `
+                        <tr>
+                            <td class="col-nowrap" style="color:#64748b;">${sIdx + 1}</td>
+                            <td class="col-dept" style="white-space: normal; word-break: break-word;">${esc(st.name)}</td>
+                            <td class="col-nowrap">${esc(st.role)}</td>
+                            <td class="col-nowrap"><strong>${score.toFixed(1)}%</strong></td>
+                            <td class="col-nowrap ${gapCls}">${gapStr}</td>
+                            <td class="col-nowrap"><span class="p-badge ${hrBadge}">${hrStatus}</span></td>
+                            <td style="font-size:10px; color:#475569;">${hrAction}</td>
+                        </tr>
+                    `;
+                }).join('')
+                : `<tr><td colspan="7" class="col-nowrap">No staff records found for this department.</td></tr>`;
+
+            // Kira julat skor tertinggi & terendah untuk rujukan HR
+            const scores = staffList.map(s => Number(s.score || 0));
+            const highestScore = scores.length ? Math.max(...scores).toFixed(1) + '%' : '-';
+            const lowestScore = scores.length ? Math.min(...scores).toFixed(1) + '%' : '-';
+
+            html += `
+                <div class="print-page" style="page-break-before: always; break-before: page;">
+                    <header class="p-doc-header">
+                        <div class="p-brand-wrap">
+                            <img src="${esc(PRINT_LOGO_URL)}" alt="Infinite Loop Media Sdn Bhd Logo" class="p-logo">
+                            <div>
+                                <div class="p-eyebrow">DEPARTMENT PERFORMANCE BREAKDOWN &bull; ${esc(item.quarter)}</div>
+                                <h1 class="p-doc-title">${esc(d.department.toUpperCase())}</h1>
+                                <p class="p-doc-sub">Comparison vs ${esc(d.prevQuarter)} &bull; Monthly Submissions: <strong>${esc(d.subSummary)}</strong></p>
+                            </div>
+                        </div>
+                        <div class="p-meta-box">
+                            <div><span>Status</span><strong><span class="p-badge ${badgeClass(d.status)}">${esc(d.status)}</span></strong></div>
+                            <div><span>Total Staff</span><strong>${esc(d.staffCount)}</strong></div>
+                            <div><span>Period</span><strong>${esc(item.quarter)}</strong></div>
+                        </div>
+                    </header>
+
+                    <section class="p-kpis">
+                        <div class="p-kpi-card"><span>Target Score</span><strong>${targetVal.toFixed(1)}%</strong></div>
+                        <div class="p-kpi-card"><span>${esc(item.quarter)} Average</span><strong>${avgVal.toFixed(1)}%</strong></div>
+                        <div class="p-kpi-card"><span>${esc(d.prevQuarter)} Avg</span><strong>${Number(d.prevAvg).toFixed(1)}%</strong></div>
+                        <div class="p-kpi-card dark"><span>Quarter Trend</span><strong>${esc(d.trendStr)}</strong></div>
+                    </section>
+
+                    <h3 class="p-sec-heading">1. AI Performance Analysis &amp; Feedback</h3>
+                    <div class="p-summary-note">
+                        ${esc(d.feedback)}
+                    </div>
+
+                    <h3 class="p-sec-heading">2. HR Workforce &amp; Compliance Summary</h3>
+                    <section class="p-kpis" style="margin-bottom: 12px;">
+                        <div class="p-kpi-card"><span>On Track</span><strong style="color:#166534;">${onTrackCount} Staff</strong></div>
+                        <div class="p-kpi-card"><span>Watch</span><strong style="color:#92400e;">${watchCount} Staff</strong></div>
+                        <div class="p-kpi-card"><span>At-Risk</span><strong style="color:#9f1239;">${pipCount} Staff</strong></div>
+                        <div class="p-kpi-card"><span>Score Range</span><strong>${lowestScore} – ${highestScore}</strong></div>
+                    </section>
+
+                    <h3 class="p-sec-heading">3. Department Staff KPI &amp; HR Action Breakdown</h3>
+                    <table class="p-table">
+                        <colgroup>
+                            <col style="width: 5%;">
+                            <col style="width: 26%;">
+                            <col style="width: 9%;">
+                            <col style="width: 10%;">
+                            <col style="width: 10%;">
+                            <col style="width: 17%;">
+                            <col style="width: 23%;">
+                        </colgroup>
+                        <thead>
+                            <tr>
+                                <th class="col-nowrap">#</th>
+                                <th>Staff Name</th>
+                                <th class="col-nowrap">Role</th>
+                                <th class="col-nowrap">Score</th>
+                                <th class="col-nowrap">vs Target</th>
+                                <th class="col-nowrap">HR Status</th>
+                                <th>Recommended Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>${staffRows}</tbody>
+                    </table>
+
+                    <h3 class="p-sec-heading">4. HR Notes &amp; Next-Quarter Follow-Up</h3>
+                    <div class="p-ai-card" style="padding: 10px 12px; min-height: 75px;">
+                        <div style="margin-bottom: 6px; color:#0f172a;"><strong>Department Variance vs Target:</strong> ${varianceLabel} &nbsp;|&nbsp; <strong>Submission Compliance:</strong> ${esc(d.subSummary)}</div>
+                        <div style="color:#475569; margin-bottom: 10px;">
+                            ${pipCount > 0
+                                ? `Priority: Schedule HR &amp; Department Lead alignment meeting for <strong>${pipCount} staff</strong> flagged under Action Needed.`
+                                : 'All staff records are within acceptable threshold. Continue standard quarterly monitoring.'}
+                        </div>
+                        <div style="border-top: 1px dashed #cbd5e1; padding-top: 6px; color:#64748b; font-size: 9.5px;">
+                            HR Remarks: ___________________________________________________________________________________________
+                        </div>
+                    </div>
+
+                    ${idx === details.length - 1 ? `
+                    <div class="p-sig-grid" style="margin-top: 22px;">
+                        <div class="p-sig-box">
+                            <div class="p-sig-title">Prepared By (Human Resources):</div>
+                            <div class="p-sig-line"><strong>Human Resources Department</strong><span>Authorized HR Representative &bull; Date: ________________</span></div>
+                        </div>
+                        <div class="p-sig-box">
+                            <div class="p-sig-title">Verified &amp; Approved By (Management):</div>
+                            <div class="p-sig-line"><strong>Management</strong><span>Infinite Loop Media Sdn Bhd &bull; Date: ________________</span></div>
+                        </div>
+                    </div>` : ''}
+
+                </div>
+            `;
+        });
+
+        return html;
+    }
+
     function downloadArchive(id) {
         const item = archives.find(a => a.id === id);
         if (!item) return;
@@ -850,12 +1581,30 @@
 
         if (item.format === 'CSV') {
             triggerDownload(new Blob([toCSV(snap)], { type: 'text/csv;charset=utf-8' }), item.title);
+            showToast(`Downloading ${item.title}`, 'success');
         } else if (item.format === 'XLSX') {
             triggerDownload(buildXlsxBlob(item, snap), item.title);
+            showToast(`Downloading ${item.title}`, 'success');
         } else {
-            triggerDownload(buildPdfBlob(item, snap), item.title);
+            const sheet = $('printSheet');
+            const originalTitle = document.title;
+            document.title = item.title.replace(/\.pdf$/i, '');
+            sheet.innerHTML = buildHrPrintHtml(item, snap);
+
+            const imgs = Array.from(sheet.querySelectorAll('img'));
+            const waitImgs = imgs.map(img => img.complete
+                ? Promise.resolve()
+                : new Promise(res => { img.onload = img.onerror = res; })
+            );
+
+            Promise.all(waitImgs).then(() => {
+                window.addEventListener('afterprint', () => {
+                    sheet.innerHTML = '';
+                    document.title = originalTitle;
+                }, { once: true });
+                window.print();
+            });
         }
-        showToast(`Downloading ${item.title}`, 'success');
     }
 
     document.addEventListener('DOMContentLoaded', () => {

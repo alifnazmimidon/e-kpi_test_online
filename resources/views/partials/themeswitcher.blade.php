@@ -46,5 +46,40 @@
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
         </svg>
         <span id="ekpiThemeLabel">Light</span>
+        <span class="ekpi-dock-accent" aria-hidden="true"></span>
     </button>
 </div>
+
+@once
+    @push('scripts')
+        <script>
+            (() => {
+                if (window.__ekpiDockScrollBound) return;
+                window.__ekpiDockScrollBound = true;
+
+                const dock = document.getElementById('ekpiThemeDock');
+                if (!dock) return;
+
+                let scrollTimer = null;
+                const hideDelayMs = 240;
+
+                const onScroll = (e) => {
+                    // Abaikan scroll di dalam popover/modal sendiri jika perlu
+                    if (e?.target && dock.contains(e.target)) return;
+                    if (dock.classList.contains('open') || dock.contains(document.activeElement)) {
+                        return;
+                    }
+
+                    dock.classList.add('is-scrolling');
+                    clearTimeout(scrollTimer);
+
+                    scrollTimer = setTimeout(() => {
+                        dock.classList.remove('is-scrolling');
+                    }, hideDelayMs);
+                };
+
+                document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+            })();
+        </script>
+    @endpush
+@endonce

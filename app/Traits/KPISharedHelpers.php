@@ -275,7 +275,7 @@ trait KpiSharedHelpers
         return $this->getWorkerMonthlyTaskBreakdown($workerId, $evalYear, $evalMonth)['score'];
     }
 
-    protected function syncWorkerMonthlyTasks(
+   protected function syncWorkerMonthlyTasks(
         string $workerId,
         int $evalYear,
         int $evalMonth,
@@ -288,19 +288,28 @@ trait KpiSharedHelpers
         $now      = now();
 
         DB::transaction(function () use ($workerId, $evalYear, $evalMonth, $easyDone, $easyPending, $hardDone, $hardPending, $evalDate, $now) {
+            // 1. Padam semua rekod COMPLETED untuk bulan semasa sahaja
             DB::table('tasks_etracker')
                 ->where('worker_id', $workerId)
+                ->whereRaw('UPPER(TRIM(status)) = ?', ['COMPLETED'])
                 ->whereRaw('YEAR(COALESCE(completion_date, synced_at)) = ?', [$evalYear])
                 ->whereRaw('MONTH(COALESCE(completion_date, synced_at)) = ?', [$evalMonth])
                 ->delete();
 
-            if ($easyPending === 0 && $hardPending === 0) {
-                DB::table('tasks_etracker')
-                    ->where('worker_id', $workerId)
-                    ->whereRaw('UPPER(TRIM(status)) != ?', ['COMPLETED'])
-                    ->delete();
-            }
+            // 2. Padam semua rekod PENDING sehingga bulan semasa (<=) supaya tak berganda bila di-insert semula
+            DB::table('tasks_etracker')
+                ->where('worker_id', $workerId)
+                ->whereRaw('UPPER(TRIM(status)) != ?', ['COMPLETED'])
+                ->where(function ($q) use ($evalYear, $evalMonth) {
+                    $q->whereRaw('YEAR(COALESCE(synced_at, completion_date, NOW())) < ?', [$evalYear])
+                      ->orWhere(function ($q2) use ($evalYear, $evalMonth) {
+                          $q2->whereRaw('YEAR(COALESCE(synced_at, completion_date, NOW())) = ?', [$evalYear])
+                             ->whereRaw('MONTH(COALESCE(synced_at, completion_date, NOW())) <= ?', [$evalMonth]);
+                      });
+                })
+                ->delete();
 
+            // 3. Insert semula ikut angka terkini dari kotak input
             $rows = [];
             for ($i = 1; $i <= $easyDone; $i++) {
                 $rows[] = [

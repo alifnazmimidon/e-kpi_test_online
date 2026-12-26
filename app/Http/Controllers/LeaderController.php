@@ -889,15 +889,29 @@ class LeaderController extends Controller
         ];
     }
 
-    public function teamStatus()
+    public function teamStatus(Request $request)
     {
-        $seedData = $this->buildTeamStatusPayload();
-        return view('leader-team_status', compact('seedData'));
+        $user = $request->user();
+        $department = $this->resolveLeaderDepartment($user);
+
+        $teamPayload = $this->buildTeamStatusPayload();
+        $reportsPayload = $this->buildReportsPayload();
+
+        $seedData = array_merge($teamPayload, $reportsPayload);
+
+        return view('leader-team_status', [
+            'seedData'    => $seedData,
+            'currentUser' => $user,
+            'department'  => $department,
+        ]);
     }
 
-    public function teamStatusData()
+    public function teamStatusData(Request $request)
     {
-        return response()->json($this->buildTeamStatusPayload());
+        $teamPayload = $this->buildTeamStatusPayload();
+        $reportsPayload = $this->buildReportsPayload();
+
+        return response()->json(array_merge($teamPayload, $reportsPayload));
     }
 
     // =========================================================================

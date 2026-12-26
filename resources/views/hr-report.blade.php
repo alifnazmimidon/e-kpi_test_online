@@ -62,7 +62,6 @@
 
             <div class="report-card-header">
                 <div class="title-with-icon">
-                    <div class="header-badge-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></div>
                     <h2>REPORTS GENERATION CENTER</h2>
                 </div>
                 <div class="format-group">

@@ -96,22 +96,12 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/leader/team-status', [LeaderController::class, 'teamStatus'])->name('leader.team_status');
         Route::get('/leader/team-status/data', [LeaderController::class, 'teamStatusData'])->name('leader.team_status.data');
-
-<<<<<<< HEAD
       Route::get('/leader/reports', fn () => redirect()->route('leader.team_status'))->name('leader.reports');
       Route::get('/leader/reports/data', [LeaderController::class, 'reportsData'])->name('leader.reports.data');
       Route::post('/leader/reports/submit-hr', [LeaderController::class, 'submitReportToHr'])->name('leader.reports.submit_hr');
       Route::post('/leader/reports/unlock-request', [LeaderController::class, 'requestUnlockReport'])->name('leader.reports.unlock_request');
       Route::post('/leader/reports/recalculate', [LeaderController::class, 'recalculateReportScores'])->name('leader.reports.recalculate');
       Route::post('/leader/reports/ai-insight', [LeaderController::class, 'generateStaffAiInsight'])->name('leader.reports.ai_insight');
-=======
-        Route::get('/leader/reports', [LeaderController::class, 'reports'])->name('leader.reports');
-        Route::get('/leader/reports/data', [LeaderController::class, 'reportsData'])->name('leader.reports.data');
-        Route::post('/leader/reports/submit-hr', [LeaderController::class, 'submitReportToHr'])->name('leader.reports.submit');
-        Route::post('/leader/reports/unlock-request', [LeaderController::class, 'requestUnlockReport'])->name('leader.reports.unlock_request');
-        Route::post('/leader/reports/recalculate', [LeaderController::class, 'recalculateReportScores'])->name('leader.reports.recalculate');
-        Route::post('/leader/reports/ai-insight', [LeaderController::class, 'generateStaffAiInsight'])->name('leader.reports.ai_insight');
->>>>>>> 9d3676dfc3d3ef576ecc635a17feddb8c6aed8bd
     });
 
     // ---------------------------------------------------------------------

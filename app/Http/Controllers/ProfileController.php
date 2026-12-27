@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -25,7 +26,7 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'name'            => ['required', 'string', 'min:2', 'max:255'],
-            'email'           => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'email'           => ['required','email','max:255',Rule::unique('users', 'email')->ignore($user->worker_id, 'worker_id'),],
             'phone'           => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-()]+$/'],
             'positions'       => ['nullable', 'array'],
             'positions.*'     => ['string', 'min:2', 'max:60'],

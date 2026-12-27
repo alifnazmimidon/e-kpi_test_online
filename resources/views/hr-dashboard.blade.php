@@ -354,10 +354,12 @@
                     <div class="badge-header">
                         <h3 id="badgeTitle"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg> Badge Ranking</h3>
                         <select id="departmentSelect" aria-label="Filter ranking by department" onchange="filterBadgeRanking(this.value)">
-                            <option value="WEBTECH" {{ ($selectedDeptName ?? '') == 'WEBTECH' ? 'selected' : '' }}>WEBTECH</option>
-                            <option value="R&D" {{ ($selectedDeptName ?? '') == 'R&D' ? 'selected' : '' }}>R&D</option>
-                            <option value="VIDEO" {{ ($selectedDeptName ?? '') == 'VIDEO' ? 'selected' : '' }}>VIDEO PRODUCTION</option>
-                            <option value="GRAPHIC" {{ ($selectedDeptName ?? '') == 'GRAPHIC' ? 'selected' : '' }}>GRAPHIC DESIGN</option>
+                            <option value="WEBTECH" {{ strtoupper($selectedDeptName ?? '') == 'WEBTECH' ? 'selected' : '' }}>WEBTECH</option>
+                            <option value="PRODUCTION TEAM" {{ strtoupper($selectedDeptName ?? '') == 'PRODUCTION TEAM' ? 'selected' : '' }}>PRODUCTION TEAM</option>
+                            <option value="CREATIVE MEDIA" {{ strtoupper($selectedDeptName ?? '') == 'CREATIVE MEDIA' ? 'selected' : '' }}>CREATIVE MEDIA</option>
+                            <option value="MARKETING" {{ strtoupper($selectedDeptName ?? '') == 'MARKETING' ? 'selected' : '' }}>MARKETING</option>
+                            <option value="BUSINESS DEVELOPMENT" {{ strtoupper($selectedDeptName ?? '') == 'BUSINESS DEVELOPMENT' ? 'selected' : '' }}>BUSINESS DEVELOPMENT</option>
+                            <option value="MANAGEMENT" {{ strtoupper($selectedDeptName ?? '') == 'MANAGEMENT' ? 'selected' : '' }}>MANAGEMENT</option>
                         </select>
                     </div>
 

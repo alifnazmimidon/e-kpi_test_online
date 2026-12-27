@@ -66,7 +66,12 @@ class HRController extends Controller
             $photoUrl = null;
             if (!empty($raw)) {
                 $clean = ltrim($raw, '/');
-                $photoUrl = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/'))
+                $photoUrl = (
+                str_starts_with($raw, 'http://') ||
+                str_starts_with($raw, 'https://') ||
+                str_starts_with($raw, '/') ||
+                str_starts_with($raw, 'data:image/')
+                )
                     ? $raw
                     : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
                         ? asset($clean)

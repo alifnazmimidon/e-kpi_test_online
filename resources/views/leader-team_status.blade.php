@@ -635,7 +635,7 @@
             }
             if (lockText) {
                 if (lockStatus === 'LOCKED') {
-                    lockText.innerHTML = `<span class="banner-status-badge is-locked">${icon('lock')}<span>Locked (Submitted to HR)</span></span>`;
+                    lockText.innerHTML = `<span class="banner-status-badge is-locked">${icon('lock')}<span>(Submitted to HR)</span></span>`;
                 } else if (lockStatus === 'REQUESTED') {
                     lockText.innerHTML = `<span class="banner-status-badge is-requested">${icon('clock')}<span>Unlock Requested — Awaiting HR Approval</span></span>`;
                 } else if (lockStatus === 'UNLOCKED') {
@@ -667,7 +667,7 @@
                 hint.classList.toggle('ready', !isLocked && pend === 0 && all.length > 0);
                 hint.innerHTML = all.length === 0 ? icon('info') + 'No staff found in this department'
                     : lockStatus === 'REQUESTED' ? icon('clock') + 'Unlock request sent to HR — waiting for approval'
-                    : isLocked ? icon('lock') + `Submitted to HR on ${fmtDateTime(r.submittedAt)} (Locked)`
+                    : isLocked ? icon('lock') + `Submitted to HR on ${fmtDateTime(r.submittedAt)}`
                     : isUnlocked ? icon('unlock') + 'Unlocked by HR — update scores in Input Rating, then click Re-submit to HR'
                     : pend > 0 ? icon('info') + `${pend} evaluation${pend > 1 ? 's' : ''} still pending — complete all to submit`
                     : icon('check') + 'All evaluations complete — ready to submit to HR';

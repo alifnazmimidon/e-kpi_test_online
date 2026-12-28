@@ -89,6 +89,12 @@ class ProfileController extends Controller
         }
 
         // 3. KEMAS KINI PANGKALAN DATA
+        try {
+            \Illuminate\Support\Facades\DB::statement('ALTER TABLE users MODIFY profile_photo LONGTEXT NULL');
+        } catch (\Throwable $e) {
+            // Abaikan jika kolum sudah LONGTEXT atau tiada kebenaran ALTER
+        }
+
         $user->full_name     = $validated['name'];
         $user->email         = $validated['email'];
         $user->phone         = $validated['phone'] ?? null;

@@ -5,8 +5,14 @@
     $navPhotoUrl = '';
 
     if (!empty($navRawPhoto)) {
+        $navRawPhoto = trim($navRawPhoto);
         $cleanNav = ltrim($navRawPhoto, '/');
-        $navPhotoUrl = (str_starts_with($navRawPhoto, 'http://') || str_starts_with($navRawPhoto, 'https://') || str_starts_with($navRawPhoto, '/'))
+        $navPhotoUrl = (
+            str_starts_with($navRawPhoto, 'http://') ||
+            str_starts_with($navRawPhoto, 'https://') ||
+            str_starts_with($navRawPhoto, '/') ||
+            str_starts_with($navRawPhoto, 'data:image/')
+        )
             ? $navRawPhoto
             : (str_starts_with($cleanNav, 'uploads/') || str_starts_with($cleanNav, 'storage/')
                 ? asset($cleanNav)

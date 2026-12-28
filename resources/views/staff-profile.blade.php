@@ -1021,7 +1021,15 @@
                 if (!raw) return '';
                 const s = String(raw).trim();
                 if (!s) return '';
-                if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/')) return s;
+                if (
+                    s.startsWith('http://') ||
+                    s.startsWith('https://') ||
+                    s.startsWith('/') ||
+                    s.startsWith('data:image/') ||
+                    s.startsWith('blob:')
+                ) {
+                    return s;
+                }
                 const clean = s.replace(/^\/+/, '');
                 if (clean.startsWith('uploads/') || clean.startsWith('assets/') || clean.startsWith('storage/')) {
                     return SEED.assetBase + clean;

@@ -62,11 +62,16 @@ class HRController extends Controller
                 return null;
             }
 
-            $raw = $u->profile_photo;
+            $raw = trim((string) $u->profile_photo);
             $photoUrl = null;
-            if (!empty($raw)) {
+            if ($raw !== '') {
                 $clean = ltrim($raw, '/');
-                $photoUrl = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/'))
+                $photoUrl = (
+                    str_starts_with($raw, 'http://') ||
+                    str_starts_with($raw, 'https://') ||
+                    str_starts_with($raw, '/') ||
+                    str_starts_with($raw, 'data:image/')
+                )
                     ? $raw
                     : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
                         ? asset($clean)
@@ -236,11 +241,16 @@ class HRController extends Controller
                             ->take(5)
                             ->get()
                             ->map(function ($user) {
-                                $raw = $user->profile_photo;
+                                $raw = trim((string) $user->profile_photo);
                                 $photoUrl = null;
-                                if (!empty($raw)) {
+                                if ($raw !== '') {
                                     $clean = ltrim($raw, '/');
-                                    $photoUrl = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/'))
+                                    $photoUrl = (
+                                        str_starts_with($raw, 'http://') ||
+                                        str_starts_with($raw, 'https://') ||
+                                        str_starts_with($raw, '/') ||
+                                        str_starts_with($raw, 'data:image/')
+                                    )
                                         ? $raw
                                         : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
                                             ? asset($clean)

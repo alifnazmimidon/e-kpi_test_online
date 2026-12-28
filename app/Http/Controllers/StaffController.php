@@ -442,8 +442,10 @@ class StaffController extends Controller
 
     public function updateProfilePhoto(Request $request)
     {
+        $field = $request->hasFile('profile_photo') ? 'profile_photo' : 'photo';
+
         $request->validate([
-            'photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:3072',
+            $field => 'required|image|mimes:jpeg,png,jpg,webp|max:3072',
         ]);
 
         $user = Auth::user();
@@ -451,27 +453,26 @@ class StaffController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
         }
 
-        $dir = public_path('uploads/profiles');
-        if (!is_dir($dir)) {
-            mkdir($dir, 0755, true);
-        }
-
-        if ($user->profile_photo && file_exists(public_path($user->profile_photo))) {
+        if (
+            $user->profile_photo &&
+            !str_starts_with($user->profile_photo, 'data:') &&
+            file_exists(public_path($user->profile_photo))
+        ) {
             @unlink(public_path($user->profile_photo));
         }
 
-        $ext      = $request->file('photo')->getClientOriginalExtension();
-        $filename = $user->worker_id . '_' . time() . '.' . $ext;
-        $request->file('photo')->move($dir, $filename);
+        $file    = $request->file($field);
+        $mime    = $file->getMimeType();
+        $base64  = base64_encode(file_get_contents($file->getRealPath()));
+        $dataUri = "data:{$mime};base64,{$base64}";
 
-        $relativePath = 'uploads/profiles/' . $filename;
         User::where('worker_id', $user->worker_id)->update([
-            'profile_photo' => $relativePath,
+            'profile_photo' => $dataUri,
         ]);
 
         return response()->json([
             'status'    => 'success',
-            'photo_url' => asset($relativePath),
+            'photo_url' => $dataUri,
         ]);
     }
     public function printReport($worker_id)

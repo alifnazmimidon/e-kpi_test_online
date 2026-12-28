@@ -51,15 +51,22 @@ class LeaderController extends Controller
 
     private function resolveLeaderPhoto($user): string
     {
-        if (empty($user->profile_photo)) {
+        $raw = trim((string) ($user->profile_photo ?? ''));
+        if ($raw === '') {
             return '';
         }
 
-        $clean = ltrim($user->profile_photo, '/');
-        if (str_starts_with($user->profile_photo, 'http://') || str_starts_with($user->profile_photo, 'https://') || str_starts_with($user->profile_photo, '/')) {
-            return $user->profile_photo;
+        $lower = strtolower($raw);
+        if (
+            str_starts_with($lower, 'http://') ||
+            str_starts_with($lower, 'https://') ||
+            str_starts_with($raw, '/') ||
+            str_starts_with($lower, 'data:image/')
+        ) {
+            return $raw;
         }
 
+        $clean = ltrim($raw, '/');
         return (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/'))
             ? asset($clean)
             : asset('storage/' . $clean);
@@ -233,8 +240,8 @@ class LeaderController extends Controller
             'remark.min'      => 'Justification must be at least 15 characters long.',
         ]);
 
-        $leader   = Auth::user();
-        $evalYear = (int) date('Y');
+        $leader    = Auth::user();
+        $evalYear  = (int) date('Y');
         $evalMonth = (int) date('n');
         [, $deptName] = $this->resolveLeaderDepartment($leader);
         $lockState = $this->getDepartmentSubmissionLockState($deptName, $evalYear, $evalMonth);
@@ -504,6 +511,7 @@ class LeaderController extends Controller
             return [
                 'id'              => $staff->worker_id,
                 'name'            => $staff->full_name,
+                'photo'           => $this->resolveLeaderPhoto($staff),
                 'designation'     => $staff->designation ?? 'Staff',
                 'taskScore'       => $taskScore,
                 'taskBreakdown'   => $taskBreakdown,
@@ -1353,6 +1361,7 @@ class LeaderController extends Controller
             'message' => 'All staff KPI scores recalculated using latest weightages.',
         ]);
     }
+
     public function generateStaffAiInsight(Request $request, \App\Services\AIAnalysisService $ai)
     {
         $validated = $request->validate([

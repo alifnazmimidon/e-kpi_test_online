@@ -25,7 +25,7 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'name'            => ['required', 'string', 'min:2', 'max:255'],
-            'email'           => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'email'           => ['required', 'email', 'max:255', 'unique:users,email,' . $user->worker_id . ',worker_id'],
             'phone'           => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s\-()]+$/'],
             'positions'       => ['nullable', 'array'],
             'positions.*'     => ['string', 'min:2', 'max:60'],
@@ -54,7 +54,7 @@ class ProfileController extends Controller
             }
         }
 
-        // 2. VALIDASI & SIMPAN GAMBAR PROFIL (BASE64) DENGAN SELAMAT
+        // 2. VALIDASI & SIMPAN GAMBAR PROFIL (BASE64) TERUS KE DATABASE
         $finalPhotoPath = $user->profile_photo;
 
         if ($request->has('profile_pic_url')) {
@@ -62,20 +62,19 @@ class ProfileController extends Controller
 
             if ($rawPic === '') {
                 // Pengguna klik "Remove photo"
-                if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo)) {
+                if ($user->profile_photo && !Str::startsWith($user->profile_photo, 'data:') && Storage::disk('public')->exists($user->profile_photo)) {
                     Storage::disk('public')->delete($user->profile_photo);
                 }
                 $finalPhotoPath = null;
             } elseif (Str::startsWith($rawPic, 'data:image/')) {
                 // Validasi format Base64 image
-                if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/', $rawPic, $matches)) {
+                if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,/', $rawPic)) {
                     return response()->json([
                         'message' => 'Format gambar tidak sah.',
                         'errors'  => ['profile_pic_url' => ['Hanya fail PNG, JPG, atau WEBP dibenarkan.']]
                     ], 422);
                 }
 
-                $ext = $matches[1] === 'jpeg' ? 'jpg' : $matches[1];
                 $base64Data = substr($rawPic, strpos($rawPic, ',') + 1);
                 $binary = base64_decode($base64Data, true);
 
@@ -87,15 +86,13 @@ class ProfileController extends Controller
                     ], 422);
                 }
 
-                // Padam gambar lama jika ada
-                if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo)) {
+                // Padam fail gambar lama di disk jika ada (bukan Base64)
+                if ($user->profile_photo && !Str::startsWith($user->profile_photo, 'data:') && Storage::disk('public')->exists($user->profile_photo)) {
                     Storage::disk('public')->delete($user->profile_photo);
                 }
 
-                // Simpan guna nama rawak UUID (elak overwrite / path traversal)
-                $filename = 'profile-photos/' . Str::uuid() . '.' . $ext;
-                Storage::disk('public')->put($filename, $binary);
-                $finalPhotoPath = $filename;
+                // Simpan terus teks Base64 ke kolum LONGTEXT
+                $finalPhotoPath = $rawPic;
             }
         }
 
@@ -110,7 +107,9 @@ class ProfileController extends Controller
         return response()->json([
             'message'         => 'Profile details updated and saved!',
             'positions'       => $mergedPositions,
-            'profile_pic_url' => $finalPhotoPath ? asset('storage/' . $finalPhotoPath) : '',
+            'profile_pic_url' => $finalPhotoPath
+                ? (Str::startsWith($finalPhotoPath, 'data:') ? $finalPhotoPath : asset('storage/' . $finalPhotoPath))
+                : '',
         ]);
     }
 }

@@ -73,6 +73,85 @@
         .ai-btn-secondary { background: #fff; border: 1px solid #d1d5db; color: #374151; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
         .ai-btn-primary { background: #be123c; border: none; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
         .ai-btn-approve { background: #16a34a; border: none; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+        .badge-section {
+            min-width: 0 !important;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .badge-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-header h3 {
+            white-space: nowrap;
+            margin: 0;
+        }
+
+        .badge-header #departmentSelect {
+            max-width: 100%;
+            min-width: 110px;
+        }
+
+        .badge-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+            width: 100%;
+        }
+
+        .badge-user {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 10px !important;
+            min-width: 0 !important;
+            width: 100% !important;
+        }
+
+        .badge-user .user-info {
+            display: flex !important;
+            align-items: center !important;
+            gap: 10px !important;
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+        }
+
+        .badge-user .user-avatar {
+            flex-shrink: 0 !important;
+        }
+
+        .badge-user .name {
+            display: block;
+            flex: 1 1 auto;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .badge-user .rank-badge {
+            flex-shrink: 0 !important;
+            white-space: nowrap !important;
+        }
+
+        /* Bila skrin sempit / DevTools dibuka (<= 1100px), susun semula supaya tak sempit */
+        @media (max-width: 1100px) {
+            .top-section {
+                display: flex !important;
+                flex-direction: column !important;
+            }
+            .top-left,
+            .top-right {
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+        }
     </style>
 @endpush
 
@@ -275,10 +354,12 @@
                     <div class="badge-header">
                         <h3 id="badgeTitle"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg> Badge Ranking</h3>
                         <select id="departmentSelect" aria-label="Filter ranking by department" onchange="filterBadgeRanking(this.value)">
-                            <option value="WEBTECH" {{ ($selectedDeptName ?? '') == 'WEBTECH' ? 'selected' : '' }}>WEBTECH</option>
-                            <option value="R&D" {{ ($selectedDeptName ?? '') == 'R&D' ? 'selected' : '' }}>R&D</option>
-                            <option value="VIDEO" {{ ($selectedDeptName ?? '') == 'VIDEO' ? 'selected' : '' }}>VIDEO PRODUCTION</option>
-                            <option value="GRAPHIC" {{ ($selectedDeptName ?? '') == 'GRAPHIC' ? 'selected' : '' }}>GRAPHIC DESIGN</option>
+                            <option value="WEBTECH" {{ strtoupper($selectedDeptName ?? '') == 'WEBTECH' ? 'selected' : '' }}>WEBTECH</option>
+                            <option value="PRODUCTION TEAM" {{ strtoupper($selectedDeptName ?? '') == 'PRODUCTION TEAM' ? 'selected' : '' }}>PRODUCTION TEAM</option>
+                            <option value="CREATIVE MEDIA" {{ strtoupper($selectedDeptName ?? '') == 'CREATIVE MEDIA' ? 'selected' : '' }}>CREATIVE MEDIA</option>
+                            <option value="MARKETING" {{ strtoupper($selectedDeptName ?? '') == 'MARKETING' ? 'selected' : '' }}>MARKETING</option>
+                            <option value="BUSINESS DEVELOPMENT" {{ strtoupper($selectedDeptName ?? '') == 'BUSINESS DEVELOPMENT' ? 'selected' : '' }}>BUSINESS DEVELOPMENT</option>
+                            <option value="MANAGEMENT" {{ strtoupper($selectedDeptName ?? '') == 'MANAGEMENT' ? 'selected' : '' }}>MANAGEMENT</option>
                         </select>
                     </div>
 

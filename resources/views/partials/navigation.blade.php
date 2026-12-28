@@ -14,7 +14,7 @@
         <a href="{{ route('leader.dashboard') }}" class="nav-link {{ request()->routeIs('leader.dashboard') ? 'active' : '' }}" @if(request()->routeIs('leader.dashboard')) aria-current="page" @endif>Dashboard</a>
         <a href="{{ route('leader.input_rating') }}" class="nav-link {{ request()->routeIs('leader.input_rating') ? 'active' : '' }}" @if(request()->routeIs('leader.input_rating')) aria-current="page" @endif>Input Rating</a>
         <a href="{{ route('leader.team_status') }}" class="nav-link {{ request()->routeIs('leader.team_status') ? 'active' : '' }}" @if(request()->routeIs('leader.team_status')) aria-current="page" @endif>Team Status</a>
-        <a href="{{ route('leader.reports') }}" class="nav-link {{ request()->routeIs('leader.reports') ? 'active' : '' }}" @if(request()->routeIs('leader.reports')) aria-current="page" @endif>Reports</a>
+       {{-- <a href="{{ route('leader.reports') }}" class="nav-link {{ request()->routeIs('leader.reports') ? 'active' : '' }}" @if(request()->routeIs('leader.reports')) aria-current="page" @endif>Reports</a>--}}
     @endif
 
     @yield('nav_extra')

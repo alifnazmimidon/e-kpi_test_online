@@ -1075,7 +1075,7 @@
                 <!-- 3. ROW 2: DEDICATED FULL-WIDTH MONTHLY TASK WORKLOAD -->
                 <div class="ux-task-editor" id="taskWorkloadEditor">
                     <div class="ux-task-editor-head">
-                        <h4><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;margin-right:5px;"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>Monthly Task Workload (Easy = 1 pt • Hard = 2 pts)</h4>
+                        <h4><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>Monthly Task Workload (Easy = 1 pt • Hard = 2 pts)</h4>
                         <span class="ux-task-editor-meta" id="taskPointsSummary">0 / 0 pts completed</span>
                     </div>
                     <div class="ux-task-grid">
@@ -1537,13 +1537,33 @@
             }
         }
 
-        function renderTaskEditor(m) {
+      function renderTaskEditor(m) {
             const tb = m.taskBreakdown || {};
             const hrLocked = isHrLocked();
-            if ($('inpEasyDone'))    { $('inpEasyDone').value = tb.easy_done ?? 0; $('inpEasyDone').disabled = hrLocked; }
-            if ($('inpEasyPending')) { $('inpEasyPending').value = tb.easy_pending ?? 0; $('inpEasyPending').disabled = hrLocked; }
-            if ($('inpHardDone'))    { $('inpHardDone').value = tb.hard_done ?? 0; $('inpHardDone').disabled = hrLocked; }
-            if ($('inpHardPending')) { $('inpHardPending').value = tb.hard_pending ?? 0; $('inpHardPending').disabled = hrLocked; }
+
+            const easyDone = Number(tb.easy_done ?? 0);
+            const easyPending = Number(tb.easy_pending ?? 0);
+            const hardDone = Number(tb.hard_done ?? 0);
+            const hardPending = Number(tb.hard_pending ?? 0);
+
+            if ($('inpEasyDone')) {
+                $('inpEasyDone').value = easyDone;
+                $('inpEasyDone').disabled = hrLocked;
+            }
+            if ($('inpEasyPending')) {
+                $('inpEasyPending').value = easyPending;
+                $('inpEasyPending').disabled = hrLocked;
+                $('inpEasyPending').dataset.totalEasy = easyDone + easyPending;
+            }
+            if ($('inpHardDone')) {
+                $('inpHardDone').value = hardDone;
+                $('inpHardDone').disabled = hrLocked;
+            }
+            if ($('inpHardPending')) {
+                $('inpHardPending').value = hardPending;
+                $('inpHardPending').disabled = hrLocked;
+                $('inpHardPending').dataset.totalHard = hardDone + hardPending;
+            }
             if ($('btnSaveTasks'))   { $('btnSaveTasks').disabled = hrLocked; }
 
             if ($('taskPointsSummary')) {
@@ -1555,7 +1575,6 @@
                     : `<span style="font-size:0.75rem;color:#64748b;">Standard monthly workload</span>`;
             }
         }
-
         function renderForm() {
             const m = current(), locked = isLocked(m), hrLocked = isHrLocked(), w = getWeights();
             const periodText = `${seedPayload.evalMonth ? new Date(seedPayload.evalYear, seedPayload.evalMonth - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }) : 'Current Period'}`;
@@ -1947,7 +1966,7 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+     document.addEventListener('DOMContentLoaded', () => {
             renderHrLockBanner();
             renderCriteriaRows();
             renderSidebar();
@@ -1965,6 +1984,40 @@
             }, true);
             $('memberSearch')?.addEventListener('input', e => { state.search = e.target.value; renderSidebar(); });
             $('btnSaveTasks')?.addEventListener('click', saveTasks);
+
+       
+            $('inpEasyDone')?.addEventListener('input', e => {
+                const doneVal = Math.max(0, parseInt(e.target.value || '0', 10) || 0);
+                const pendingEl = $('inpEasyPending');
+                if (!pendingEl) return;
+
+                const totalEasy = parseInt(pendingEl.dataset.totalEasy || '0', 10) || 0;
+                pendingEl.value = Math.max(0, totalEasy - doneVal);
+            });
+
+      
+            $('inpEasyPending')?.addEventListener('input', e => {
+                const pendingVal = Math.max(0, parseInt(e.target.value || '0', 10) || 0);
+                const doneVal = Math.max(0, parseInt($('inpEasyDone')?.value || '0', 10) || 0);
+                e.target.dataset.totalEasy = doneVal + pendingVal;
+            });
+
+      
+            $('inpHardDone')?.addEventListener('input', e => {
+                const doneVal = Math.max(0, parseInt(e.target.value || '0', 10) || 0);
+                const pendingEl = $('inpHardPending');
+                if (!pendingEl) return;
+
+                const totalHard = parseInt(pendingEl.dataset.totalHard || '0', 10) || 0;
+                pendingEl.value = Math.max(0, totalHard - doneVal);
+            });
+
+  
+            $('inpHardPending')?.addEventListener('input', e => {
+                const pendingVal = Math.max(0, parseInt(e.target.value || '0', 10) || 0);
+                const doneVal = Math.max(0, parseInt($('inpHardDone')?.value || '0', 10) || 0);
+                e.target.dataset.totalHard = doneVal + pendingVal;
+            });
 
             $('leaderRemark')?.addEventListener('input', e => {
                 const m = current();

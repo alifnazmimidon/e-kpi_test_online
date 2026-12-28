@@ -114,7 +114,6 @@
                 <div class="kpi-section-head">
                     <div>
                         <h2 class="kpi-section-title" id="secFormulaTitle">
-                            <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>
                             KPI Weightage Formula &amp; Workload Benchmark
                         </h2>
                         <p class="kpi-section-desc">Set percentage weights for each evaluation component (must equal 100%) and define the monthly task point benchmark.</p>
@@ -306,8 +305,8 @@
                 <div class="kpi-section-head">
                     <div>
                         <h2 class="kpi-section-title" id="secTargetsTitle">
-                            <svg class="icon" aria-hidden="true"><use href="#i-building"/></svg>
-                            Quarterly Deadlines &amp; Department Targets ({{ $activeYear }})
+                            
+                            Quarterly Deadlines &amp; Department Targets ({{ $activeYear }})    
                         </h2>
                         <p class="kpi-section-desc">Set submission due dates for Q1–Q4 and assign minimum KPI target scores for each department.</p>
                     </div>
@@ -419,7 +418,6 @@
                 <div class="kpi-section-head">
                     <div>
                         <h2 class="kpi-section-title" id="secWorkloadTitle">
-                            <svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg>
                             Monthly Task Workload ({{ now()->format('F Y') }})
                         </h2>
                         <p class="kpi-section-desc">Tap any staff member to update their completed and remaining tasks (Easy = 1 pt, Hard = 2 pts).</p>

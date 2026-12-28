@@ -224,17 +224,25 @@
         .member-avatar {
             width: 38px;
             height: 38px;
-            border-radius: 10px;
-            background: #0f172a;
-            color: #ffffff;
+            border-radius: 50% !important;
+            background-color: #4a4a4a !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+            color: #ffffff !important;
+            padding: 0 !important;
             font-weight: 800;
             font-size: 0.8rem;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            overflow: hidden;
+            box-sizing: border-box;
         }
-        .member-item.active .member-avatar { background: #dc2626; }
+        .member-item.active .member-avatar {
+            background-color: #4a4a4a !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+            color: #ffffff !important;
+        }
         .member-details { min-width: 0; flex: 1; }
         .member-name {
             font-size: 0.85rem;
@@ -262,40 +270,59 @@
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 12px;
-            padding-bottom: 14px;
-            margin-bottom: 16px;
+            gap: 14px;
+            padding-bottom: 16px;
+            margin-bottom: 18px;
             border-bottom: 1px solid #e2e8f0;
         }
         .selected-user-info { display: flex; align-items: center; gap: 13px; }
         .large-avatar {
             width: 46px;
             height: 46px;
-            border-radius: 12px;
-            background: #dc2626;
-            color: #ffffff;
+            border-radius: 50% !important;
+            background-color: #4a4a4a !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.65) !important;
+            color: #ffffff !important;
+            padding: 0 !important;
             font-size: 0.98rem;
             font-weight: 800;
             display: flex;
             align-items: center;
             justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            box-sizing: border-box;
         }
-        .user-text-group h2 { margin: 0; font-size: 1.12rem; font-weight: 800; color: #0f172a; }
-        .user-text-group p { margin: 3px 0 0; font-size: 0.8rem; color: #64748b; }
-        .member-header-card {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 14px;
-            padding-bottom: 16px;
-            margin-bottom: 18px;
-            border-bottom: 1px solid #e2e8f0;
+        .member-avatar img,
+        .large-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50% !important;
+            object-fit: cover;
+            display: block;
+        }
+        .member-avatar svg.default-user-icon {
+            width: 22px !important;
+            height: 22px !important;
+            display: block;
+        }
+        .large-avatar svg.default-user-icon {
+            width: 26px !important;
+            height: 26px !important;
+            display: block;
+        }
+        .member-avatar.has-photo,
+        .member-item.active .member-avatar.has-photo,
+        .large-avatar.has-photo {
+            background: #f1f5f9 !important;
+            border: 1px solid #cbd5e1 !important;
         }
         .user-text-group {
             min-width: 0;
             flex: 1 1 260px;
         }
+        .user-text-group h2 { margin: 0; font-size: 1.12rem; font-weight: 800; color: #0f172a; }
+        .user-text-group p { margin: 3px 0 0; font-size: 0.8rem; color: #64748b; }
         .status-badge {
             display: inline-flex;
             align-items: center;
@@ -492,16 +519,6 @@
         }
         @media (max-width: 680px) {
             #criteriaListContainer { grid-template-columns: 1fr; }
-        }
-        .criterion-row {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 11px;
-            padding: 11px 13px;
-            margin-bottom: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
         }
         .criterion-row {
             background: #f8fafc;
@@ -873,6 +890,16 @@
             border-color: #2d3748;
         }
 
+        [data-theme="dark"] .member-avatar.has-photo,
+        [data-theme="dark"] .member-item.active .member-avatar.has-photo,
+        [data-theme="dark"] .large-avatar.has-photo,
+        .dark .member-avatar.has-photo,
+        .dark .member-item.active .member-avatar.has-photo,
+        .dark .large-avatar.has-photo {
+            background: #1e2534 !important;
+            border-color: #334155 !important;
+        }
+
         [data-theme="dark"] .ux-task-field,
         [data-theme="dark"] .remarks-box textarea,
         [data-theme="dark"] .member-search input,
@@ -1013,7 +1040,7 @@
                 <!-- 1. SELECTED MEMBER INFO -->
                 <div class="member-header-card">
                     <div class="selected-user-info">
-                        <div class="large-avatar" id="selectedAvatar">--</div>
+                        <div class="large-avatar" id="selectedAvatar"><svg class="default-user-icon" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>
                         <div class="user-text-group">
                             <h2 id="selectedName">Loading team...</h2>
                             <p id="selectedMeta">{{ $seedData['deptName'] ?? 'DEPARTMENT' }} • {{ date('F Y', mktime(0, 0, 0, $seedData['evalMonth'] ?? (int) date('n'), 1, $seedData['evalYear'] ?? (int) date('Y'))) }}</p>
@@ -1237,8 +1264,27 @@
             '"': '&quot;',
             "'": '&#39;'
         }[c]));
-        const initials = name => (name || '').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '--';
         const round1 = n => Math.round(n * 10) / 10;
+
+        const DEFAULT_USER_SVG = `<svg class="default-user-icon" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
+
+        const isValidPhoto = url => {
+            const s = String(url || '').trim();
+            if (!s) return false;
+            const lower = s.toLowerCase();
+            return lower.startsWith('http://') ||
+                   lower.startsWith('https://') ||
+                   s.startsWith('/') ||
+                   lower.startsWith('data:image/');
+        };
+
+        const renderAvatarContent = m => {
+            const photo = String(m?.photo || '').trim();
+            if (isValidPhoto(photo)) {
+                return `<img src="${esc(photo)}" alt="${esc(m?.name || 'Staff')}">`;
+            }
+            return DEFAULT_USER_SVG;
+        };
 
         const ROUTES = {
             data: @json(route('leader.kpi.data')),
@@ -1322,6 +1368,7 @@
         const current = () => state.members.find(m => m.id === state.selectedId) || state.members[0] || {
             id: '',
             name: 'No Staff Found',
+            photo: '',
             designation: 'Staff',
             taskScore: 0,
             taskBreakdown: { easy_done: 0, easy_pending: 0, hard_done: 0, hard_pending: 0, done_points: 0, assigned_points: 0, is_overloaded: false, overload_bonus: 0 },
@@ -1391,7 +1438,7 @@
                     </div>
                     <div class="slider-wrap">
                         <input type="range" class="score-slider" id="inp_${esc(c.key)}" data-key="${esc(c.key)}"
-                               min="0" max="10" step="0.5" value="0" aria-labelledby="lbl_${esc(c.key)}" style="--p:0%">
+                               min="0" max="10" step="0.5" value="0" aria-labelledby="lbl_${esc(c.key)}" style="--progress:0%">
                         <div class="slider-ticks" aria-hidden="true"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
                     </div>
                 </div>
@@ -1429,8 +1476,9 @@
             list.innerHTML = filtered.map(m => {
                 const sub = isSubmitted(m), draft = m.status === 'DRAFT', active = m.id === state.selectedId;
                 const badgeText = sub ? 'SUBMITTED' : draft ? 'DRAFT' : 'PENDING';
+                const hasPhoto = isValidPhoto(m.photo);
                 return `<button type="button" class="member-item ${active ? 'active' : ''}" data-id="${esc(m.id)}" role="option" aria-selected="${active}">
-                    <div class="member-avatar">${initials(m.name)}</div>
+                    <div class="member-avatar ${hasPhoto ? 'has-photo' : ''}">${renderAvatarContent(m)}</div>
                     <div class="member-details">
                         <div class="member-name">${esc(m.name)}</div>
                         <div class="member-role">${esc(m.designation)} • ${esc(m.id)}</div>
@@ -1513,7 +1561,19 @@
             const periodText = `${seedPayload.evalMonth ? new Date(seedPayload.evalYear, seedPayload.evalMonth - 1, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }) : 'Current Period'}`;
             const qMeta = seedPayload.quarterMeta || { quarter: 'Q1', dueDateLabel: '-' };
 
-            if ($('selectedAvatar')) $('selectedAvatar').textContent = initials(m.name);
+            const avatarEl = $('selectedAvatar');
+            if (avatarEl) {
+                const hasPhoto = isValidPhoto(m.photo);
+                avatarEl.classList.toggle('has-photo', hasPhoto);
+                avatarEl.innerHTML = renderAvatarContent(m);
+                const imgEl = avatarEl.querySelector('img');
+                if (imgEl) {
+                    imgEl.addEventListener('error', () => {
+                        avatarEl.classList.remove('has-photo');
+                        avatarEl.innerHTML = DEFAULT_USER_SVG;
+                    }, { once: true });
+                }
+            }
             if ($('selectedName')) $('selectedName').textContent = m.name;
             if ($('selectedMeta')) $('selectedMeta').textContent = `${seedPayload.deptName || 'DEPT'} • ${m.designation} • ID: ${m.id} • ${periodText} (${qMeta.quarter} Due: ${qMeta.dueDateLabel})`;
 
@@ -1894,6 +1954,15 @@
             renderForm();
 
             $('memberList')?.addEventListener('click', e => { const b = e.target.closest('.member-item'); if (b) select(b.dataset.id); });
+            $('memberList')?.addEventListener('error', e => {
+                if (e.target && e.target.tagName === 'IMG') {
+                    const box = e.target.closest('.member-avatar');
+                    if (box) {
+                        box.classList.remove('has-photo');
+                        box.innerHTML = DEFAULT_USER_SVG;
+                    }
+                }
+            }, true);
             $('memberSearch')?.addEventListener('input', e => { state.search = e.target.value; renderSidebar(); });
             $('btnSaveTasks')?.addEventListener('click', saveTasks);
 

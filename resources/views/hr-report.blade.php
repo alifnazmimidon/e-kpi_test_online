@@ -230,74 +230,131 @@
            FIX PDF PRINT: A4 PORTRAIT + 1 PAGE + NO OVERLAP
            ============================================================ */
         @page {
-            size: A4 portrait;
-            margin: 10mm 10mm 16mm 10mm;
-
-            @bottom-left {
-                content: "Confidential HR Record • Infinite Loop Media Sdn Bhd • E-KPI System";
-                font-family: Arial, Helvetica, sans-serif;
-                font-size: 8.5px;
-                color: #64748b;
-                border-top: 1px solid #cbd5e1;
-                padding-top: 5px;
-                vertical-align: top;
-            }
-
-            @bottom-right {
-                content: "Page " counter(page) " of " counter(pages);
-                font-family: Arial, Helvetica, sans-serif;
-                font-size: 8.5px;
-                font-weight: 700;
-                color: #334155;
-                border-top: 1px solid #cbd5e1;
-                padding-top: 5px;
-                white-space: nowrap;
-                vertical-align: top;
-            }
+        size: A4 portrait;
+        margin: 6mm;
+    }
+    @media print {
+        :root, html, body {
+            color-scheme: light only !important;
+            background: #ffffff !important;
+            color: #0f172a !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            height: auto !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
         }
-        @media print {
-            :root, html, body {
-                color-scheme: light only !important;
-                background: #ffffff !important;
-                color: #0f172a !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                height: auto !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-            /* Hide everything else completely so it doesn't add a blank 2nd page */
-            body > *:not(#printSheet) {
-                display: none !important;
-            }
-            .p-table thead { display: table-header-group; }
-            .p-table tr { break-inside: avoid; page-break-inside: avoid; }
-            .p-end-block { break-inside: avoid; page-break-inside: avoid; }
-            #printSheet {
-                display: block !important;
-                position: static !important;
-                width: 100% !important;
-                background: #ffffff !important;
-            }
-            #printSheet,
-            #printSheet .print-page,
-            #printSheet .p-doc-title,
-            #printSheet .p-sec-heading,
-            #printSheet .p-sig-title,
-            #printSheet .p-sig-line strong,
-            #printSheet h1,
-            #printSheet h3 {
-                color: #0f172a !important;
-            }
-            #printSheet .p-doc-header {
-                border-bottom-color: #0f172a !important;
-            }
-            #printSheet .p-summary-note {
-                border-left-color: #0f172a !important;
-                color: #334155 !important;
-            }
-            .p-table tr { page-break-inside: avoid; }
+        body > *:not(#printSheet) {
+            display: none !important;
         }
+        #printSheet {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            background: #ffffff !important;
+        }
+        #printSheet .print-page {
+            display: block !important;
+            width: 100% !important;
+            min-height: 0 !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 9px !important;
+            line-height: 1.25 !important;
+            page-break-after: always !important;
+            break-after: page !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+        #printSheet .print-page:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+        }
+
+        /* Header & KPI lebih padat */
+        #printSheet .p-doc-header {
+            margin-bottom: 6px !important;
+            padding-bottom: 5px !important;
+            border-bottom-color: #0f172a !important;
+        }
+        #printSheet .p-logo { width: 42px !important; }
+        #printSheet .p-doc-title { font-size: 13px !important; color: #0f172a !important; }
+        #printSheet .p-doc-sub { font-size: 9px !important; }
+        #printSheet .p-meta-box {
+            padding: 4px 8px !important;
+            font-size: 8.5px !important;
+            min-width: 145px !important;
+        }
+        #printSheet .p-sec-heading {
+            font-size: 9px !important;
+            margin: 7px 0 3px !important;
+            color: #0f172a !important;
+        }
+        #printSheet .p-summary-note {
+            padding: 5px 8px !important;
+            font-size: 8.5px !important;
+            margin-bottom: 6px !important;
+            border-left-color: #0f172a !important;
+            color: #334155 !important;
+        }
+        #printSheet .p-kpis {
+            gap: 5px !important;
+            margin-bottom: 6px !important;
+        }
+        #printSheet .p-kpi-card {
+            padding: 4px 7px !important;
+        }
+        #printSheet .p-kpi-card span { font-size: 7.5px !important; }
+        #printSheet .p-kpi-card strong { font-size: 11px !important; }
+
+        /* Jadual tidak terpotong di skrin kecil / Safari iOS */
+        #printSheet .p-table {
+            width: 100% !important;
+            table-layout: fixed !important;
+            font-size: 8.2px !important;
+            margin-bottom: 6px !important;
+        }
+        #printSheet .p-table thead { display: table-header-group; }
+        #printSheet .p-table tr { break-inside: avoid; page-break-inside: avoid; }
+        #printSheet .p-table th,
+        #printSheet .p-table td {
+            padding: 4px 4px !important;
+            white-space: normal !important;
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
+        }
+        #printSheet .p-table th { font-size: 7.8px !important; }
+        #printSheet .p-badge { font-size: 7.2px !important; padding: 1px 5px !important; }
+
+        /* Kad AI Overview & HR Notes supaya muat 1 page */
+        #printSheet .p-ai-grid {
+            gap: 5px !important;
+            margin-top: 3px !important;
+        }
+        #printSheet .p-ai-card {
+            padding: 5px 7px !important;
+            font-size: 8px !important;
+            line-height: 1.25 !important;
+            min-height: 0 !important;
+        }
+        #printSheet .p-ai-card-top strong { font-size: 8.5px !important; }
+        #printSheet .p-ai-meta { font-size: 8px !important; }
+        #printSheet .p-ai-action { font-size: 7.5px !important; }
+
+        /* Ruangan Tandatangan */
+        #printSheet .p-sig-grid {
+            margin-top: 14px !important;
+            gap: 24px !important;
+        }
+        #printSheet .p-sig-title {
+            font-size: 8.5px !important;
+            margin-bottom: 24px !important;
+            color: #0f172a !important;
+        }
+        #printSheet .p-sig-line strong { font-size: 8.5px !important; color: #0f172a !important; }
+        #printSheet .p-sig-line span { font-size: 7.5px !important; }
+    }
     </style>
 @endpush
 

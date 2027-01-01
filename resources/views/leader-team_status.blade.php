@@ -98,7 +98,7 @@
             page-break-after: auto;
             break-after: auto;
         }
-        @page { size: A4 portrait; margin: 10mm; }
+        @page { size: A4 portrait; margin: 8mm; }
         @media print {
             :root, html, body {
                 color-scheme: light only !important;
@@ -123,8 +123,10 @@
                 background: #ffffff !important;
                 color: #0f172a !important;
                 width: 100% !important;
-                height: auto !important;
-                min-height: 270mm;
+                height: 275mm !important;
+                max-height: 275mm !important;
+                min-height: 0 !important;
+                overflow: hidden !important;
                 box-shadow: none !important;
                 margin: 0 !important;
                 padding: 0 !important;
@@ -877,7 +879,7 @@
             const secHeadingStyle = 'font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:#0f172a; margin:14px 0 5px; text-align:left;';
 
             return `
-                <div class="print-page print-report print-staff-page" style="display:flex;flex-direction:column;height:285mm;box-sizing:border-box;">
+                <div class="print-page print-report print-staff-page" style="display:flex;flex-direction:column;height:275mm;box-sizing:border-box;">
                     <header class="p-doc-header" style="align-items:center;margin-bottom:12px;padding-bottom:10px;">
                         <div class="p-brand-wrap" style="align-items:center;">
                             <img src="${esc(PRINT_LOGO_URL)}" alt="Logo" class="p-logo" style="width:56px;">

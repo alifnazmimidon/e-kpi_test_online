@@ -221,10 +221,12 @@ class StaffController extends Controller
             ->where('quarter', $currentQuarter)
             ->value('target_score') ?? ($user->department?->target_score ?? 80);
 
+        $companyAvg = round((float) (User::avg('kpi_score') ?? 0), 1);
+
         $kpiScores = (object) [
             'user_score'    => $monthlyUserScore,
             'dept_score'    => $deptTarget,
-            'company_score' => 85,
+            'company_score' => $companyAvg,
         ];
 
         $setting = KpiSetting::first();
@@ -475,29 +477,92 @@ class StaffController extends Controller
             'photo_url' => $dataUri,
         ]);
     }
-    public function printReport($worker_id)
+   public function printReport($worker_id)
     {
-        $user = \App\Models\User::with('department')->findOrFail($worker_id);
+        $user = User::with('department')->findOrFail($worker_id);
 
-        // Contoh dummy/sambung dengan helper KPISharedHelpers korang
-        $weights = ['tasks' => 40, 'attendance' => 20, 'leader' => 40];
-        $taskScore = 35.0;
-        $attScore = 18.0;
-        $leaderScore = 34.0;
-        $totalScore = $taskScore + $attScore + $leaderScore;
+        $evalYear  = (int) date('Y');
+        $evalMonth = (int) date('n');
+        $weights   = $this->getActiveKpiWeights();
+        $setting   = KpiSetting::first();
+
+        $goldThreshold   = (float) ($setting->gold_threshold ?? 85);
+        $silverThreshold = (float) ($setting->silver_threshold ?? 75);
+        $bronzeThreshold = (float) ($setting->bronze_threshold ?? 65);
+
+        // Ambil penilaian bulan semasa (jika tiada, fallback ke penilaian terkini yang pernah ada)
+        $eval = DB::table('monthly_evaluations')
+            ->where('worker_id', $user->worker_id)
+            ->orderByDesc('evaluation_year')
+            ->orderByDesc('evaluation_month')
+            ->first();
+
+        if ($eval) {
+            $evalYear    = (int) $eval->evaluation_year;
+            $evalMonth   = (int) $eval->evaluation_month;
+            $taskScore   = round((float) $eval->tasks_score, 1);
+            $attScore    = round((float) $eval->attendance_score, 1);
+            $leaderScore = round((float) $eval->leader_score, 1);
+            $totalScore  = round((float) $eval->total_score, 1);
+            $remark      = (string) ($eval->remark ?? '');
+
+            if ($remark === '' && Schema::hasTable('leader_rating_details')) {
+                $remark = (string) (DB::table('leader_rating_details')
+                    ->where('evaluation_id', $eval->evaluation_id)
+                    ->value('remarks') ?? '');
+            }
+
+            $leaderName = !empty($eval->submitted_by_leader)
+                ? (User::where('worker_id', $eval->submitted_by_leader)->value('full_name') ?? 'Team Leader')
+                : 'Team Leader';
+        } else {
+            $taskScore   = round($this->calculateMonthlyTaskScore($user->worker_id, $evalYear, $evalMonth), 1);
+            $attScore    = round((float) ($weights['attendance'] ?? 20), 1);
+            $leaderScore = 0.0;
+            $totalScore  = round($taskScore + $attScore, 1);
+            $remark      = 'Tiada catatan penilaian lagi bagi tempoh ini.';
+            $leaderName  = $user->department_id
+                ? (User::where('department_id', $user->department_id)
+                    ->whereRaw('UPPER(TRIM(role)) = ?', ['LEADER'])
+                    ->value('full_name') ?? 'Team Leader')
+                : 'Team Leader';
+        }
+
+        if ($totalScore >= $goldThreshold) {
+            $tierLabel = 'GOLD QUALIFIER';
+        } elseif ($totalScore >= $silverThreshold) {
+            $tierLabel = 'SILVER QUALIFIER';
+        } elseif ($totalScore >= $bronzeThreshold) {
+            $tierLabel = 'BRONZE QUALIFIER';
+        } else {
+            $tierLabel = 'NEEDS ATTENTION';
+        }
+
+        $tasks = Schema::hasTable('tasks_etracker')
+            ? DB::table('tasks_etracker')
+                ->where('worker_id', $user->worker_id)
+                ->orderByDesc(DB::raw('COALESCE(completion_date, synced_at)'))
+                ->get()
+            : collect();
+
+        $period = strtoupper(Carbon::createFromDate($evalYear, $evalMonth, 1)->format('F Y'));
 
         return view('reports.user-report-print', [
             'user'        => $user,
-            'period'      => 'MARCH 2026',
-            'weights'     => $weights,
+            'period'      => $period,
+            'weights'     => [
+                'tasks'      => $weights['tasks'] ?? 40,
+                'attendance' => $weights['attendance'] ?? 20,
+                'leader'     => $weights['leader'] ?? 40,
+            ],
             'taskScore'   => $taskScore,
             'attScore'    => $attScore,
             'leaderScore' => $leaderScore,
             'totalScore'  => $totalScore,
-            'tierLabel'   => 'GOLD QUALIFIER',
-            'remark'      => 'Prestasi konsisten sepanjang bulan.',
-            'leaderName'  => 'Team Leader',
-            'tasks'       => [], // hantar collection Task kalau ada
+            'tierLabel'   => $tierLabel,
+            'remark'      => $remark !== '' ? $remark : 'No evaluation remarks provided.',
+            'leaderName'  => $leaderName,
+            'tasks'       => $tasks,
         ]);
     }
 }

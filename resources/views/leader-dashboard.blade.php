@@ -55,7 +55,7 @@
         <div class="dept-header-strip reveal" style="--i:2">
             <div class="dept-title-group">
                 <svg class="icon" aria-hidden="true"><use href="#i-building"/></svg>
-                <span class="dept-name" id="deptName">DEPARTMENT : {{ $seedData['deptName'] ?? 'WEBTECH' }}</span>
+                <span class="dept-name" id="deptName">DEPARTMENT : {{ $seedData['deptName'] ?? 'GENERAL' }}</span>
             </div>
             <div class="cutoff-pill" id="cutoffPill">
                 <svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>
@@ -172,7 +172,7 @@
         <div class="modal-body">
             <div class="modal-staff-info">
                 <strong id="modalStaffName">Staff Name</strong>
-                <span id="modalStaffSub">{{ $seedData['deptLabel'] ?? 'WebTech' }} Department</span>
+                <span id="modalStaffSub">{{ $seedData['deptLabel'] ?? 'General' }} Department</span>
             </div>
 
             <form id="ratingForm" novalidate>
@@ -372,14 +372,14 @@
             });
         }
 
-        let DEPT_NAME = seed.deptName || 'WEBTECH';
+        let DEPT_NAME = seed.deptName || 'GENERAL';
         const WEIGHTS = {
             tasks: Number(seed.weights?.tasks ?? 40),
             attendance: Number(seed.weights?.attendance ?? 20),
             leader: Number(seed.weights?.leader ?? 40)
         };
         let staffList = Array.isArray(seed.staffList) ? seed.staffList : [];
-        let LAST_QUARTER_AVG = Number(seed.lastQuarterAvg || 85.9);
+        let LAST_QUARTER_AVG = Number(seed.lastQuarterAvg || 0);
 
         const todayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
         function getCutoffDate() {
@@ -597,7 +597,7 @@
 
             activeEditId = s.id;
             $('modalStaffName').textContent = s.name.toUpperCase();
-            $('modalStaffSub').textContent = `${seed.deptLabel || 'WebTech'} Department`;
+            $('modalStaffSub').textContent = `${seed.deptLabel || 'General'} Department`;
             $('modalKpiVal').textContent = Number(s.kpi).toFixed(1);
             $('modalAttVal').textContent = Number(s.attendance).toFixed(1);
 

@@ -17,7 +17,7 @@ class LeaderController extends Controller
     private function resolveLeaderDepartment($user): array
     {
         $matchingDeptIds = [];
-        $deptName = 'WebTech';
+        $deptName = 'General';
 
         if (!empty($user->department_id)) {
             $matchingDeptIds[] = (int) $user->department_id;
@@ -203,7 +203,7 @@ class LeaderController extends Controller
                 'attendance' => $weights['attendance'],
                 'leader'     => $totalLeaderMax,
             ],
-            'lastQuarterAvg'  => $prevAvg ? round((float) $prevAvg, 1) : 85.9,
+            'lastQuarterAvg'  => $prevAvg ? round((float) $prevAvg, 1) : 0,
             'staffList'       => $staffList,
             'leader'          => [
                 'id'    => $user->worker_id,

@@ -271,7 +271,7 @@
 
             <div class="breakdown-title-bar" style="flex-wrap:wrap;gap:12px;">
                 <div class="title-meta">
-                    <h1 class="page-title" id="pageTitle">{{ strtoupper($seedData['deptName'] ?? 'WEBTECH') }} TEAM EVALUATION & REPORTS</h1>
+                    <h1 class="page-title" id="pageTitle">{{ strtoupper($seedData['deptName'] ?? 'GENERAL') }} TEAM EVALUATION & REPORTS</h1>
                     <span class="subtitle">Real-time status overview, monthly reports, CSV export, PDF print, and HR submission.</span>
                 </div>
                 <div class="month-selector">

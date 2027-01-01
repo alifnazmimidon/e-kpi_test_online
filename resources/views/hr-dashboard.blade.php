@@ -191,7 +191,7 @@
             <div class="summary-chip">
                 <span class="chip-dot ok"></span>
                 <span>Period:</span>
-                <strong>' . e(($qMeta['quarter'] ?? 'Q4') . ' 2026') . '</strong>
+                <strong>' . e(($qMeta['quarter'] ?? ('Q' . now()->quarter)) . ' ' . ($qMeta['year'] ?? now()->year)) . '</strong>
             </div>
             <div class="summary-chip">
                 <span>Departments:</span>
@@ -278,7 +278,7 @@
                         </div>
                         <div class="card-footer">
                             <span class="sub-text" id="targetProgressText">
-                                {{ $qMeta['quarter'] ?? 'Q3' }} Due: {{ $qMeta['dueDateLabel'] ?? '28 Sep 2026' }}
+                                {{ $qMeta['quarter'] ?? ('Q' . now()->quarter) }} Due: {{ $qMeta['dueDateLabel'] ?? '-' }}
                             </span>
                         </div>
                     </div>

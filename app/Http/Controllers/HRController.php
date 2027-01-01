@@ -38,10 +38,10 @@ class HRController extends Controller
                 ->pluck('total', 'worker_id')
             : collect();
 
-        $kpiSetting   = KpiSetting::first();
-        $tasksWeight  = (float) ($kpiSetting->tasks_weightage ?? 40);
-        $attWeight    = (float) ($kpiSetting->attendance_weightage ?? 20);
-        $leaderWeight = (float) ($kpiSetting->leader_weightage ?? 40);
+        $kpiSetting        = KpiSetting::first();
+        $tasksWeight       = (float) ($kpiSetting->tasks_weightage ?? 40);
+        $attWeight         = (float) ($kpiSetting->attendance_weightage ?? 20);
+        $leaderWeight      = (float) ($kpiSetting->leader_weightage ?? 40);
         $bronzeThreshold   = (float) ($kpiSetting->bronze_threshold ?? 65);
         $underKpiThreshold = max(0, $bronzeThreshold - 10);
 
@@ -49,12 +49,33 @@ class HRController extends Controller
         $evalMonth = (int) date('n');
         $qMeta     = $this->getQuarterMetaForDate($evalYear, $evalMonth);
 
+        $qNum = (int) ceil($evalMonth / 3);
+        $quarterMonths = [
+            1 => [1, 2, 3],
+            2 => [4, 5, 6],
+            3 => [7, 8, 9],
+            4 => [10, 11, 12],
+        ][$qNum];
+
+        // Ambil purata skor KPI bagi suku tahun semasa sahaja
+        $currentQuarterEvals = DB::table('monthly_evaluations')
+            ->where('evaluation_year', $evalYear)
+            ->whereIn('evaluation_month', $quarterMonths)
+            ->where('evaluation_status', '!=', 'PENDING')
+            ->select('worker_id', DB::raw('AVG(total_score) as q_avg_score'))
+            ->groupBy('worker_id')
+            ->pluck('q_avg_score', 'worker_id');
+
         $allStaff = User::whereIn(DB::raw('UPPER(TRIM(role))'), ['STAFF', 'WORKER'])
-            ->orderBy('kpi_score', 'asc')
             ->get();
 
-        $rawOverloaded = $allStaff->map(function ($u) use ($deptNamesById, $unfinishedTasksByWorker, $tasksWeight, $attWeight, $leaderWeight, $underKpiThreshold, $evalYear, $evalMonth) {
-            $kpiScore = (float) ($u->kpi_score ?? 0);
+        $rawOverloaded = $allStaff->map(function ($u) use ($deptNamesById, $unfinishedTasksByWorker, $tasksWeight, $attWeight, $leaderWeight, $underKpiThreshold, $evalYear, $quarterMonths, $currentQuarterEvals) {
+            // Jika staf belum ada penilaian pada suku tahun semasa, jangan kira sebagai At-Risk
+            if (!$currentQuarterEvals->has($u->worker_id)) {
+                return null;
+            }
+
+            $kpiScore = (float) $currentQuarterEvals->get($u->worker_id);
             $isLowKpi = $kpiScore <= $underKpiThreshold;
 
             // Hanya ambil staf yang skor KPI <= (Bronze - 10), contoh: <= 55%
@@ -67,10 +88,10 @@ class HRController extends Controller
             if (!empty($raw)) {
                 $clean = ltrim($raw, '/');
                 $photoUrl = (
-                str_starts_with($raw, 'http://') ||
-                str_starts_with($raw, 'https://') ||
-                str_starts_with($raw, '/') ||
-                str_starts_with($raw, 'data:image/')
+                    str_starts_with($raw, 'http://') ||
+                    str_starts_with($raw, 'https://') ||
+                    str_starts_with($raw, '/') ||
+                    str_starts_with($raw, 'data:image/')
                 )
                     ? $raw
                     : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
@@ -83,7 +104,9 @@ class HRController extends Controller
 
             $latestEval = DB::table('monthly_evaluations')
                 ->where('worker_id', $u->worker_id)
-                ->orderByDesc('evaluation_year')
+                ->where('evaluation_year', $evalYear)
+                ->whereIn('evaluation_month', $quarterMonths)
+                ->where('evaluation_status', '!=', 'PENDING')
                 ->orderByDesc('evaluation_month')
                 ->first();
 
@@ -106,7 +129,7 @@ class HRController extends Controller
                 'issue_tag'        => $issueTag,
                 'profile_photo'    => $photoUrl,
             ];
-        })->filter()->values();
+        })->filter()->sortBy('kpi_score')->values();
 
         $unhealthyStaffCount = $rawOverloaded->count();
 
@@ -130,15 +153,8 @@ class HRController extends Controller
             ];
         })->values()->all();
 
-        $qNum           = (int) ceil($evalMonth / 3);
         $currentQuarter = 'Q' . $qNum;
         $prevQuarter    = 'Q' . ($qNum === 1 ? 4 : $qNum - 1);
-        $quarterMonths  = [
-            1 => [1, 2, 3],
-            2 => [4, 5, 6],
-            3 => [7, 8, 9],
-            4 => [10, 11, 12],
-        ][$qNum];
 
         $targetAchievement = round(Department::where('quarter', $currentQuarter)->avg('target_score') ?? 0, 1);
 
@@ -147,10 +163,10 @@ class HRController extends Controller
 
         $departmentsPerformance = Department::where('quarter', $currentQuarter)->get()->map(function ($dept) use ($evalMonth, $evalYear, $quarterMonths) {
             $allDeptIdsWithSameName = Department::where('department_name', $dept->department_name)
-                                                ->pluck('department_id');
+                ->pluck('department_id');
 
             $staffQuery = User::whereIn('department_id', $allDeptIdsWithSameName)
-                            ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER']);
+                ->whereIn(DB::raw('UPPER(role)'), ['STAFF', 'WORKER']);
 
             $staffCount = (clone $staffQuery)->count();
             $workerIds  = (clone $staffQuery)->pluck('worker_id');
@@ -231,33 +247,34 @@ class HRController extends Controller
 
         $pendingUnlockCount = $departmentsPerformance->where('lock_status', 'REQUESTED')->count();
 
-        $selectedDeptName = $request->get('dept_filter', 'WEBTECH');
-        $matchingDeptIds = Department::where('department_name', 'LIKE', '%' . $selectedDeptName . '%')
-                                    ->pluck('department_id');
+        $defaultDeptName  = Department::orderBy('department_name')->value('department_name') ?? '';
+        $selectedDeptName = $request->get('dept_filter', $defaultDeptName);
+        $matchingDeptIds  = Department::where('department_name', 'LIKE', '%' . $selectedDeptName . '%')
+            ->pluck('department_id');
 
         $badgeRankings = User::whereIn('department_id', $matchingDeptIds)
-                            ->whereIn('role', ['STAFF', 'LEADER'])
-                            ->orderBy('kpi_score', 'desc')
-                            ->take(5)
-                            ->get()
-                            ->map(function ($user) {
-                                $raw = $user->profile_photo;
-                                $photoUrl = null;
-                                if (!empty($raw)) {
-                                    $clean = ltrim($raw, '/');
-                                    $photoUrl = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/'))
-                                        ? $raw
-                                        : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
-                                            ? asset($clean)
-                                            : asset('storage/' . $clean));
-                                }
+            ->whereIn('role', ['STAFF', 'LEADER'])
+            ->orderBy('kpi_score', 'desc')
+            ->take(5)
+            ->get()
+            ->map(function ($user) {
+                $raw = $user->profile_photo;
+                $photoUrl = null;
+                if (!empty($raw)) {
+                    $clean = ltrim($raw, '/');
+                    $photoUrl = (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://') || str_starts_with($raw, '/'))
+                        ? $raw
+                        : (str_starts_with($clean, 'uploads/') || str_starts_with($clean, 'storage/')
+                            ? asset($clean)
+                            : asset('storage/' . $clean));
+                }
 
-                                return (object) [
-                                    'name'          => $user->full_name,
-                                    'kpi_score'     => $user->kpi_score ?? 0,
-                                    'profile_photo' => $photoUrl,
-                                ];
-                            });
+                return (object) [
+                    'name'          => $user->full_name,
+                    'kpi_score'     => $user->kpi_score ?? 0,
+                    'profile_photo' => $photoUrl,
+                ];
+            });
 
         $quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
         $kpiTrend = [];
@@ -456,14 +473,13 @@ class HRController extends Controller
         $selectedQuarter = $request->get('quarter', 'Q' . (int) ceil(date('n') / 3));
         $quarterDeadlines = $this->getQuarterDeadlines($evalYear);
 
-        $masterDepartments = [
-            'WebTech',
-            'Production Team',
-            'Creative Media',
-            'Marketing',
-            'Business Development',
-            'Management',
-        ];
+       $masterDepartments = Department::select('department_name')
+    ->whereNotNull('department_name')
+    ->distinct()
+    ->orderBy('department_name')
+    ->pluck('department_name')
+    ->values()
+    ->all();
 
         $existingRecords = Department::where('quarter', $selectedQuarter)
                             ->get()
@@ -728,8 +744,9 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
     // =========================================================================
 
     // Helper baru untuk bina data jabatan + perbandingan quarter lepas
-    private function buildDeptSummaryData(string $quarter = 'Q3', int $year = 2026, string $deptCode = 'ALL'): array
+   private function buildDeptSummaryData(string $quarter = 'Q1', ?int $year = null, string $deptCode = 'ALL'): array
     {
+    $year = $year ?? (int) date('Y');
         $quarterMap = [
             'Q1' => [1, 2, 3],
             'Q2' => [4, 5, 6],
@@ -744,24 +761,22 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
         $prevMonths  = $quarterMap[$prevQuarter];
         $monthNames  = [1=>'Jan',2=>'Feb',3=>'Mar',4=>'Apr',5=>'May',6=>'Jun',7=>'Jul',8=>'Aug',9=>'Sep',10=>'Oct',11=>'Nov',12=>'Dec'];
 
-        $deptMap = [
-            'WEBTECH'              => 'WebTech',
-            'PRODUCTION TEAM'      => 'Production Team',
-            'CREATIVE MEDIA'       => 'Creative Media',
-            'MARKETING'            => 'Marketing',
-            'BUSINESS DEVELOPMENT' => 'Business Development',
-            'MANAGEMENT'           => 'Management',
-        ];
+       $allDbDepts = Department::select('department_name')
+        ->whereNotNull('department_name')
+        ->distinct()
+        ->orderBy('department_name')
+        ->pluck('department_name')
+        ->values()
+        ->all();
 
-        $masterDepts = array_values($deptMap);
-        if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
-            $masterDepts = [$deptMap[$deptCode]];
-        }
+    $deptMap = [];
+    foreach ($allDbDepts as $name) {
+        $deptMap[strtoupper(trim($name))] = $name;
+    }
 
-        $masterDepts = array_values($deptMap);
-        if ($deptCode !== 'ALL' && isset($deptMap[$deptCode])) {
-            $masterDepts = [$deptMap[$deptCode]];
-        }
+    $masterDepts = ($deptCode !== 'ALL' && isset($deptMap[strtoupper(trim($deptCode))]))
+        ? [$deptMap[strtoupper(trim($deptCode))]]
+        : $allDbDepts;
 
         $headers = ['Department', 'Target', "{$quarter} Avg", "{$prevQuarter} Avg", 'Trend', 'Monthly Reports (HR)', 'Status'];
         $rows = [];
@@ -888,19 +903,22 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
             'DEPT_SUMMARY'      => ['type' => 'dept_summary',      'label' => 'Quarterly Department Performance Summary'],
             'EOM_WINNERS'       => ['type' => 'individual_audit',  'label' => 'Employee Individual KPI Evaluation Audit'],
             'LEAVE_AUDIT'       => ['type' => 'attendance_impact', 'label' => 'Attendance Performance Impact'],
-            'EXECUTIVE_SUMMARY' => ['type' => 'workload_health', 'label' => 'At-Risk & Workload Health Analysis'],
+            'EXECUTIVE_SUMMARY' => ['type' => 'workload_health',   'label' => 'At-Risk & Workload Health Analysis'],
         ];
 
-        $archives = $rows->map(function ($row) use ($typeReverseMap) {
-            $metaPath = storage_path('app/reports/' . $row->report_title . '.json');
-            $meta = file_exists($metaPath) ? json_decode(file_get_contents($metaPath), true) : [];
-            $mapped = $typeReverseMap[$row->report_type] ?? ['type' => 'dept_summary', 'label' => $row->report_type];
+        $currentQuarter = 'Q' . (int) ceil(date('n') / 3);
+        $currentYear    = (int) date('Y');
+
+        $archives = $rows->map(function ($row) use ($typeReverseMap, $currentQuarter, $currentYear) {
+            $metaPath  = storage_path('app/reports/' . $row->report_title . '.json');
+            $meta      = file_exists($metaPath) ? json_decode(file_get_contents($metaPath), true) : [];
+            $mapped    = $typeReverseMap[$row->report_type] ?? ['type' => 'dept_summary', 'label' => $row->report_type];
             $extFormat = strtoupper(pathinfo($row->report_title, PATHINFO_EXTENSION) ?: $row->file_format);
 
-            $qLabel  = $meta['quarter'] ?? 'Q3 2026';
+            $qLabel  = $meta['quarter'] ?? ($currentQuarter . ' ' . $currentYear);
             $qParts  = explode(' ', $qLabel);
-            $qCode   = $qParts[0] ?? 'Q3';
-            $qYear   = (int) ($qParts[1] ?? date('Y'));
+            $qCode   = $qParts[0] ?? $currentQuarter;
+            $qYear   = (int) ($qParts[1] ?? $currentYear);
             $deptKey = $meta['dept'] ?? 'ALL';
 
             $reportType = $meta['type'] ?? $mapped['type'];
@@ -915,7 +933,7 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
             return [
                 'id'        => (int) $row->report_id,
                 'title'     => $row->report_title,
-                'type'      => $meta['type'] ?? $mapped['type'],
+                'type'      => $reportType,
                 'typeName'  => $meta['typeName'] ?? $mapped['label'],
                 'createdAt' => Carbon::parse($row->generated_at)->toIso8601String(),
                 'format'    => $extFormat,
@@ -931,11 +949,20 @@ return back()->with('success', "The report submission deadline for {$quarter} ({
         $storageBytes    = collect($archives)->sum('bytes');
         $lastGeneratedAt = !empty($archives) ? $archives[0]['createdAt'] : null;
 
+        $departments = Department::select('department_name')
+            ->whereNotNull('department_name')
+            ->distinct()
+            ->orderBy('department_name')
+            ->pluck('department_name')
+            ->values()
+            ->all();
+
         return view('hr-report', compact(
             'archives',
             'totalGenerated',
             'storageBytes',
-            'lastGeneratedAt'
+            'lastGeneratedAt',
+            'departments'
         ));
     }
 

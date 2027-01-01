@@ -98,7 +98,7 @@
             page-break-after: auto;
             break-after: auto;
         }
-        @page { size: A4 portrait; margin: 8mm; }
+        @page { size: A4 portrait; margin: 6mm; }
         @media print {
             :root, html, body {
                 color-scheme: light only !important;
@@ -110,26 +110,33 @@
             body * { visibility: hidden; }
             #printSheet, #printSheet * { visibility: visible; color-scheme: light only !important; }
             #printSheet {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
+                position: static !important;
+                width: 100% !important;
                 background: #ffffff !important;
                 color: #0f172a !important;
             }
             #printSheet .print-page,
             #printSheet .print-report,
             #printSheet .print-staff-page {
+                display: block !important;
                 background: #ffffff !important;
                 color: #0f172a !important;
                 width: 100% !important;
-                height: 275mm !important;
-                max-height: 275mm !important;
+                height: auto !important;
                 min-height: 0 !important;
-                overflow: hidden !important;
+                max-height: none !important;
+                overflow: visible !important;
                 box-shadow: none !important;
                 margin: 0 !important;
                 padding: 0 !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            #printSheet .print-staff-page:last-child {
+                page-break-after: auto !important;
+                break-after: auto !important;
             }
             #printSheet h1, #printSheet h2, #printSheet h3,
             #printSheet .p-doc-title, #printSheet .p-eyebrow, #printSheet .p-doc-sub,
@@ -879,7 +886,7 @@
             const secHeadingStyle = 'font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; color:#0f172a; margin:14px 0 5px; text-align:left;';
 
             return `
-                <div class="print-page print-report print-staff-page" style="display:flex;flex-direction:column;height:275mm;box-sizing:border-box;">
+                <div class="print-page print-report print-staff-page" style="box-sizing:border-box;">
                     <header class="p-doc-header" style="align-items:center;margin-bottom:12px;padding-bottom:10px;">
                         <div class="p-brand-wrap" style="align-items:center;">
                             <img src="${esc(PRINT_LOGO_URL)}" alt="Logo" class="p-logo" style="width:56px;">

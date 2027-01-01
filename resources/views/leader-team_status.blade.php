@@ -956,10 +956,10 @@
                         <p style="margin:0;text-align:justify;">${aiText}</p>
                     </div>
 
-                    <div style="margin-top:auto;padding-top:8px;page-break-inside:avoid;">
+                    <div style="margin-top:20px;padding-top:8px;page-break-inside:avoid;">
                         <div class="p-sig-grid" style="margin-top:0;gap:36px;">
-                            <div class="p-sig-box"><div class="p-sig-title" style="margin-bottom:50px;">Acknowledged By (Staff):</div><div class="p-sig-line"><strong>${esc(s.name)}</strong><span>${esc(s.empId || s.id)} • Date: ________________</span></div></div>
-                            <div class="p-sig-box"><div class="p-sig-title" style="margin-bottom:50px;">Evaluated By (Team Leader):</div><div class="p-sig-line"><strong>${esc(r.submittedBy || SEED_PAYLOAD.leaderName || 'Team Leader')}</strong><span>${deptTitle} • Date: ________________</span></div></div>
+                            <div class="p-sig-box"><div class="p-sig-title" style="margin-bottom:32px;">Acknowledged By (Staff):</div><div class="p-sig-line"><strong>${esc(s.name)}</strong><span>${esc(s.empId || s.id)} • Date: ________________</span></div></div>
+                            <div class="p-sig-box"><div class="p-sig-title" style="margin-bottom:32px;">Evaluated By (Team Leader):</div><div class="p-sig-line"><strong>${esc(r.submittedBy || SEED_PAYLOAD.leaderName || 'Team Leader')}</strong><span>${deptTitle} • Date: ________________</span></div></div>
                         </div>
                         <footer class="p-doc-footer" style="margin-top:14px;padding-top:6px;">
                             <div><strong>Report Period:</strong> ${esc(r.title)} (${esc(r.quarter || 'Q4')}) • Confidential HR Record</div>

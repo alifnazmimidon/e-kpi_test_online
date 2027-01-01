@@ -156,6 +156,43 @@
             }
             #printSheet table, #printSheet th, #printSheet td { border-color: #cbd5e1 !important; }
             #printSheet th { background-color: #f1f5f9 !important; color: #0f172a !important; }
+
+            /* Rapatkan jarak supaya sampai bahagian sign muat 1 page A4 */
+            #printSheet .p-doc-header {
+                margin-bottom: 6px !important;
+                padding-bottom: 6px !important;
+            }
+            #printSheet .p-logo {
+                width: 44px !important;
+            }
+            #printSheet .p-doc-title {
+                font-size: 14px !important;
+            }
+            #printSheet h3 {
+                margin: 8px 0 3px !important;
+                font-size: 8.5px !important;
+            }
+            #printSheet .p-kpis {
+                margin-bottom: 2px !important;
+            }
+            #printSheet .p-kpi-card {
+                padding: 4px 8px !important;
+            }
+            #printSheet .p-table {
+                font-size: 9.5px !important;
+                margin-bottom: 2px !important;
+            }
+            #printSheet .p-table th,
+            #printSheet .p-table td {
+                padding: 4px 6px !important;
+            }
+            #printSheet .p-sig-title {
+                margin-bottom: 24px !important;
+            }
+            #printSheet .p-doc-footer {
+                margin-top: 8px !important;
+                padding-top: 4px !important;
+            }
         }
     </style>
 @endpush
@@ -943,7 +980,7 @@
                     </table>
 
                     <h3 style="${secHeadingStyle}">3. Leader Justification & Remarks</h3>
-                    <div style="border:1px solid #cbd5e1;border-left:3px solid #2563eb;background:#fff;padding:8px 12px;border-radius:4px;font-size:9.5px;color:#1e293b;text-align:left;line-height:1.5;min-height:44px;">
+                    <div style="border:1px solid #cbd5e1;border-left:3px solid #2563eb;background:#fff;padding:8px 12px;border-radius:4px;font-size:9.5px;color:#1e293b;text-align:left;line-height:1.5;min-height:28px;">
                         ${esc(s.remark || 'No additional remarks were recorded by the Team Leader for this period.')}
                     </div>
 
@@ -956,7 +993,7 @@
                         <p style="margin:0;text-align:justify;">${aiText}</p>
                     </div>
 
-                    <div style="margin-top:20px;padding-top:8px;page-break-inside:avoid;">
+                    <div style="margin-top:10px;padding-top:8px;page-break-inside:avoid;">
                         <div class="p-sig-grid" style="margin-top:0;gap:36px;">
                             <div class="p-sig-box"><div class="p-sig-title" style="margin-bottom:32px;">Acknowledged By (Staff):</div><div class="p-sig-line"><strong>${esc(s.name)}</strong><span>${esc(s.empId || s.id)} • Date: ________________</span></div></div>
                             <div class="p-sig-box"><div class="p-sig-title" style="margin-bottom:32px;">Evaluated By (Team Leader):</div><div class="p-sig-line"><strong>${esc(r.submittedBy || SEED_PAYLOAD.leaderName || 'Team Leader')}</strong><span>${deptTitle} • Date: ________________</span></div></div>
